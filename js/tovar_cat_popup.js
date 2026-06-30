@@ -36,6 +36,26 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   /**
+   * Экранирование HTML-спецсимволов
+   */
+  function escapeHtml(str) {
+    if (!str) return '';
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  /**
+   * Форматирование описания: экранируем HTML и заменяем \n на <br>
+   */
+  function formatDescription(text) {
+    if (!text) return '';
+    return escapeHtml(String(text).trim())
+      .replace(/\\n/g, '<br>')
+      .replace(/\n/g, '<br>');
+  }
+
+  /**
    * Рендер бейджей габаритов
    */
   function renderDimensions(dlina, shirina, vysota) {
@@ -100,8 +120,8 @@ document.addEventListener('DOMContentLoaded', () => {
       morozBlock.style.display = product.moroz === 1 ? 'flex' : 'none';
     }
 
-    // Описание
-    descEl.textContent = product.description ? String(product.description).trim() : '';
+    // Описание — теперь через innerHTML с обработкой \n
+    descEl.innerHTML = formatDescription(product.description);
 
     // Сброс кнопки корзины
     addToCartBtn.textContent = 'В корзину';
