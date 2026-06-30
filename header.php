@@ -48,6 +48,8 @@ $cartCount = get_cart_count();
 $favCount = get_favorites_count();
 ?>
 
+<style>body { opacity: 0; }</style>
+
 <style>
 /* === БАЗОВЫЕ ПЕРЕМЕННЫЕ И СБРОС === */
 .hp-nav-wrapper {
@@ -996,12 +998,14 @@ body .page-content, body .main, body .wrapper, body .container {
     </div>
 </div>
 
+<!-- CSS попапов — ДО HTML, чтобы не было мерцания -->
+<link rel="stylesheet" href="/css/cart_popup.css">
+<link rel="stylesheet" href="/css/favorites_popup.css">
+
 <!-- Попапы -->
 <?php include __DIR__ . '/inc/cart_popup.php'; ?>
 <?php include __DIR__ . '/inc/favorites_popup.php'; ?>
 
-<link rel="stylesheet" href="/css/cart_popup.css">
-<link rel="stylesheet" href="/css/favorites_popup.css">
 <script src="/js/cart-popup.js" defer></script>
 <script src="/js/favorites-popup.js" defer></script>
 
@@ -1243,3 +1247,4 @@ body .page-content, body .main, body .wrapper, body .container {
     });
 })();
 </script>
+<script>document.body.style.opacity = '';</script>
