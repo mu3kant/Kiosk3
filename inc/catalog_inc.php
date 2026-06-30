@@ -124,7 +124,16 @@ if ($searchQuery !== '') {
                     <circle cx="18" cy="18" r="3"></circle>
                 </svg>
                 <span class="btn-text" id="btnCategoriesText">
-                    <?= htmlspecialchars($currentCatName, ENT_QUOTES) ?>
+                    <?php
+                    if (!empty($categoryPath)) {
+                        $pathNames = array_map(function($cat) {
+                            return htmlspecialchars($cat['name'], ENT_QUOTES);
+                        }, $categoryPath);
+                        echo implode(' → ', $pathNames);
+                    } else {
+                        echo htmlspecialchars($currentCatName, ENT_QUOTES);
+                    }
+                    ?>
                 </span>
             </button>
         </div>

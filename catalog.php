@@ -1,13 +1,13 @@
 <?php
 session_start();
 require_once 'config/config.php';
-?>
-<!DOCTYPE html>
-<html lang="ru">
+?><!DOCTYPE html>
+<html lang="ru" class="fouc">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Каталог товаров</title>
+    <style>html.fouc body { opacity: 0; }</style>
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/catalog.css">
     <link rel="stylesheet" href="/css/tovar_cat_popup.css">
@@ -26,5 +26,6 @@ require_once 'config/config.php';
     <!-- Каталог (переключатель, попап, прочее) -->
     <script src="/js/catalog.js" defer></script>
     <script src="/js/tovar_cat_popup.js"></script>
+    <script>document.documentElement.classList.remove('fouc');</script>
 </body>
 </html>
