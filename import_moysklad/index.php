@@ -63,7 +63,7 @@ function isXmlContent(string $content): bool
 }
 
 /**
- * Получить список файлов для ��мпорта (XML + распакованные ZIP)
+ * Получить список файлов для импорта (XML + распакованные ZIP)
  */
 function getImportFiles(string $tempDir): array
 {
@@ -85,7 +85,8 @@ function getImportFiles(string $tempDir): array
         } elseif ($ext === 'zip') {
             // Пробуем распаковать ZIP
             $zip = new ZipArchive();
-            if ($zip->open($filePath) === true) {
+            $zipOpenResult = $zip->open($filePath);
+            if ($zipOpenResult === true) {
                 $zip->extractTo($tempDir);
                 $zip->close();
                 // Добавляем извлечённые XML
@@ -93,6 +94,9 @@ function getImportFiles(string $tempDir): array
                 if ($extracted) {
                     $files = array_merge($files, $extracted);
                 }
+                file_put_contents($tempDir . '/import.log', "    ZIP распакован: {$basename}\n", FILE_APPEND);
+            } else {
+                file_put_contents($tempDir . '/import.log', "    ZIP не открывается (код: {$zipOpenResult}): {$basename}\n", FILE_APPEND);
             }
             // Удаляем ZIP-файл после обработки
             @unlink($filePath);
@@ -104,7 +108,9 @@ function getImportFiles(string $tempDir): array
                 $newPath = $filePath . '.xml';
                 rename($filePath, $newPath);
                 $files[] = $newPath;
+                file_put_contents($tempDir . '/import.log', "    Файл переименован в XML: {$basename}\n", FILE_APPEND);
             } else {
+                file_put_contents($tempDir . '/import.log', "    Неизвестный файл удалён: {$basename}\n", FILE_APPEND);
                 @unlink($filePath);
             }
         }
@@ -217,14 +223,18 @@ switch ($mode) {
 
         // Сохраняем во временную директорию
         $savePath = CML_TEMP_DIR . '/' . $saveName;
-        $written = file_put_contents($savePath, $fileContent);
+
+        // ВАЖНО: МойСклад может присылать файл частями (chunks) с одинаковым именем.
+        // Используем FILE_APPEND, чтобы дописывать, а не перезаписывать.
+        $written = file_put_contents($savePath, $fileContent, FILE_APPEND);
         if ($written === false) {
             echo "failure\nОшибка сохранения файла";
             exit;
         }
 
         echo "success\n";
-        file_put_contents(CML_TEMP_DIR . '/import.log', "  -> FILE: {$saveName} ({$written} bytes)\n", FILE_APPEND);
+        $fileSize = filesize($savePath);
+        file_put_contents(CML_TEMP_DIR . '/import.log', "  -> FILE: {$saveName} (+{$written} bytes, всего {$fileSize} bytes)\n", FILE_APPEND);
         break;
 
     // ============================================================
