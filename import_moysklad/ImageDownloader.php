@@ -6,10 +6,10 @@
  * и сохраняет локально. В БД записывается URL-путь к файлу.
  * 
  * МойСклад в CommerceML передаёт изображения в формате:
- *   <Картинка>321a78b1-07d4-4fd0-8c84-3a14c5fb0cd1_imageid.jpg</Картинка>
+ *   <Картинка>872f00d0-d1c9-4360-89fa-43c1f59a778c_imageid.jpg</Картинка>
  * 
- * Это не полный URL, а идентификатор изображения. Для скачивания
- * используется API МойСклад: https://online.moysklad.ru/api/remap/1.1/download/{uuid}
+ * Это идентификатор изображения. Реальный URL для скачивания:
+ *   https://online.moysklad.ru/app/download/{uuid}?miniature=true
  */
 
 class ImageDownloader
@@ -30,7 +30,7 @@ class ImageDownloader
     /**
      * Скачать изображение по URL и сохранить локально.
      * 
-     * @param string $imageRef  Ссылка на изображение (URL или идентификатор из МойСклад)
+     * @param string $imageRef  Ссылка на изображение (идентификатор из МойСклад или URL)
      * @param string $externalId Внешний код товара (для имени файла)
      * @return array ['success' => bool, 'url' => string, 'error' => string]
      */
@@ -48,20 +48,20 @@ class ImageDownloader
             ];
         }
 
-        // Пробуем разные варианты получить изображение
+        // Пробуем получить изображение
         $imageContent = null;
 
-        // Вариант 1: Прямая ссылка (полный URL)
-        if (preg_match('#^https?://#i', $imageRef)) {
-            $imageContent = $this->downloadUrl($imageRef);
+        // Вариант 1: Идентификатор МойСклад (UUID_imageid.jpg или UUID_imageid.jpeg)
+        // Формат: 872f00d0-d1c9-4360-89fa-43c1f59a778c_imageid.jpg
+        if (preg_match('/([a-f0-9\-]{36})_imageid\./i', $imageRef, $m)) {
+            $uuid = $m[1];
+            $downloadUrl = "https://online.moysklad.ru/app/download/{$uuid}?miniature=true";
+            $imageContent = $this->downloadUrl($downloadUrl, true);
         }
 
-        // Вариант 2: Идентификатор МойСклад (UUID_imageid.jpg)
-        if ($imageContent === null && preg_match('/([a-f0-9\-]{36})_imageid\./i', $imageRef, $m)) {
-            $uuid = $m[1];
-            // Пробуем скачать через API МойСклад
-            $apiUrl = "https://online.moysklad.ru/api/remap/1.1/download/{$uuid}";
-            $imageContent = $this->downloadUrl($apiUrl, true);
+        // Вариант 2: Прямая ссылка (полный URL)
+        if ($imageContent === null && preg_match('#^https?://#i', $imageRef)) {
+            $imageContent = $this->downloadUrl($imageRef);
         }
 
         // Вариант 3: Пробуем как есть (если это относительный путь)
