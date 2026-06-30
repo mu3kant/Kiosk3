@@ -21,9 +21,29 @@ $page         = isset($_GET['page']) ? max(1, (int)$_GET['page']) : 1;
 $limit        = 20;
 $offset       = ($page - 1) * $limit;
 
+// Фильтры и сортировка
+$minPrice  = isset($_GET['min_price']) ? (float)$_GET['min_price'] : 0;
+$maxPrice  = isset($_GET['max_price']) ? (float)$_GET['max_price'] : 0;
+$brandFilter = isset($_GET['brand']) ? trim($_GET['brand']) : '';
+$countryFilter = isset($_GET['country']) ? trim($_GET['country']) : '';
+$sort      = isset($_GET['sort']) ? trim($_GET['sort']) : 'title_asc';
+
 // Загружаем категории
 $stmtCats = $pdo->query("SELECT id, parent_id, name FROM categories ORDER BY parent_id, name");
 $allCategories = $stmtCats->fetchAll(PDO::FETCH_ASSOC);
+
+// Получаем список брендов и стран для фильтров
+$brandsStmt = $pdo->query("SELECT DISTINCT brand_name FROM products WHERE brand_name IS NOT NULL AND brand_name != '' ORDER BY brand_name ASC");
+$allBrands = $brandsStmt->fetchAll(PDO::FETCH_COLUMN);
+
+$countriesStmt = $pdo->query("SELECT DISTINCT country_name FROM products WHERE country_name IS NOT NULL AND country_name != '' ORDER BY country_name ASC");
+$allCountries = $countriesStmt->fetchAll(PDO::FETCH_COLUMN);
+
+// Получаем мин/макс цену для ползунка
+$priceRangeStmt = $pdo->query("SELECT MIN(price) as min_p, MAX(price) as max_p FROM products");
+$priceRange = $priceRangeStmt->fetch(PDO::FETCH_ASSOC);
+$globalMinPrice = floor((float)($priceRange['min_p'] ?? 0));
+$globalMaxPrice = ceil((float)($priceRange['max_p'] ?? 99999));
 
 // -----------------------------------------
 // 2. ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
@@ -94,14 +114,61 @@ if ($currentCatId > 0) {
 }
 $targetCategoryIds = array_unique($targetCategoryIds);
 
-// Подсчёт товаров
-$totalProducts = 0;
+// Собираем WHERE условия
+$whereConditions = [];
+$whereParams = [];
+
 if (!empty($targetCategoryIds)) {
     $placeholders = implode(',', array_fill(0, count($targetCategoryIds), '?'));
-    $countStmt = $pdo->prepare("SELECT COUNT(*) FROM products WHERE category_id IN ($placeholders)");
-    $countStmt->execute($targetCategoryIds);
-    $totalProducts = (int)$countStmt->fetchColumn();
+    $whereConditions[] = "category_id IN ($placeholders)";
+    $whereParams = array_merge($whereParams, $targetCategoryIds);
 }
+
+if ($minPrice > 0) {
+    $whereConditions[] = "price >= ?";
+    $whereParams[] = $minPrice;
+}
+if ($maxPrice > 0) {
+    $whereConditions[] = "price <= ?";
+    $whereParams[] = $maxPrice;
+}
+if ($brandFilter !== '') {
+    $whereConditions[] = "brand_name = ?";
+    $whereParams[] = $brandFilter;
+}
+if ($countryFilter !== '') {
+    $whereConditions[] = "country_name = ?";
+    $whereParams[] = $countryFilter;
+}
+
+$whereSQL = '';
+if (!empty($whereConditions)) {
+    $whereSQL = 'WHERE ' . implode(' AND ', $whereConditions);
+}
+
+// Сортировка
+switch ($sort) {
+    case 'price_asc':
+        $orderSQL = 'ORDER BY price ASC';
+        break;
+    case 'price_desc':
+        $orderSQL = 'ORDER BY price DESC';
+        break;
+    case 'newest':
+        $orderSQL = 'ORDER BY id DESC';
+        break;
+    case 'title_asc':
+    default:
+        $orderSQL = 'ORDER BY title ASC';
+        break;
+}
+
+// Подсчёт товаров
+$totalProducts = 0;
+$countSQL = "SELECT COUNT(*) FROM products $whereSQL";
+$countStmt = $pdo->prepare($countSQL);
+$countStmt->execute($whereParams);
+$totalProducts = (int)$countStmt->fetchColumn();
 
 if ($totalProducts === 0) {
     $page = 1;
@@ -112,8 +179,7 @@ if ($totalProducts === 0) {
 
 // Выборка товаров
 $products = [];
-if ($totalProducts > 0 && !empty($targetCategoryIds)) {
-    $placeholders = implode(',', array_fill(0, count($targetCategoryIds), '?'));
+if ($totalProducts > 0) {
     $sql = "SELECT 
                 id, title, article, price, 
                 dlina, shirina, vysota, 
@@ -121,11 +187,11 @@ if ($totalProducts > 0 && !empty($targetCategoryIds)) {
                 art_full, moroz, description,
                 img_1, img_2, img_3, img_4, img_5, img_6, img_7, img_8 
             FROM products 
-            WHERE category_id IN ($placeholders)
-            ORDER BY title ASC
+            $whereSQL
+            $orderSQL
             LIMIT ? OFFSET ?";
     $prodStmt = $pdo->prepare($sql);
-    $params = array_merge($targetCategoryIds, [$limit, $offset]);
+    $params = array_merge($whereParams, [$limit, $offset]);
     $prodStmt->execute($params);
     $products = $prodStmt->fetchAll(PDO::FETCH_ASSOC);
 }
