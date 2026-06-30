@@ -97,6 +97,11 @@ document.addEventListener('DOMContentLoaded', () => {
     // Описание
     descEl.textContent = product.description ? String(product.description).trim() : '';
 
+    // Сброс кнопки корзины
+    addToCartBtn.textContent = 'В корзину';
+    addToCartBtn.classList.remove('in-cart');
+    addToCartBtn.disabled = false;
+
     // Галерея
     const images = safeJsonParse(product.images);
     const mainImage = images[0] || '';
@@ -170,7 +175,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   /**
-   * Обработка добавления в корзину
+   * Обработка добавления в корзину из попапа
    */
   function handleAddToCart() {
     const productId = parseInt(this.dataset.productId, 10);
@@ -181,21 +186,22 @@ document.addEventListener('DOMContentLoaded', () => {
     btn.textContent = 'Добавляю...';
     btn.disabled = true;
 
-    fetch('/api/cart/add', {
+    fetch('/php/cart-favorite-handler.php', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ product_id: productId })
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: `action=add_to_cart&product_id=${productId}`
     })
-      .then(res => {
-        if (!res.ok) throw new Error('Ошибка добавления в корзину');
-        btn.textContent = 'В корзине';
+      .then(response => {
+        if (!response.ok) throw new Error('Ошибка добавления в корзину');
+        return response.json();
+      })
+      .then(data => {
+        btn.textContent = '✓ В корзине';
         btn.classList.add('in-cart');
 
         // Обновляем счётчик корзины
         if (typeof window.updateCartCount === 'function') {
-          return res.json().then(data => {
-            window.updateCartCount(data.totalItems || 0);
-          });
+          window.updateCartCount(data.totalItems || 0);
         }
       })
       .catch(err => {
@@ -212,7 +218,12 @@ document.addEventListener('DOMContentLoaded', () => {
    */
   document.querySelectorAll('[data-product-id]').forEach(el => {
     el.addEventListener('click', (e) => {
-      if (e.target.tagName === 'A') {
+      // Не открываем попап при клике на кнопки корзины/избранного внутри карточки
+      if (e.target.closest('.btn-cart, .list-btn-cart, .card-favorite-btn')) {
+        return;
+      }
+
+      if (e.target.tagName === 'A' || e.target.closest('a')) {
         e.preventDefault();
       }
 
@@ -225,8 +236,8 @@ document.addEventListener('DOMContentLoaded', () => {
         dlina: el.dataset.dlina || '',
         shirina: el.dataset.shirina || '',
         vysota: el.dataset.vysota || '',
-        brand: el.dataset.brandName || '',       // data-brand-name → dataset.brandName
-        country: el.dataset.countryName || '',    // data-country-name → dataset.countryName
+        brand: el.dataset.brandName || '',
+        country: el.dataset.countryName || '',
         moroz: parseInt(el.dataset.moroz, 10) || 0,
         description: el.dataset.description || '',
         images: el.dataset.images || '[]'

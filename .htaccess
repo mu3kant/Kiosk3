@@ -14,7 +14,7 @@ RewriteCond %{REQUEST_FILENAME} -d
 RewriteRule ^ - [L]
 
 # ЧПУ для конкретных страниц
-RewriteRule ^catalog$ catalog.php [L]
+RewriteRule ^catalog$ catalog-landing.php [L]
 RewriteRule ^instock$ instock.php [L]
 RewriteRule ^pay$ pay.php [L]
 RewriteRule ^delivery$ delivery.php [L]

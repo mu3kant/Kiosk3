@@ -99,6 +99,14 @@
     gap: 20px;
 }
 
+/* По умолчанию сетка показывается, список скрыт */
+.products-grid { display: grid; }
+.products-list { display: none; }
+
+/* При data-view="list" — показываем список, скрываем сетку */
+.products-container[data-view="list"] .products-grid { display: none; }
+.products-container[data-view="list"] .products-list { display: flex; }
+
 .product-card {
     position: relative;
     background: #fff;

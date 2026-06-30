@@ -1,27 +1,5 @@
 <div style="max-width: 1200px; margin: 0 auto; padding: 15px; box-sizing: border-box;">
 
-<!-- Две большие ссылки: Товары под заказ и Товары в наличии -->
-<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 30px;">
-    <a href="/catalog" style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 20px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 16px; text-decoration: none; color: #fff; box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3); transition: all 0.3s ease; text-align: center;" onmouseover="this.style.transform='translateY(-4px)';this.style.boxShadow='0 12px 35px rgba(102, 126, 234, 0.4)'" onmouseout="this.style.transform='';this.style.boxShadow='0 8px 25px rgba(102, 126, 234, 0.3)'">
-        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin-bottom: 16px;">
-            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
-            <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
-            <line x1="12" y1="22.08" x2="12" y2="12"></line>
-        </svg>
-        <span style="font-size: 1.5rem; font-weight: 700; margin-bottom: 8px;">Товары под заказ</span>
-        <span style="font-size: 0.95rem; opacity: 0.85;">Широкий ассортимент игрушек и творчества</span>
-    </a>
-
-    <a href="/instock" style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 20px; background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); border-radius: 16px; text-decoration: none; color: #fff; box-shadow: 0 8px 25px rgba(245, 87, 108, 0.3); transition: all 0.3s ease; text-align: center;" onmouseover="this.style.transform='translateY(-4px)';this.style.boxShadow='0 12px 35px rgba(245, 87, 108, 0.4)'" onmouseout="this.style.transform='';this.style.boxShadow='0 8px 25px rgba(245, 87, 108, 0.3)'">
-        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin-bottom: 16px;">
-            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
-            <polyline points="22 4 12 14.01 9 11.01"></polyline>
-        </svg>
-        <span style="font-size: 1.5rem; font-weight: 700; margin-bottom: 8px;">Товары в наличии</span>
-        <span style="font-size: 0.95rem; opacity: 0.85;">Товары, доступные для быстрого заказа</span>
-    </a>
-</div>
-
 <!-- Заголовок в оранжевых тонах -->
 <header style="text-align: center; padding: 30px 20px; background: linear-gradient(135deg, #ff9a6b 0%, #ffb88c 100%); border-radius: 10px; margin-bottom: 30px; box-shadow: 0 4px 15px rgba(255, 154, 107, 0.2);">
 <h1 style="color: #fff; font-size: clamp(1.8rem, 5vw, 2.5rem); margin-bottom: 15px; text-shadow: 0 2px 4px rgba(0,0,0,0.2);">&laquo;Город Детства&raquo;: игрушки и творчество с любовью из России</h1>

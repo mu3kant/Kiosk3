@@ -13,7 +13,7 @@ function is_active($path, $current) {
         return ($current === '/' || strpos($current, '/index.php') === 0) ? 'hp-nav--active' : '';
     }
 
-    // Каталог — подсвечиваем также на /instock, /catalog.php, /instock.php
+    // Каталог — подсвечиваем также на /catalog (лендинг), /catalog.php, /instock, /instock.php
     if ($path === '/catalog') {
         if (strpos($current, '/catalog') === 0 || strpos($current, '/instock') === 0) {
             return 'hp-nav--active';
@@ -551,7 +551,7 @@ body .page-content, body .main, body .wrapper, body .container {
     <!-- DESKTOP МЕНЮ -->
     <div class="hp-nav-desktop">
         <div class="hp-nav-logo">
-            <a href="/"><img src="/img/logo.png" alt="Logo"></a>
+            <a href="/"><img src="/img/logo.png" alt="Город Детства"></a>
         </div>
 
         <nav class="hp-nav-links">
@@ -584,16 +584,7 @@ body .page-content, body .main, body .wrapper, body .container {
                     </svg>
                 </button>
                 <div class="hp-nav-dropdown">
-                    <a href="/instock" class="hp-nav-dd-item <?php echo is_active('/instock', $current_page); ?>">
-                        <img src="/icon/catalog.svg" alt="" style="width:16px; height:16px;">
-                        Товары в наличии
-                    </a>
-                    <a href="/catalog" class="hp-nav-dd-item <?php echo is_active('/catalog', $current_page); ?>">
-                        <img src="/icon/catalog.svg" alt="" style="width:16px; height:16px;">
-                        Товары под заказ
-                    </a>
-                    <div class="hp-nav-dd-divider"></div>
-                    <a href="/game" class="hp-nav-dd-item <?php echo is_active('/game', $current_page); ?>">
+                    <a href="/game-zone" class="hp-nav-dd-item <?php echo is_active('/game-zone', $current_page); ?>">
                         <img src="/icon/game.svg" alt="" style="width:16px; height:16px;">
                         Игровая зона
                     </a>
@@ -667,7 +658,7 @@ body .page-content, body .main, body .wrapper, body .container {
             <span class="hp-nav-bar"></span>
         </div>
         <div class="hp-nav-logo-center">
-            <a href="/"><img src="/img/logo.png" alt="Logo"></a>
+            <a href="/"><img src="/img/logo.png" alt="Город Детства"></a>
         </div>
     </div>
 
@@ -692,16 +683,13 @@ body .page-content, body .main, body .wrapper, body .container {
             <a href="/catalog" class="hp-nav-drawer-link <?php echo is_active('/catalog', $current_page); ?>">
                 <img src="/icon/catalog.svg" alt=""> Каталог
             </a>
-            <a href="/instock" class="hp-nav-drawer-link <?php echo is_active('/instock', $current_page); ?>">
-                <img src="/icon/catalog.svg" alt=""> Товары в наличии
-            </a>
             <a href="/about" class="hp-nav-drawer-link <?php echo is_active('/about', $current_page); ?>">
                 <img src="/icon/store.svg" alt=""> О магазине
             </a>
             <a href="/contacts" class="hp-nav-drawer-link <?php echo is_active('/contacts', $current_page); ?>">
                 <img src="/icon/contacts.svg" alt=""> Контакты
             </a>
-            <a href="/game" class="hp-nav-drawer-link <?php echo is_active('/game', $current_page); ?>">
+            <a href="/game-zone" class="hp-nav-drawer-link <?php echo is_active('/game-zone', $current_page); ?>">
                 <img src="/icon/game.svg" alt=""> Игровая зона
             </a>
             <a href="/delivery" class="hp-nav-drawer-link <?php echo is_active('/delivery', $current_page); ?>">
