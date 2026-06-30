@@ -1,0 +1,33 @@
+RewriteEngine On
+RewriteBase /
+
+# Запрет просмотра директорий
+Options -Indexes
+
+# Если запрашивается реальный файл или папка — отдаём как есть
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+# ЧПУ для конкретных страниц
+RewriteRule ^catalog$ catalog.php [L]
+RewriteRule ^instock$ instock.php [L]
+RewriteRule ^pay$ pay.php [L]
+RewriteRule ^delivery$ delivery.php [L]
+RewriteRule ^game-zone$ game-zone.php [L]
+RewriteRule ^privacy$ privacy.php [L]
+RewriteRule ^returns$ returns.php [L]
+RewriteRule ^stock$ stock.php [L]
+RewriteRule ^oferta$ oferta.php [L]
+RewriteRule ^contacts$ contacts.php [L]
+RewriteRule ^about$ about.php [L]
+RewriteRule ^policy$ privacy.php [L]
+RewriteRule ^offer$ oferta.php [L]
+RewriteRule ^favorites$ index.php [L]
+RewriteRule ^cart$ index.php [L]
+
+# Главная страница
+RewriteRule ^$ index.php [L]
+
+# Страница 404
+ErrorDocument 404 /404.php
