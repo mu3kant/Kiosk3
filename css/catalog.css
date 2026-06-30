@@ -191,25 +191,45 @@
 }
 
 /* -----------------------------------------
-   ПАНЕЛЬ ФИЛЬТРОВ (выезжающая)
+   КОМПАКТНЫЙ ФИЛЬТР (всплывающее окно)
    ----------------------------------------- */
 .filters-panel {
     position: fixed;
     top: 0;
-    left: -100%;
-    width: 100%;
-    max-width: 380px;
-    height: 100vh;
-    background: #fff;
+    left: 0;
+    right: 0;
+    bottom: 0;
     z-index: 2000;
-    display: flex;
-    flex-direction: column;
-    transition: left 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
-    box-shadow: 4px 0 30px rgba(0,0,0,0.15);
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.2s, visibility 0.2s;
 }
 
 .filters-panel.active {
-    left: 0;
+    pointer-events: all;
+    opacity: 1;
+    visibility: visible;
+}
+
+.filters-panel-body {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0.92);
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+    width: 90%;
+    max-width: 420px;
+    max-height: 80vh;
+    overflow-y: auto;
+    padding: 0;
+    transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.filters-panel.active .filters-panel-body {
+    transform: translate(-50%, -50%) scale(1);
 }
 
 .filters-panel-header {
@@ -218,12 +238,16 @@
     align-items: center;
     padding: 16px 20px;
     border-bottom: 1px solid #f0f0f0;
-    flex-shrink: 0;
+    position: sticky;
+    top: 0;
+    background: #fff;
+    z-index: 1;
+    border-radius: 16px 16px 0 0;
 }
 
 .filters-panel-title {
     margin: 0;
-    font-size: 18px;
+    font-size: 16px;
     font-weight: 700;
     color: #1a1a1a;
 }
@@ -232,37 +256,37 @@
     background: none;
     border: none;
     cursor: pointer;
-    padding: 8px;
+    padding: 6px;
     color: #999;
     transition: color 0.2s;
     display: flex;
     align-items: center;
     justify-content: center;
+    border-radius: 50%;
 }
 
 .filters-panel-close:hover {
+    background: #f5f5f5;
     color: #333;
 }
 
 .filters-panel-close svg {
-    width: 22px;
-    height: 22px;
+    width: 20px;
+    height: 20px;
 }
 
-.filters-panel-body {
-    flex: 1;
-    overflow-y: auto;
-    padding: 20px;
+.filters-scroll {
+    padding: 16px 20px 20px;
 }
 
 .filters-overlay {
     position: fixed;
     inset: 0;
-    background: rgba(0,0,0,0.5);
+    background: rgba(0,0,0,0.4);
     z-index: 1999;
     opacity: 0;
     visibility: hidden;
-    transition: all 0.3s;
+    transition: all 0.25s;
 }
 
 .filters-overlay.active {
@@ -274,28 +298,32 @@
    СЕКЦИИ ФИЛЬТРОВ
    ----------------------------------------- */
 .filter-section {
-    margin-bottom: 24px;
-    padding-bottom: 20px;
+    margin-bottom: 16px;
+    padding-bottom: 14px;
     border-bottom: 1px solid #f0f0f0;
 }
 
 .filter-section:last-child {
     border-bottom: none;
     margin-bottom: 0;
+    padding-bottom: 0;
 }
 
 .filter-title {
-    margin: 0 0 12px;
-    font-size: 14px;
+    margin: 0 0 10px;
+    font-size: 13px;
     font-weight: 700;
     color: #1a1a1a;
+    display: flex;
+    align-items: center;
+    gap: 6px;
 }
 
 /* Цена */
 .price-range {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 10px;
 }
 
 .price-inputs {
@@ -319,10 +347,10 @@
 }
 
 .price-field input {
-    padding: 8px 10px;
+    padding: 6px 10px;
     border: 1px solid #e0e0e0;
     border-radius: 6px;
-    font-size: 14px;
+    font-size: 13px;
     color: #333;
     outline: none;
     width: 100%;
@@ -337,13 +365,13 @@
 .price-sep {
     color: #ccc;
     font-size: 14px;
-    margin-top: 16px;
+    margin-top: 14px;
 }
 
 /* Ползунок */
 .price-slider-wrap {
     position: relative;
-    height: 30px;
+    height: 24px;
     display: flex;
     align-items: center;
 }
@@ -364,8 +392,8 @@
 .price-slider::-webkit-slider-thumb {
     -webkit-appearance: none;
     appearance: none;
-    width: 20px;
-    height: 20px;
+    width: 18px;
+    height: 18px;
     border-radius: 50%;
     background: #FF7A45;
     border: 3px solid #fff;
@@ -380,8 +408,8 @@
 }
 
 .price-slider::-moz-range-thumb {
-    width: 20px;
-    height: 20px;
+    width: 18px;
+    height: 18px;
     border-radius: 50%;
     background: #FF7A45;
     border: 3px solid #fff;
@@ -404,8 +432,8 @@
 .filter-options {
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    max-height: 200px;
+    gap: 4px;
+    max-height: 160px;
     overflow-y: auto;
 }
 
@@ -414,8 +442,8 @@
     align-items: center;
     gap: 8px;
     cursor: pointer;
-    padding: 4px 0;
-    font-size: 14px;
+    padding: 3px 0;
+    font-size: 13px;
     color: #555;
     transition: color 0.2s;
 }
@@ -426,8 +454,8 @@
 
 .filter-radio input[type="radio"] {
     accent-color: #FF7A45;
-    width: 16px;
-    height: 16px;
+    width: 15px;
+    height: 15px;
     flex-shrink: 0;
     margin: 0;
     cursor: pointer;
@@ -440,16 +468,16 @@
 /* Кнопка применения */
 .filter-apply-btn {
     width: 100%;
-    padding: 12px;
+    padding: 10px;
     background: #FF7A45;
     color: #fff;
     border: none;
     border-radius: 8px;
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 600;
     cursor: pointer;
     transition: background 0.2s;
-    margin-top: 8px;
+    margin-top: 4px;
 }
 
 .filter-apply-btn:hover {
@@ -459,8 +487,8 @@
 .filter-reset-link {
     display: block;
     text-align: center;
-    margin-top: 12px;
-    font-size: 13px;
+    margin-top: 10px;
+    font-size: 12px;
     color: #999;
     text-decoration: none;
     transition: color 0.2s;
@@ -1051,8 +1079,9 @@
         max-width: 200px;
     }
 
-    .filters-panel {
-        max-width: 100%;
+    .filters-panel-body {
+        width: 95%;
+        max-height: 85vh;
     }
 
     .pagination-link {

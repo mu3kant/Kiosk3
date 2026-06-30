@@ -32,18 +32,33 @@ $sort      = isset($_GET['sort']) ? trim($_GET['sort']) : 'title_asc';
 $stmtCats = $pdo->query("SELECT id, parent_id, name FROM categories ORDER BY parent_id, name");
 $allCategories = $stmtCats->fetchAll(PDO::FETCH_ASSOC);
 
-// Получаем список брендов и стран для фильтров
-$brandsStmt = $pdo->query("SELECT DISTINCT brand_name FROM products WHERE brand_name IS NOT NULL AND brand_name != '' ORDER BY brand_name ASC");
-$allBrands = $brandsStmt->fetchAll(PDO::FETCH_COLUMN);
+// -----------------------------------------
+// 1.1. Фильтруем категории — показываем только те, в которых есть товары
+// -----------------------------------------
+$catIdsWithProducts = $pdo->query("SELECT DISTINCT category_id FROM products")->fetchAll(PDO::FETCH_COLUMN);
+$catIdsWithProducts = array_map('intval', $catIdsWithProducts);
 
-$countriesStmt = $pdo->query("SELECT DISTINCT country_name FROM products WHERE country_name IS NOT NULL AND country_name != '' ORDER BY country_name ASC");
-$allCountries = $countriesStmt->fetchAll(PDO::FETCH_COLUMN);
+// Добавляем родительские категории для тех, у которых есть товары в подкатегориях
+$allCatIdsToShow = $catIdsWithProducts;
+foreach ($allCategories as $cat) {
+    if (in_array((int)$cat['id'], $catIdsWithProducts)) {
+        $pid = (int)$cat['parent_id'];
+        while ($pid > 0) {
+            $allCatIdsToShow[] = $pid;
+            foreach ($allCategories as $c) {
+                if ((int)$c['id'] === $pid) {
+                    $pid = (int)$c['parent_id'];
+                    break;
+                }
+            }
+        }
+    }
+}
+$allCatIdsToShow = array_unique($allCatIdsToShow);
 
-// Получаем мин/макс цену для ползунка
-$priceRangeStmt = $pdo->query("SELECT MIN(price) as min_p, MAX(price) as max_p FROM products");
-$priceRange = $priceRangeStmt->fetch(PDO::FETCH_ASSOC);
-$globalMinPrice = floor((float)($priceRange['min_p'] ?? 0));
-$globalMaxPrice = ceil((float)($priceRange['max_p'] ?? 99999));
+$allCategories = array_values(array_filter($allCategories, function($cat) use ($allCatIdsToShow) {
+    return in_array((int)$cat['id'], $allCatIdsToShow);
+}));
 
 // -----------------------------------------
 // 2. ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
@@ -113,6 +128,28 @@ if ($currentCatId > 0) {
     }
 }
 $targetCategoryIds = array_unique($targetCategoryIds);
+
+// -----------------------------------------
+// 3.1. Загружаем бренды, страны и цены ТОЛЬКО для текущей категории
+// -----------------------------------------
+$catPlaceholders = !empty($targetCategoryIds) ? implode(',', array_fill(0, count($targetCategoryIds), '?')) : '0';
+
+// Бренды
+$brandsStmt = $pdo->prepare("SELECT DISTINCT brand_name FROM products WHERE category_id IN ($catPlaceholders) AND brand_name IS NOT NULL AND brand_name != '' ORDER BY brand_name ASC");
+$brandsStmt->execute($targetCategoryIds);
+$allBrands = $brandsStmt->fetchAll(PDO::FETCH_COLUMN);
+
+// Страны
+$countriesStmt = $pdo->prepare("SELECT DISTINCT country_name FROM products WHERE category_id IN ($catPlaceholders) AND country_name IS NOT NULL AND country_name != '' ORDER BY country_name ASC");
+$countriesStmt->execute($targetCategoryIds);
+$allCountries = $countriesStmt->fetchAll(PDO::FETCH_COLUMN);
+
+// Мин/макс цена
+$priceRangeStmt = $pdo->prepare("SELECT MIN(price) as min_p, MAX(price) as max_p FROM products WHERE category_id IN ($catPlaceholders)");
+$priceRangeStmt->execute($targetCategoryIds);
+$priceRange = $priceRangeStmt->fetch(PDO::FETCH_ASSOC);
+$globalMinPrice = floor((float)($priceRange['min_p'] ?? 0));
+$globalMaxPrice = ceil((float)($priceRange['max_p'] ?? 99999));
 
 // Собираем WHERE условия
 $whereConditions = [];

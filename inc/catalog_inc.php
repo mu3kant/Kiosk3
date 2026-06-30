@@ -175,7 +175,7 @@ function buildFilterUrl($params = []) {
                 </span>
             </button>
 
-            <!-- Кнопка открытия фильтров (мобильная) -->
+            <!-- Кнопка открытия фильтров -->
             <button type="button" class="btn-filters-toggle" id="btnFiltersToggle" title="Фильтры">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <line x1="4" y1="6" x2="20" y2="6"></line>
@@ -227,96 +227,98 @@ function buildFilterUrl($params = []) {
         </div>
     </div>
 
-    <!-- Панель фильтров (выезжающая) -->
+    <!-- Компактный фильтр (центрированное окно) -->
     <div class="filters-panel" id="filtersPanel">
-        <div class="filters-panel-header">
-            <h3 class="filters-panel-title">Фильтры</h3>
-            <button type="button" class="filters-panel-close" id="filtersPanelClose" aria-label="Закрыть">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <line x1="18" y1="6" x2="6" y2="18"></line>
-                    <line x1="6" y1="6" x2="18" y2="18"></line>
-                </svg>
-            </button>
-        </div>
+        <div class="filters-overlay" id="filtersOverlay"></div>
         <div class="filters-panel-body">
-            <form id="filterForm" method="GET" action="catalog.php">
-                <?php if ($currentCatId > 0): ?>
-                    <input type="hidden" name="cat" value="<?= $currentCatId ?>">
-                <?php endif; ?>
-                <?php if ($searchQuery !== ''): ?>
-                    <input type="hidden" name="search" value="<?= htmlspecialchars($searchQuery) ?>">
-                <?php endif; ?>
-                <input type="hidden" name="sort" value="<?= htmlspecialchars($sort) ?>">
+            <div class="filters-panel-header">
+                <h3 class="filters-panel-title">Фильтры</h3>
+                <button type="button" class="filters-panel-close" id="filtersPanelClose" aria-label="Закрыть">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+            <div class="filters-scroll">
+                <form id="filterForm" method="GET" action="catalog.php">
+                    <?php if ($currentCatId > 0): ?>
+                        <input type="hidden" name="cat" value="<?= $currentCatId ?>">
+                    <?php endif; ?>
+                    <?php if ($searchQuery !== ''): ?>
+                        <input type="hidden" name="search" value="<?= htmlspecialchars($searchQuery) ?>">
+                    <?php endif; ?>
+                    <input type="hidden" name="sort" value="<?= htmlspecialchars($sort) ?>">
 
-                <!-- Цена -->
-                <div class="filter-section">
-                    <h4 class="filter-title">💰 Цена</h4>
-                    <div class="price-range">
-                        <div class="price-inputs">
-                            <div class="price-field">
-                                <label for="minPrice">от</label>
-                                <input type="number" id="minPrice" name="min_price" value="<?= $minPrice > 0 ? (int)$minPrice : '' ?>" placeholder="<?= (int)$globalMinPrice ?>" min="0">
+                    <!-- Цена -->
+                    <div class="filter-section">
+                        <h4 class="filter-title">💰 Цена</h4>
+                        <div class="price-range">
+                            <div class="price-inputs">
+                                <div class="price-field">
+                                    <label for="minPrice">от</label>
+                                    <input type="number" id="minPrice" name="min_price" value="<?= $minPrice > 0 ? (int)$minPrice : '' ?>" placeholder="<?= (int)$globalMinPrice ?>" min="0">
+                                </div>
+                                <span class="price-sep">—</span>
+                                <div class="price-field">
+                                    <label for="maxPrice">до</label>
+                                    <input type="number" id="maxPrice" name="max_price" value="<?= $maxPrice > 0 ? (int)$maxPrice : '' ?>" placeholder="<?= (int)$globalMaxPrice ?>" min="0">
+                                </div>
                             </div>
-                            <span class="price-sep">—</span>
-                            <div class="price-field">
-                                <label for="maxPrice">до</label>
-                                <input type="number" id="maxPrice" name="max_price" value="<?= $maxPrice > 0 ? (int)$maxPrice : '' ?>" placeholder="<?= (int)$globalMaxPrice ?>" min="0">
+                            <div class="price-slider-wrap">
+                                <input type="range" class="price-slider" id="priceSliderMin" min="<?= (int)$globalMinPrice ?>" max="<?= (int)$globalMaxPrice ?>" value="<?= $minPrice > 0 ? (int)$minPrice : (int)$globalMinPrice ?>" step="10">
+                                <input type="range" class="price-slider" id="priceSliderMax" min="<?= (int)$globalMinPrice ?>" max="<?= (int)$globalMaxPrice ?>" value="<?= $maxPrice > 0 ? (int)$maxPrice : (int)$globalMaxPrice ?>" step="10">
+                                <div class="price-slider-track"></div>
                             </div>
                         </div>
-                        <div class="price-slider-wrap">
-                            <input type="range" class="price-slider" id="priceSliderMin" min="<?= (int)$globalMinPrice ?>" max="<?= (int)$globalMaxPrice ?>" value="<?= $minPrice > 0 ? (int)$minPrice : (int)$globalMinPrice ?>" step="10">
-                            <input type="range" class="price-slider" id="priceSliderMax" min="<?= (int)$globalMinPrice ?>" max="<?= (int)$globalMaxPrice ?>" value="<?= $maxPrice > 0 ? (int)$maxPrice : (int)$globalMaxPrice ?>" step="10">
-                            <div class="price-slider-track"></div>
+                    </div>
+
+                    <!-- Бренд -->
+                    <?php if (!empty($allBrands)): ?>
+                    <div class="filter-section">
+                        <h4 class="filter-title">🏷️ Бренд</h4>
+                        <div class="filter-options">
+                            <label class="filter-radio">
+                                <input type="radio" name="brand" value="" <?= $brandFilter === '' ? 'checked' : '' ?>>
+                                <span>Все бренды</span>
+                            </label>
+                            <?php foreach ($allBrands as $brand): ?>
+                            <label class="filter-radio">
+                                <input type="radio" name="brand" value="<?= htmlspecialchars($brand) ?>" <?= $brandFilter === $brand ? 'checked' : '' ?>>
+                                <span><?= htmlspecialchars($brand) ?></span>
+                            </label>
+                            <?php endforeach; ?>
                         </div>
                     </div>
-                </div>
+                    <?php endif; ?>
 
-                <!-- Бренд -->
-                <?php if (!empty($allBrands)): ?>
-                <div class="filter-section">
-                    <h4 class="filter-title">🏷️ Бренд</h4>
-                    <div class="filter-options">
-                        <label class="filter-radio">
-                            <input type="radio" name="brand" value="" <?= $brandFilter === '' ? 'checked' : '' ?>>
-                            <span>Все бренды</span>
-                        </label>
-                        <?php foreach ($allBrands as $brand): ?>
-                        <label class="filter-radio">
-                            <input type="radio" name="brand" value="<?= htmlspecialchars($brand) ?>" <?= $brandFilter === $brand ? 'checked' : '' ?>>
-                            <span><?= htmlspecialchars($brand) ?></span>
-                        </label>
-                        <?php endforeach; ?>
+                    <!-- Страна -->
+                    <?php if (!empty($allCountries)): ?>
+                    <div class="filter-section">
+                        <h4 class="filter-title">🌍 Страна</h4>
+                        <div class="filter-options">
+                            <label class="filter-radio">
+                                <input type="radio" name="country" value="" <?= $countryFilter === '' ? 'checked' : '' ?>>
+                                <span>Все страны</span>
+                            </label>
+                            <?php foreach ($allCountries as $country): ?>
+                            <label class="filter-radio">
+                                <input type="radio" name="country" value="<?= htmlspecialchars($country) ?>" <?= $countryFilter === $country ? 'checked' : '' ?>>
+                                <span><?= htmlspecialchars($country) ?></span>
+                            </label>
+                            <?php endforeach; ?>
+                        </div>
                     </div>
-                </div>
-                <?php endif; ?>
+                    <?php endif; ?>
 
-                <!-- Страна -->
-                <?php if (!empty($allCountries)): ?>
-                <div class="filter-section">
-                    <h4 class="filter-title">🌍 Страна</h4>
-                    <div class="filter-options">
-                        <label class="filter-radio">
-                            <input type="radio" name="country" value="" <?= $countryFilter === '' ? 'checked' : '' ?>>
-                            <span>Все страны</span>
-                        </label>
-                        <?php foreach ($allCountries as $country): ?>
-                        <label class="filter-radio">
-                            <input type="radio" name="country" value="<?= htmlspecialchars($country) ?>" <?= $countryFilter === $country ? 'checked' : '' ?>>
-                            <span><?= htmlspecialchars($country) ?></span>
-                        </label>
-                        <?php endforeach; ?>
-                    </div>
-                </div>
-                <?php endif; ?>
-
-                <button type="submit" class="filter-apply-btn">Применить</button>
-                <?php if ($minPrice > 0 || $maxPrice > 0 || $brandFilter !== '' || $countryFilter !== ''): ?>
-                    <a href="<?= buildFilterUrl(['min_price' => null, 'max_price' => null, 'brand' => null, 'country' => null]) ?>" class="filter-reset-link">Сбросить фильтры</a>
-                <?php endif; ?>
-            </form>
+                    <button type="submit" class="filter-apply-btn">Применить</button>
+                    <?php if ($minPrice > 0 || $maxPrice > 0 || $brandFilter !== '' || $countryFilter !== ''): ?>
+                        <a href="<?= buildFilterUrl(['min_price' => null, 'max_price' => null, 'brand' => null, 'country' => null]) ?>" class="filter-reset-link">Сбросить фильтры</a>
+                    <?php endif; ?>
+                </form>
+            </div>
         </div>
     </div>
-    <div class="filters-overlay" id="filtersOverlay"></div>
 
     <!-- Popup: дерево категорий -->
     <div id="categories-popup" class="categories-popup" role="dialog" aria-modal="true" aria-labelledby="popupTitle">
@@ -723,7 +725,7 @@ document.addEventListener('DOMContentLoaded', function() {
         window.location.href = '/catalog.php?' + params.toString();
     };
 
-    // Фильтры: открытие/закрытие
+    // Фильтры: открытие/закрытие (компактное окно)
     const filtersToggle = document.getElementById('btnFiltersToggle');
     const filtersPanel = document.getElementById('filtersPanel');
     const filtersOverlay = document.getElementById('filtersOverlay');
@@ -732,12 +734,10 @@ document.addEventListener('DOMContentLoaded', function() {
     if (filtersToggle && filtersPanel) {
         function openFilters() {
             filtersPanel.classList.add('active');
-            filtersOverlay.classList.add('active');
             document.body.style.overflow = 'hidden';
         }
         function closeFilters() {
             filtersPanel.classList.remove('active');
-            filtersOverlay.classList.remove('active');
             document.body.style.overflow = '';
         }
         filtersToggle.addEventListener('click', openFilters);
