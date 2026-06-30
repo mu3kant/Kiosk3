@@ -1,6 +1,6 @@
 <?php
-require_once DIR . '/../config/config_catalog.php';
-require_once DIR . '/tovar_cat_popup.php';
+require_once __DIR__ . '/../config/config_catalog.php';
+require_once __DIR__ . '/tovar_cat_popup.php';
 ?>
 
 <div data-page="catalog" class="catalog-wrapper">
@@ -360,6 +360,27 @@ require_once DIR . '/tovar_cat_popup.php';
                         </article>
                     <?php endforeach; ?>
                 </div>
+                
+                <!-- Пагинация -->
+                <?php if ($totalPages > 1): ?>
+                <nav class="pagination" aria-label="Пагинация">
+                    <?php if ($page > 1): ?>
+                        <a href="?cat=<?= $currentCatId ?>&page=<?= $page - 1 ?>" class="pagination-link pagination-prev">← Назад</a>
+                    <?php endif; ?>
+                    
+                    <?php for ($i = 1; $i <= $totalPages; $i++): ?>
+                        <?php if ($i === $page): ?>
+                            <span class="pagination-link pagination-current"><?= $i ?></span>
+                        <?php else: ?>
+                            <a href="?cat=<?= $currentCatId ?>&page=<?= $i ?>" class="pagination-link"><?= $i ?></a>
+                        <?php endif; ?>
+                    <?php endfor; ?>
+                    
+                    <?php if ($page < $totalPages): ?>
+                        <a href="?cat=<?= $currentCatId ?>&page=<?= $page + 1 ?>" class="pagination-link pagination-next">Вперед →</a>
+                    <?php endif; ?>
+                </nav>
+                <?php endif; ?>
             <?php endif; ?>
         </div>
     </main>

@@ -74,7 +74,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // 4. Переключатель вида: плитка / список
     // =========================================
     const viewSwitcher = document.querySelector('.view-switcher');
-    if (!viewSwitcher) return; // Если переключателя нет — выходим
+    if (!viewSwitcher) return;
 
     const container = document.querySelector('.products-container');
     const viewBtns = viewSwitcher.querySelectorAll('.view-btn');
@@ -97,9 +97,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     syncViewButtons();
 
-
     // =========================================
-    // 6. Избранное (сердечко)
+    // 5. Избранное (сердечко)
     // =========================================
     document.addEventListener('click', async (e) => {
         const btn = e.target.closest('.card-favorite-btn');
@@ -109,10 +108,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const productId = parseInt(btn.dataset.productId, 10);
         const isActive = btn.classList.contains('favorite-active');
 
-        // Сразу меняем UI для отзывчивости
         btn.classList.toggle('favorite-active', !isActive);
         btn.setAttribute('aria-pressed', String(!isActive));
-        btn.disabled = true; // Блокируем кнопку на время запроса
+        btn.disabled = true;
 
         try {
             const response = await fetch('/api/favorite/toggle', {
@@ -122,22 +120,19 @@ document.addEventListener('DOMContentLoaded', () => {
             });
 
             if (!response.ok) {
-                // Если сервер вернул ошибку — откатываем UI назад
                 btn.classList.toggle('favorite-active', isActive);
                 btn.setAttribute('aria-pressed', String(isActive));
                 throw new Error('Ошибка сохранения избранного');
             }
-            // Успех — ничего не делаем, UI уже обновлен.
         } catch (err) {
             console.error(err);
-            // Можно показать уведомление пользователю об ошибке.
         } finally {
-            btn.disabled = false; // Разблокируем кнопку в любом случае
+            btn.disabled = false;
         }
     });
 
     // =========================================
-    // 7. Корзина - AJAX + UI
+    // 6. Корзина - AJAX + UI
     // =========================================
     document.addEventListener('click', async (e) => {
         const btn = e.target.closest('.btn-cart');
@@ -160,21 +155,28 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!response.ok) throw new Error('Ошибка добавления в корзину');
 
             btn.textContent = 'В корзине';
-            btn.classList.add('in-cart'); // Меняем стиль кнопки
+            btn.classList.add('in-cart');
 
-            // Опционально: обновляем счетчик в шапке сайта, если он есть
-            const cartCounter = document.querySelector('.hp-nav-icon-btn[href="/cart"] .cart-count');
-            if (cartCounter) {
-                let count = parseInt(cartCounter.textContent || '0', 10);
-                cartCounter.textContent = count + 1;
-                cartCounter.style.display = 'block';
+            // Обновляем счётчик корзины в шапке
+            if (typeof window.updateCartCount === 'function') {
+                const data = await response.json();
+                const totalItems = data.totalItems || 0;
+                window.updateCartCount(totalItems);
+            } else {
+                // Fallback: увеличиваем счётчик на 1
+                const badges = document.querySelectorAll('.cart-count-badge');
+                badges.forEach(badge => {
+                    let count = parseInt(badge.textContent || '0', 10);
+                    count += 1;
+                    badge.textContent = count;
+                    badge.classList.remove('hidden');
+                });
             }
-
         } catch (err) {
             console.error(err);
-            btn.textContent = originalText; // Возвращаем старый текст в случае ошибки
+            btn.textContent = originalText;
         } finally {
-            btn.disabled = false; // Разблокируем кнопку в любом случае
+            btn.disabled = false;
         }
     });
 });

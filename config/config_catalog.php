@@ -2,7 +2,7 @@
 // config/config_catalog.php
 
 if (!isset($pdo)) {
-    require_once DIR . '/config.php';
+    require_once __DIR__ . '/config.php';
 }
 
 // Инициализация сессии для корзины/избранного (если ещё не запущена)

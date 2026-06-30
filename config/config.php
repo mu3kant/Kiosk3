@@ -5,14 +5,14 @@
  * .env лежит вне веб-корня: /var/www/u3514800/.env
  */
 
-// Путь к .env: поднимаемся на 3 уровня вверх от папки config
-$envPath = __DIR__ . '/../../../.env';
-
-if (file_exists($envPath)) {
-    foreach (file($envPath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
+/**
+ * Загружает переменные из .env файла
+ */
+function loadEnvFile(string $path): void {
+    if (!file_exists($path)) return;
+    foreach (file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
         // Пропускаем комментарии
         if (strpos(trim($line), '#') === 0) continue;
-        
         if (false !== strpos($line, '=')) {
             list($name, $value) = explode('=', $line, 2);
             $name = trim($name);
@@ -20,20 +20,15 @@ if (file_exists($envPath)) {
             putenv("$name=$value");
         }
     }
-} else {
-    // Если вдруг файл не найден там, пробуем поискать в корне сайта (для локальной разработки)
-    $envPathFallback = __DIR__ . '/../.env';
-    if (file_exists($envPathFallback)) {
-        foreach (file($envPathFallback, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
-            if (strpos(trim($line), '#') === 0) continue;
-            if (false !== strpos($line, '=')) {
-                list($name, $value) = explode('=', $line, 2);
-                $name = trim($name);
-                $value = trim($value, "\"'");
-                putenv("$name=$value");
-            }
-        }
-    }
+}
+
+// Путь к .env: поднимаемся на 3 уровня вверх от папки config
+$envPath = __DIR__ . '/../../../.env';
+loadEnvFile($envPath);
+
+// Fallback для локальной разработки
+if (!getenv('DB_NAME')) {
+    loadEnvFile(__DIR__ . '/../.env');
 }
 
 $host = getenv('DB_HOST') ?: 'localhost';

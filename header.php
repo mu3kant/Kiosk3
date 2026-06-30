@@ -18,7 +18,9 @@ function is_active($path, $current) {
 
 // Функция получения количества товаров в корзине (для счётчика)
 function get_cart_count() {
-    session_start();
+    if (session_status() === PHP_SESSION_NONE) {
+        session_start();
+    }
     $count = 0;
     if (isset($_SESSION['cart'])) {
         foreach ($_SESSION['cart'] as $item) {
@@ -27,6 +29,8 @@ function get_cart_count() {
     }
     return $count;
 }
+
+$cartCount = get_cart_count();
 ?>
 
 <style>
@@ -56,8 +60,7 @@ a.hp-nav-link, a.hp-nav-dd-item, a.hp-nav-drawer-link, .hp-nav-mob-item {
 }
 
 body .page-content, body .main, body .wrapper, body .container {
-    /* padding-top теперь зависит от высоты шапки, но не фиксируем жёстко */
-    padding-top: 56px !important;
+    padding-top: var(--hp-header-height, 56px) !important;
     box-sizing: border-box;
     transition: padding-top 0.3s ease;
 }
@@ -200,6 +203,7 @@ body .page-content, body .main, body .wrapper, body .container {
     cursor: pointer;
     transition: color 0.2s;
     text-decoration: none;
+    position: relative;
 }
 .hp-nav-icon-btn:hover,
 .hp-nav-icon-btn.hp-nav--active {
@@ -549,9 +553,7 @@ body .page-content, body .main, body .wrapper, body .container {
                 </svg>
                 Корзина
                 <!-- Счётчик корзины (показываем только если >0) -->
-                <?php
-                $cartCount = get_cart_count();
-                if ($cartCount > 0): ?>
+                <?php if ($cartCount > 0): ?>
                     <span class="cart-count-badge"><?php echo $cartCount; ?></span>
                 <?php else: ?>
                     <span class="cart-count-badge hidden"></span>
@@ -684,7 +686,6 @@ body .page-content, body .main, body .wrapper, body .container {
             drawer.classList.add('is-open');
             overlay.classList.add('is-visible');
             if (burger) burger.classList.add('change');
-            // Блокируем скролл страницы, пока открыто меню
             document.body.style.overflow = 'hidden';
         }
     }
@@ -694,7 +695,6 @@ body .page-content, body .main, body .wrapper, body .container {
             drawer.classList.remove('is-open');
             overlay.classList.remove('is-visible');
             if (burger) burger.classList.remove('change');
-            // Возвращаем скролл
             document.body.style.overflow = '';
         }
     }
@@ -717,12 +717,10 @@ body .page-content, body .main, body .wrapper, body .container {
         overlay.addEventListener('click', closeDrawer);
     }
 
-    // Закрываем меню при клике по ссылке внутри drawer (UX для мобильных)
     const drawerLinks = document.querySelectorAll('.hp-nav-drawer-link');
     drawerLinks.forEach(link => {
         link.addEventListener('click', closeDrawer);
     });
-
 
     // --- Выпадающее меню «Ещё» на десктопе ---
     const moreWrap = document.getElementById('hp-more-wrap');
@@ -731,7 +729,6 @@ body .page-content, body .main, body .wrapper, body .container {
     function toggleDropdown() {
         if (!moreWrap) return;
         const isOpen = moreWrap.classList.toggle('is-open');
-        // Опционально: можно закрывать при клике вне
         if (isOpen) {
             setTimeout(() => {
                 const handleOutside = (e) => {
@@ -747,16 +744,12 @@ body .page-content, body .main, body .wrapper, body .container {
 
     if (moreBtn) {
         moreBtn.addEventListener('click', (e) => {
-            e.stopPropagation(); // чтобы не сработал «клик вне» раньше времени
+            e.stopPropagation();
             toggleDropdown();
         });
     }
 
-
-    // --- Счётчик корзины: автообновление без перезагрузки ---
-    // Если у тебя корзина обновляется через AJAX (например, в catalog.js),
-    // то там нужно вызывать updateCartCount(newCount).
-    // Здесь — логика отображения и простой опрос (опционально).
+    // --- Счётчик корзины ---
     function updateCartCount(count) {
         const badges = document.querySelectorAll('.cart-count-badge');
         badges.forEach(badge => {
@@ -769,16 +762,10 @@ body .page-content, body .main, body .wrapper, body .container {
         });
     }
 
-    // Инициализация при загрузке
     updateCartCount(<?php echo $cartCount; ?>);
-
-    // Пример: если корзина обновляется через fetch/AJAX, экспортируем функцию в глобальную область
     window.updateCartCount = updateCartCount;
 
-
-    // --- Прилипание шапки (sticky header) и корректный padding-top ---
-    // Мы делаем шапку sticky, но чтобы контент не перекрывался,
-    // динамически ставим padding-top у body/обёртки равным высоте шапки.
+    // --- Прилипание шапки (sticky header) ---
     function setHeaderSticky() {
         const wrapper = document.querySelector('.hp-nav-wrapper');
         const desktop = document.querySelector('.hp-nav-desktop');
@@ -793,60 +780,14 @@ body .page-content, body .main, body .wrapper, body .container {
             if (desktop) {
                 return desktop.offsetHeight;
             }
-            return 56; // fallback
+            return 56;
         };
 
         const height = getHeaderHeight();
         wrapper.style.setProperty('--hp-header-height', height + 'px');
-
-        // Применяем padding-top к основному контенту.
-        // Подбирай селектор под свою верстку: .page-content / .main / .container
-        const targets = document.querySelectorAll('.page-content, .main, .wrapper, .container');
-        targets.forEach(el => {
-            el.style.paddingTop = height + 'px';
-        });
     }
 
     setHeaderSticky();
     window.addEventListener('resize', setHeaderSticky);
-
-
-    // --- Исправление проблемы: мобильные пункты на десктопе не должны мешать ---
-    // Это уже решено через @media (max-width: 960px) в CSS,
-    // но добавим страховку: принудительно скрываем drawer/overlay/bottom-bar на больших экранах.
-    function enforceMobileVisibility() {
-        const mobileBlocks = [
-            '.hp-nav-top-bar',
-            '.hp-nav-drawer',
-            '.hp-nav-overlay-area',
-            '.hp-nav-bottom-bar'
-        ];
-
-        mobileBlocks.forEach(selector => {
-            const els = document.querySelectorAll(selector);
-            els.forEach(el => {
-                if (window.innerWidth > 960) {
-                    el.style.display = 'none !important';
-                } else {
-                    el.style.display = 'block !important';
-                }
-            });
-        });
-
-        const desktopBlocks = ['.hp-nav-desktop', '.hp-nav-right-panel'];
-        desktopBlocks.forEach(selector => {
-            const els = document.querySelectorAll(selector);
-            els.forEach(el => {
-                if (window.innerWidth > 960) {
-                    el.style.display = 'flex !important';
-                } else {
-                    el.style.display = 'none !important';
-                }
-            });
-        });
-    }
-
-    enforceMobileVisibility();
-    window.addEventListener('resize', enforceMobileVisibility);
-
 })();
+</script>

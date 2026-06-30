@@ -1,19 +1,34 @@
 <footer style="background-color: #fffdf0; color: #4a4a4a; padding: 32px 16px; border-radius: 16px; margin-bottom: 24px; font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; box-shadow: 0 4px 20px rgba(0,0,0,0.06);">
+  <style>
+    .footer-link {
+      color: #555;
+      text-decoration: none;
+      font-size: 0.94rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: color 0.2s, transform 0.1s;
+    }
+    .footer-link:hover {
+      color: #2c3e50;
+      transform: translateX(4px);
+    }
+  </style>
   <div style="max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 28px;">
 
     <!-- Колонки с иконками и текстом -->
     <div style="text-align: left;">
       <h4 style="margin: 0 0 18px 0; font-size: 1rem; color: #f1c40f; text-transform: uppercase; letter-spacing: 1.2px; font-weight: 700; border-left: 5px solid #f1c40f; padding-left: 12px;">Важная информация</h4>
       <nav style="display: flex; flex-direction: column; gap: 14px;">
-        <a href="https://mini-city.ru/pages/oferta" style="color: #555; text-decoration: none; font-size: 0.94rem; display: flex; align-items: center; gap: 10px; transition: color 0.2s, transform 0.1s;" onmouseover="this.style.color='#2c3e50'; this.style.transform='translateX(4px)'" onmouseout="this.style.color='#555'; this.style.transform='none'">
+        <a href="https://mini-city.ru/pages/oferta" class="footer-link">
           <img src="icon/policy.svg" alt="Политика конфиденциальности" style="width: 20px; height: 20px; flex-shrink: 0;">
           Публичная оферта
         </a>
-        <a href="https://mini-city.ru/pages/payment" style="color: #555; text-decoration: none; font-size: 0.94rem; display: flex; align-items: center; gap: 10px; transition: color 0.2s, transform 0.1s;" onmouseover="this.style.color='#2c3e50'; this.style.transform='translateX(4px)'" onmouseout="this.style.color='#555'; this.style.transform='none'">
+        <a href="https://mini-city.ru/pages/payment" class="footer-link">
           <img src="icon/pay.svg" alt="Оплата" style="width: 20px; height: 20px; flex-shrink: 0;">
           Оплата
         </a>
-        <a href="https://mini-city.ru/pages/shipping" style="color: #555; text-decoration: none; font-size: 0.94rem; display: flex; align-items: center; gap: 10px; transition: color 0.2s, transform 0.1s;" onmouseover="this.style.color='#2c3e50'; this.style.transform='translateX(4px)'" onmouseout="this.style.color='#555'; this.style.transform='none'">
+        <a href="https://mini-city.ru/pages/shipping" class="footer-link">
           <img src="icon/deliver.svg" alt="Доставка" style="width: 20px; height: 20px; flex-shrink: 0;">
           Доставка
         </a>
@@ -22,7 +37,7 @@
 
     <div style="text-align: left;">
       <h4 style="margin: 0 0 18px 0; font-size: 1rem; color: #e74c3c; text-transform: uppercase; letter-spacing: 1.2px; font-weight: 700; border-left: 5px solid #e74c3c; padding-left: 12px;">Соцсети и связь</h4>
-      <a href="https://vk.com/mini_city_ru" target="_blank" rel="noopener noreferrer" style="color: #555; text-decoration: none; font-size: 0.94rem; display: flex; align-items: center; gap: 10px; transition: color 0.2s, transform 0.1s;" onmouseover="this.style.color='#2c3e50'; this.style.transform='translateX(4px)'" onmouseout="this.style.color='#555'; this.style.transform='none'">
+      <a href="https://vk.com/mini_city_ru" target="_blank" rel="noopener noreferrer" class="footer-link">
         <img src="icon/vk.svg" alt="ВКонтакте" style="width: 20px; height: 20px; flex-shrink: 0;">
         ВКонтакте
       </a>
