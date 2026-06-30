@@ -92,7 +92,7 @@
 }
 
 /* =========================================
-   СЕТКА (GRID) ТОВАРОВ
+   СЕТКА (GRID) ТОВАРОВ — АДАПТИВНАЯ
    ========================================= */
 .products-grid {
     display: grid;
@@ -107,6 +107,38 @@
 .products-container[data-view="list"] .products-grid { display: none; }
 .products-container[data-view="list"] .products-list { display: flex; }
 
+/* Телефоны: 2 колонки */
+@media (max-width: 600px) {
+    .products-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+    }
+}
+
+/* Маленькие планшеты: 3 колонки */
+@media (min-width: 601px) and (max-width: 900px) {
+    .products-grid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 14px;
+    }
+}
+
+/* Планшеты/ноутбуки: 4 колонки */
+@media (min-width: 901px) and (max-width: 1400px) {
+    .products-grid {
+        grid-template-columns: repeat(4, 1fr);
+        gap: 18px;
+    }
+}
+
+/* Большие экраны: 5 колонок */
+@media (min-width: 1401px) {
+    .products-grid {
+        grid-template-columns: repeat(5, 1fr);
+        gap: 20px;
+    }
+}
+
 .product-card {
     position: relative;
     background: #fff;
@@ -115,6 +147,12 @@
     overflow: hidden;
     display: flex;
     flex-direction: column;
+    transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.product-card:hover {
+    box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+    transform: translateY(-2px);
 }
 
 .card-favorite-btn {
@@ -158,6 +196,7 @@
     overflow: hidden;
     position: relative;
     background: #fafafa;
+    cursor: pointer;
 }
 
 .card-image-area img {
@@ -165,6 +204,11 @@
     height: 100%;
     object-fit: contain;
     display: block;
+    transition: transform 0.3s ease;
+}
+
+.card-image-link:hover .card-image-area img {
+    transform: scale(1.05);
 }
 
 .no-img-placeholder {
@@ -211,6 +255,7 @@
 .product-title-link {
     text-decoration: none;
     color: #1a1a1a;
+    cursor: pointer;
 }
 
 .product-title {
@@ -435,16 +480,11 @@
 }
 
 /* =========================================
-   АДАПТИВНОСТЬ
+   АДАПТИВНОСТЬ (общие правки)
    ========================================= */
 
-/* Мобильные: до 600px — 2 колонки */
+/* Мобильные: до 600px */
 @media (max-width: 600px) {
-    .products-grid {
-        grid-template-columns: repeat(2, 1fr);
-        gap: 10px;
-    }
-
     .product-card {
         min-height: auto;
     }
@@ -523,21 +563,6 @@
         height: 32px;
         font-size: 13px;
         padding: 0 8px;
-    }
-}
-
-/* Планшеты: 601-1024px — 2-3 колонки */
-@media (min-width: 601px) and (max-width: 1024px) {
-    .products-grid {
-        grid-template-columns: repeat(2, 1fr);
-        gap: 16px;
-    }
-}
-
-@media (min-width: 1025px) {
-    .products-grid {
-        grid-template-columns: repeat(4, 1fr);
-        gap: 24px;
     }
 }
 

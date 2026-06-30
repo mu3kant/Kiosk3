@@ -18,6 +18,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const descEl = document.getElementById('popupDescription');
   const addToCartBtn = document.getElementById('popupAddToCart');
 
+  // Сохраняем позицию скролла
+  let savedScrollPosition = 0;
+
   /**
    * Безопасный парсинг JSON из data-атрибута
    */
@@ -62,6 +65,9 @@ document.addEventListener('DOMContentLoaded', () => {
     // Валидация
     if (!product || typeof product !== 'object') return;
     if (typeof product.id !== 'number' || product.id <= 0) return;
+
+    // Сохраняем текущую позицию скролла
+    savedScrollPosition = window.scrollY;
 
     // Заголовок
     titleEl.textContent = product.title ? String(product.title).trim() : 'Товар';
@@ -137,10 +143,15 @@ document.addEventListener('DOMContentLoaded', () => {
     const inner = popup.querySelector('.popup-inner');
     if (inner) inner.scrollTop = 0;
 
-    // Открытие
+    // Открытие — НЕ меняем overflow, чтобы страница не прыгала
     popup.classList.add('active');
     popup.removeAttribute('hidden');
-    document.body.style.overflow = 'hidden';
+    // Фиксируем body на текущей позиции, чтобы не скроллилось под попапом
+    document.body.style.top = `-${savedScrollPosition}px`;
+    document.body.style.position = 'fixed';
+    document.body.style.left = '0';
+    document.body.style.right = '0';
+    document.body.style.width = '100%';
   }
 
   /**
@@ -164,13 +175,21 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   /**
-   * Закрытие попапа
+   * Закрытие попапа — восстанавливаем позицию скролла
    */
   function closePopup() {
     popup.classList.remove('active');
+    
+    // Восстанавливаем скролл
+    document.body.style.position = '';
+    document.body.style.top = '';
+    document.body.style.left = '';
+    document.body.style.right = '';
+    document.body.style.width = '';
+    window.scrollTo(0, savedScrollPosition);
+    
     setTimeout(() => {
       popup.setAttribute('hidden', 'true');
-      document.body.style.overflow = '';
     }, 300);
   }
 
