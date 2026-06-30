@@ -34,6 +34,11 @@ function tracker_log_visit() {
     try {
         require_once __DIR__ . '/../config/config.php';
 
+        // Если БД не подключилась — выходим без ошибки
+        if (!isset($pdo) || $pdo === null) {
+            return;
+        }
+
         $ip = $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
         $ua = $_SERVER['HTTP_USER_AGENT'] ?? '';
         $page = mb_substr($uri, 0, 500);
@@ -41,8 +46,9 @@ function tracker_log_visit() {
         // Используем INSERT IGNORE — если таблицы нет, просто молча пропускаем
         $stmt = $pdo->prepare("INSERT INTO admin_visits (page_url, ip_address, user_agent) VALUES (?, ?, ?)");
         $stmt->execute([$page, $ip, $ua]);
-    } catch (Exception $e) {
-        // Молча пропускаем ошибки (таблицы может не быть)
+    } catch (\Throwable $e) {
+        // Ловим любые ошибки (Exception и Error), чтобы сайт не падал
+        error_log('Tracker error: ' . $e->getMessage());
     }
 }
 
