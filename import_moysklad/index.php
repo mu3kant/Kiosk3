@@ -63,6 +63,17 @@ function isXmlContent(string $content): bool
 }
 
 /**
+ * Проверить, похоже ли содержимое на XML (более мягкая проверка для чанков)
+ * Используется, когда isXmlContent() не сработала из-за неполного чанка.
+ */
+function looksLikeXml(string $content): bool
+{
+    $trimmed = trim($content);
+    // Начинается с '<' и содержит '>' — возможно, это начало XML
+    return strpos($trimmed, '<') === 0 && strpos($trimmed, '>') !== false;
+}
+
+/**
  * Получить список файлов для импорта (XML + распакованные ZIP)
  */
 function getImportFiles(string $tempDir): array
@@ -96,10 +107,26 @@ function getImportFiles(string $tempDir): array
                 }
                 file_put_contents($tempDir . '/import.log', "    ZIP распакован: {$basename}\n", FILE_APPEND);
             } else {
-                file_put_contents($tempDir . '/import.log', "    ZIP не открывается (код: {$zipOpenResult}): {$basename}\n", FILE_APPEND);
+                // ZIP не открылся — возможно, это XML, сохранённый с расширением .zip
+                // (например, при чанковой загрузке первый чанк не прошёл isXmlContent)
+                file_put_contents($tempDir . '/import.log', "    ZIP не открывается (код: {$zipOpenResult}): {$basename}, пробуем как XML\n", FILE_APPEND);
+                
+                $content = file_get_contents($filePath);
+                if ($content !== false && isXmlContent($content)) {
+                    // Переименовываем в .xml
+                    $newPath = $filePath . '.xml';
+                    rename($filePath, $newPath);
+                    $files[] = $newPath;
+                    file_put_contents($tempDir . '/import.log', "    Файл переименован в XML: {$basename}\n", FILE_APPEND);
+                } else {
+                    file_put_contents($tempDir . '/import.log', "    Не удалось прочитать как XML: {$basename}\n", FILE_APPEND);
+                    @unlink($filePath);
+                }
             }
-            // Удаляем ZIP-файл после обработки
-            @unlink($filePath);
+            // Удаляем ZIP-файл после обработки (если он ещё существует)
+            if (file_exists($filePath)) {
+                @unlink($filePath);
+            }
         } else {
             // Файл с неизвестным расширением — пробуем прочитать как XML
             $content = file_get_contents($filePath);
@@ -213,7 +240,12 @@ switch ($mode) {
         // Определяем реальный тип содержимого
         $saveName = basename($filename);
 
-        if (isXmlContent($fileContent)) {
+        // Проверяем, является ли содержимое XML.
+        // ВАЖНО: МойСклад может присылать файл частями (chunks).
+        // Первый чанк может быть маленьким и не содержать закрывающего тега.
+        // Если isXmlContent не сработала, но содержимое похоже на XML — 
+        // всё равно сохраняем как .xml, чтобы getImportFiles() могла его обработать.
+        if (isXmlContent($fileContent) || looksLikeXml($fileContent)) {
             // Это XML — сохраняем с расширением .xml
             $saveName = preg_replace('/\.\w+$/', '', $saveName) . '.xml';
             if ($saveName === '.xml') {
