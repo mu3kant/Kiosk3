@@ -49,7 +49,72 @@ function authenticate(): bool
 }
 
 // ============================================================
-// 2. ОБРАБОТКА ЗАПРОСА
+// 2. ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
+// ============================================================
+
+/**
+ * Определить, является ли содержимое XML
+ */
+function isXmlContent(string $content): bool
+{
+    $trimmed = trim($content);
+    return (strpos($trimmed, '<?xml') === 0 || strpos($trimmed, '<') === 0)
+        && strpos($trimmed, '</') !== false;
+}
+
+/**
+ * Получить список файлов для ��мпорта (XML + распакованные ZIP)
+ */
+function getImportFiles(string $tempDir): array
+{
+    $allFiles = glob($tempDir . '/*');
+    if ($allFiles === false) return [];
+
+    $files = [];
+    $skipFiles = ['session.txt', 'files.txt', 'import.log', '.', '..'];
+
+    foreach ($allFiles as $filePath) {
+        $basename = basename($filePath);
+        if (in_array($basename, $skipFiles)) continue;
+        if (!is_file($filePath)) continue;
+
+        $ext = strtolower(pathinfo($filePath, PATHINFO_EXTENSION));
+
+        if ($ext === 'xml') {
+            $files[] = $filePath;
+        } elseif ($ext === 'zip') {
+            // Пробуем распаковать ZIP
+            $zip = new ZipArchive();
+            if ($zip->open($filePath) === true) {
+                $zip->extractTo($tempDir);
+                $zip->close();
+                // Добавляем извлечённые XML
+                $extracted = glob($tempDir . '/*.xml');
+                if ($extracted) {
+                    $files = array_merge($files, $extracted);
+                }
+            }
+            // Удаляем ZIP-файл после обработки
+            @unlink($filePath);
+        } else {
+            // Файл с неизвестным расширением — пробуем прочитать как XML
+            $content = file_get_contents($filePath);
+            if ($content !== false && isXmlContent($content)) {
+                // Переименовываем в .xml
+                $newPath = $filePath . '.xml';
+                rename($filePath, $newPath);
+                $files[] = $newPath;
+            } else {
+                @unlink($filePath);
+            }
+        }
+    }
+
+    return array_unique($files);
+}
+
+// ============================================================
+// 3. ОБРАБОТКА ЗАПРОСА
 // ============================================================
 
 $mode = $_GET['mode'] ?? '';
@@ -93,17 +158,27 @@ switch ($mode) {
             exit;
         }
 
-        // Создаём уникальный ZIP-файл для этой сессии импорта
-        $zipFilename = 'import_' . date('Ymd_His') . '.zip';
-        $zipPath = CML_TEMP_DIR . '/' . $zipFilename;
+        // Очищаем временную директорию от предыдущих файлов (кроме лога)
+        $oldFiles = glob(CML_TEMP_DIR . '/*');
+        if ($oldFiles) {
+            foreach ($oldFiles as $f) {
+                $bn = basename($f);
+                if (!in_array($bn, ['import.log', '.', '..'])) {
+                    @unlink($f);
+                }
+            }
+        }
 
-        // Сохраняем имя файла в сессию (через файл, т.к. МойСклад не поддерживает куки)
-        file_put_contents(CML_TEMP_DIR . '/session.txt', $zipFilename);
+        // Создаём уникальное имя для сессии
+        $sessionId = date('Ymd_His');
+
+        // Сохраняем ID сессии
+        file_put_contents(CML_TEMP_DIR . '/session.txt', $sessionId);
 
         echo "zip=yes\n";               // поддерживаем ZIP
         echo "file_limit=10485760\n";   // лимит 10MB за раз
-        echo $zipFilename . "\n";       // имя файла для загрузки
-        file_put_contents(CML_TEMP_DIR . '/import.log', "  -> INIT: {$zipFilename}\n", FILE_APPEND);
+        echo "import_{$sessionId}.zip\n"; // имя файла для загрузки
+        file_put_contents(CML_TEMP_DIR . '/import.log', "  -> INIT: session={$sessionId}\n", FILE_APPEND);
         break;
 
     // ============================================================
@@ -129,8 +204,19 @@ switch ($mode) {
             exit;
         }
 
+        // Определяем реальный тип содержимого
+        $saveName = basename($filename);
+
+        if (isXmlContent($fileContent)) {
+            // Это XML — сохраняем с расширением .xml
+            $saveName = preg_replace('/\.\w+$/', '', $saveName) . '.xml';
+            if ($saveName === '.xml') {
+                $saveName = 'import_' . date('Ymd_His') . '_' . substr(uniqid(), -4) . '.xml';
+            }
+        }
+
         // Сохраняем во временную директорию
-        $savePath = CML_TEMP_DIR . '/' . basename($filename);
+        $savePath = CML_TEMP_DIR . '/' . $saveName;
         $written = file_put_contents($savePath, $fileContent);
         if ($written === false) {
             echo "failure\nОшибка сохранения файла";
@@ -138,7 +224,7 @@ switch ($mode) {
         }
 
         echo "success\n";
-        file_put_contents(CML_TEMP_DIR . '/import.log', "  -> FILE: {$filename} ({$written} bytes)\n", FILE_APPEND);
+        file_put_contents(CML_TEMP_DIR . '/import.log', "  -> FILE: {$saveName} ({$written} bytes)\n", FILE_APPEND);
         break;
 
     // ============================================================
@@ -151,24 +237,8 @@ switch ($mode) {
             exit;
         }
 
-        // Получаем имя сессионного файла
-        $sessionFile = CML_TEMP_DIR . '/session.txt';
-        $zipFilename = file_exists($sessionFile) ? trim(file_get_contents($sessionFile)) : '';
-        $zipPath = CML_TEMP_DIR . '/' . $zipFilename;
-
-        // Ищем все XML-файлы во временной директории
-        $files = glob(CML_TEMP_DIR . '/*.xml');
-        if (empty($files)) {
-            // Если есть ZIP — распаковываем
-            if (!empty($zipFilename) && file_exists($zipPath)) {
-                $zip = new ZipArchive();
-                if ($zip->open($zipPath) === true) {
-                    $zip->extractTo(CML_TEMP_DIR);
-                    $zip->close();
-                    $files = glob(CML_TEMP_DIR . '/*.xml');
-                }
-            }
-        }
+        // Получаем список всех файлов для импорта
+        $files = getImportFiles(CML_TEMP_DIR);
 
         if (empty($files)) {
             echo "failure\nНет XML-файлов для импорта";
@@ -241,9 +311,14 @@ switch ($mode) {
         }
 
         // Очищаем временные файлы
-        @unlink($sessionFile);
-        if (!empty($zipFilename) && file_exists($zipPath)) {
-            @unlink($zipPath);
+        $oldFiles = glob(CML_TEMP_DIR . '/*');
+        if ($oldFiles) {
+            foreach ($oldFiles as $f) {
+                $bn = basename($f);
+                if (!in_array($bn, ['import.log', '.', '..'])) {
+                    @unlink($f);
+                }
+            }
         }
 
         echo "success\n";

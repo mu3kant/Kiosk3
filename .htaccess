@@ -1,6 +1,10 @@
 RewriteEngine On
 RewriteBase /
 
+# Передача заголовка Authorization в PHP (для CGI/FastCGI)
+RewriteCond %{HTTP:Authorization} ^(.+)$
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
 # Запрет просмотра директорий
 Options -Indexes
 
