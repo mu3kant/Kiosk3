@@ -226,7 +226,6 @@ require_once __DIR__ . '/tovar_cat_popup.php';
                                         <span class="sku">Арт: <?= htmlspecialchars($p['article'], ENT_QUOTES) ?></span>
                                     <?php endif; ?>
                                     
-                                                                        <!-- Ссылка по названию тоже открывает попап (с теми же данными) -->
                                     <a href="#" 
                                        class="product-title-link"
                                        data-product-id="<?= (int)$p['id'] ?>"
@@ -361,23 +360,61 @@ require_once __DIR__ . '/tovar_cat_popup.php';
                     <?php endforeach; ?>
                 </div>
                 
-                <!-- Пагинация -->
+                <!-- Пагинация с многоточием и стрелками -->
                 <?php if ($totalPages > 1): ?>
                 <nav class="pagination" aria-label="Пагинация">
+                    <!-- Стрелка "Назад" -->
                     <?php if ($page > 1): ?>
-                        <a href="?cat=<?= $currentCatId ?>&page=<?= $page - 1 ?>" class="pagination-link pagination-prev">← Назад</a>
+                        <a href="?cat=<?= $currentCatId ?>&page=<?= $page - 1 ?>" class="pagination-link pagination-prev" aria-label="Предыдущая страница">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                        </a>
+                    <?php else: ?>
+                        <span class="pagination-link pagination-disabled" aria-label="Предыдущая страница">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                        </span>
                     <?php endif; ?>
-                    
-                    <?php for ($i = 1; $i <= $totalPages; $i++): ?>
-                        <?php if ($i === $page): ?>
+
+                    <?php
+                    // Логика отображения страниц с многоточием
+                    $range = 2; // сколько страниц показывать слева и справа от текущей
+                    $start = max(1, $page - $range);
+                    $end = min($totalPages, $page + $range);
+
+                    // Первая страница
+                    if ($start > 1) {
+                        echo '<a href="?cat=' . $currentCatId . '&page=1" class="pagination-link">1</a>';
+                        if ($start > 2) {
+                            echo '<span class="pagination-ellipsis">…</span>';
+                        }
+                    }
+
+                    // Диапазон
+                    for ($i = $start; $i <= $end; $i++):
+                        if ($i === $page): ?>
                             <span class="pagination-link pagination-current"><?= $i ?></span>
                         <?php else: ?>
                             <a href="?cat=<?= $currentCatId ?>&page=<?= $i ?>" class="pagination-link"><?= $i ?></a>
-                        <?php endif; ?>
-                    <?php endfor; ?>
-                    
+                        <?php endif;
+                    endfor;
+
+                    // Последняя страница
+                    if ($end < $totalPages) {
+                        if ($end < $totalPages - 1) {
+                            echo '<span class="pagination-ellipsis">…</span>';
+                        }
+                        echo '<a href="?cat=' . $currentCatId . '&page=' . $totalPages . '" class="pagination-link">' . $totalPages . '</a>';
+                    }
+                    ?>
+
+                    <!-- Стрелка "Вперед" -->
                     <?php if ($page < $totalPages): ?>
-                        <a href="?cat=<?= $currentCatId ?>&page=<?= $page + 1 ?>" class="pagination-link pagination-next">Вперед →</a>
+                        <a href="?cat=<?= $currentCatId ?>&page=<?= $page + 1 ?>" class="pagination-link pagination-next" aria-label="Следующая страница">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                        </a>
+                    <?php else: ?>
+                        <span class="pagination-link pagination-disabled" aria-label="Следующая страница">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                        </span>
                     <?php endif; ?>
                 </nav>
                 <?php endif; ?>

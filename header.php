@@ -196,39 +196,43 @@ body .page-content, body .main, body .wrapper, body .container {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 6px;
+    gap: 4px;
     color: var(--hp-text2);
     text-align: center;
-    font-size: 0.72rem;
+    font-size: 0.68rem;
     cursor: pointer;
     transition: color 0.2s;
     text-decoration: none;
     position: relative;
+    padding-top: 4px;
 }
 .hp-nav-icon-btn:hover,
 .hp-nav-icon-btn.hp-nav--active {
     color: var(--hp-text) !important;
 }
 .hp-nav-icon-btn svg {
-    width: 22px;
-    height: 22px;
-}
-
-/* Счётчик корзины */
-.cart-count-badge {
-    position: absolute;
-    top: -6px;
-    right: -6px;
-    background: #ff4d4d;
-    color: #fff;
-    font-size: 11px;
-    font-weight: 700;
     width: 20px;
     height: 20px;
-    border-radius: 50%;
+}
+
+/* Счётчик корзины — компактный, не вылезает */
+.cart-count-badge {
+    position: absolute;
+    top: -2px;
+    right: -8px;
+    background: #ff4d4d;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    min-width: 16px;
+    height: 16px;
+    border-radius: 8px;
     display: flex;
     align-items: center;
     justify-content: center;
+    padding: 0 4px;
+    box-sizing: border-box;
+    line-height: 1;
 }
 .cart-count-badge.hidden {
     display: none;
@@ -271,22 +275,22 @@ body .page-content, body .main, body .wrapper, body .container {
         touch-action: manipulation;
     }
     .hp-nav-bar {
-        width: 20px !important;
-        height: 3px !important;
+        width: 18px !important;
+        height: 2px !important;
         background-color: currentColor !important;
-        margin: 5px 0 !important;
+        margin: 4px 0 !important;
         transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.35s !important;
         border-radius: 2px !important;
         display: block !important;
     }
     .hp-nav-hamburger-wrapper.change .hp-nav-bar:nth-child(1) {
-        transform: rotate(-45deg) translate(-4px, 4px) !important;
+        transform: rotate(-45deg) translate(-3px, 3px) !important;
     }
     .hp-nav-hamburger-wrapper.change .hp-nav-bar:nth-child(2) {
         opacity: 0 !important;
     }
     .hp-nav-hamburger-wrapper.change .hp-nav-bar:nth-child(3) {
-        transform: rotate(45deg) translate(-4px, -4px) !important;
+        transform: rotate(45deg) translate(-3px, -3px) !important;
     }
 
     .hp-nav-logo-center {
@@ -297,9 +301,9 @@ body .page-content, body .main, body .wrapper, body .container {
         pointer-events: none !important;
     }
     .hp-nav-logo-center img {
-        height: 40px !important;
+        height: 36px !important;
         width: auto !important;
-        max-width: 140px !important;
+        max-width: 120px !important;
         object-fit: contain !important;
         display: block !important;
     }
@@ -371,29 +375,36 @@ body .page-content, body .main, body .wrapper, body .container {
     }
 
     .hp-nav-drawer-links {
-        padding: 16px 20px !important;
+        padding: 8px 16px !important;
         display: flex !important;
         flex-direction: column !important;
-        gap: 8px !important;
+        gap: 2px !important;
         width: 100% !important;
     }
     .hp-nav-drawer-link {
-        padding: 12px 16px !important;
+        padding: 10px 12px !important;
         color: var(--hp-text) !important;
         border-radius: var(--hp-rs) !important;
         transition: background 0.2s ease, color 0.2s ease !important;
         display: flex !important;
         align-items: center !important;
-        gap: 14px !important;
+        gap: 12px !important;
         text-align: left !important;
         text-decoration: none !important;
         width: 100% !important;
         box-sizing: border-box !important;
+        font-size: 0.95rem !important;
     }
     .hp-nav-drawer-link:hover,
     .hp-nav-drawer-link.hp-nav--active {
         background: var(--hp-surface) !important;
         color: #FF7A45 !important;
+    }
+    
+    .hp-nav-drawer-link img {
+        width: 20px !important;
+        height: 20px !important;
+        flex-shrink: 0 !important;
     }
     
     .hp-nav-drawer-link.hp-nav--active img,
@@ -404,7 +415,7 @@ body .page-content, body .main, body .wrapper, body .container {
     .hp-nav-divider-mobile {
         height: 1px !important;
         background: #eee !important;
-        margin: 12px 0 !important;
+        margin: 8px 0 !important;
         flex-shrink: 0 !important;
     }
 
@@ -414,7 +425,7 @@ body .page-content, body .main, body .wrapper, body .container {
         bottom: 0 !important;
         left: 0 !important;
         width: 100% !important;
-        height: 76px !important;
+        height: 68px !important;
         background: rgba(255, 255, 255, 0.94) !important;
         backdrop-filter: blur(12px) !important;
         -webkit-backdrop-filter: blur(12px) !important;
@@ -423,7 +434,7 @@ body .page-content, body .main, body .wrapper, body .container {
         justify-content: space-around !important;
         align-items: center !important;
         z-index: 1100 !important;
-        padding: 0 12px !important;
+        padding: 0 8px !important;
         box-sizing: border-box !important;
     }
 
@@ -432,27 +443,28 @@ body .page-content, body .main, body .wrapper, body .container {
         flex-direction: column !important;
         align-items: center !important;
         justify-content: center !important;
-        gap: 6px !important;
+        gap: 4px !important;
         color: var(--hp-text2) !important;
         text-align: center !important;
-        font-size: 0.72rem !important;
+        font-size: 0.65rem !important;
         font-weight: 500 !important;
-        transition: color 0.2s ease, transform 0.1s ease !important;
+        transition: color 0.2s ease !important;
         width: 20% !important;
         cursor: pointer !important;
         white-space: nowrap !important;
         overflow: hidden !important;
         text-overflow: ellipsis !important;
         text-decoration: none !important;
-        padding: 8px 4px !important;
+        padding: 6px 2px !important;
+        position: relative !important;
     }
 
     .hp-nav-mob-item img {
         display: block !important;
-        width: 24px !important;
-        height: 24px !important;
+        width: 22px !important;
+        height: 22px !important;
         object-fit: contain !important;
-        margin: 0 auto 4px auto !important;
+        margin: 0 auto 2px auto !important;
         filter: grayscale(100%) brightness(0) contrast(0);
         transition: filter 0.2s ease !important;
     }
@@ -465,6 +477,12 @@ body .page-content, body .main, body .wrapper, body .container {
     .hp-nav-mob-item.hp-nav--active img,
     .hp-nav-mob-item:hover img {
         filter: brightness(0) invert(0.5) sepia(1) saturate(1000%) hue-rotate(0deg) brightness(1) contrast(95%) !important;
+    }
+    
+    /* Счётчик в мобильном нижнем баре */
+    .hp-nav-mob-item .cart-count-badge {
+        top: 0px;
+        right: 4px;
     }
 }
 </style>
@@ -539,14 +557,14 @@ body .page-content, body .main, body .wrapper, body .container {
         <!-- Правая панель: избранное и корзина (со счётчиком) -->
         <div class="hp-nav-right-panel">
             <a href="/favorites" class="hp-nav-icon-btn <?php echo is_active('/favorites', $current_page); ?>">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
                 </svg>
                 Избранное
             </a>
 
             <a href="/cart" class="hp-nav-icon-btn <?php echo is_active('/cart', $current_page); ?>" data-cart-toggle>
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <circle cx="9" cy="21" r="1"></circle>
                     <circle cx="20" cy="21" r="1"></circle>
                     <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
@@ -638,31 +656,31 @@ body .page-content, body .main, body .wrapper, body .container {
     <div class="hp-nav-bottom-bar">
         <!-- Главная -->
         <a href="/" class="hp-nav-mob-item <?php echo is_active('/', $current_page); ?>">
-            <img src="/icon/home.svg" alt="" width="24" height="24">
+            <img src="/icon/home.svg" alt="" width="22" height="22">
             Главная
         </a>
 
         <!-- О магазине -->
         <a href="/about" class="hp-nav-mob-item <?php echo is_active('/about', $current_page); ?>">
-            <img src="/icon/store.svg" alt="" width="24" height="24">
+            <img src="/icon/store.svg" alt="" width="22" height="22">
             О магазине
         </a>
 
         <!-- Каталог -->
         <a href="/catalog" class="hp-nav-mob-item <?php echo is_active('/catalog', $current_page); ?>">
-            <img src="/icon/catalog.svg" alt="" width="24" height="24">
+            <img src="/icon/catalog.svg" alt="" width="22" height="22">
             Каталог
         </a>
 
         <!-- Избранное -->
         <a href="/favorites" class="hp-nav-mob-item <?php echo is_active('/favorites', $current_page); ?>">
-            <img src="/icon/favorite.svg" alt="" width="24" height="24">
+            <img src="/icon/favorite.svg" alt="" width="22" height="22">
             Избранное
         </a>
 
         <!-- Корзина (со счётчиком в нижнем баре) -->
         <a href="/cart" class="hp-nav-mob-item <?php echo is_active('/cart', $current_page); ?>" data-cart-toggle>
-            <img src="/icon/ba.svg" alt="" width="24" height="24">
+            <img src="/icon/ba.svg" alt="" width="22" height="22">
             Корзина
             <?php if ($cartCount > 0): ?>
                 <span class="cart-count-badge"><?php echo $cartCount; ?></span>
