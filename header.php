@@ -8,7 +8,6 @@ function is_active($path, $current) {
 
     if ($path === '') $path = '/';
 
-    // Главная страница
     if ($path === '/') {
         return ($current === '/' || strpos($current, '/index.php') === 0) ? 'hp-nav--active' : '';
     }
@@ -16,7 +15,6 @@ function is_active($path, $current) {
     return strpos($current, $path) === 0 ? 'hp-nav--active' : '';
 }
 
-// Функция получения количества товаров в корзине (для счётчика)
 function get_cart_count() {
     if (session_status() === PHP_SESSION_NONE) {
         session_start();
@@ -30,7 +28,15 @@ function get_cart_count() {
     return $count;
 }
 
+function get_favorites_count() {
+    if (session_status() === PHP_SESSION_NONE) {
+        session_start();
+    }
+    return count($_SESSION['favorites'] ?? []);
+}
+
 $cartCount = get_cart_count();
+$favCount = get_favorites_count();
 ?>
 
 <style>
@@ -51,7 +57,6 @@ a.hp-nav-link, a.hp-nav-dd-item, a.hp-nav-drawer-link, .hp-nav-mob-item {
     color: inherit;
 }
 
-/* === СКРЫВАЕМ МОБИЛЬНЫЕ БЛОКИ ПО УМОЛЧАНИЮ (ДЛЯ ДЕСКТОПА) === */
 .hp-nav-top-bar,
 .hp-nav-drawer,
 .hp-nav-overlay-area,
@@ -61,8 +66,16 @@ a.hp-nav-link, a.hp-nav-dd-item, a.hp-nav-drawer-link, .hp-nav-mob-item {
 
 body .page-content, body .main, body .wrapper, body .container {
     padding-top: var(--hp-header-height, 56px) !important;
+    padding-bottom: 0 !important;
     box-sizing: border-box;
     transition: padding-top 0.3s ease;
+}
+
+/* Отступ снизу для мобильного меню */
+@media (max-width: 960px) {
+    body .page-content, body .main, body .wrapper, body .container {
+        padding-bottom: 68px !important;
+    }
 }
 
 /* === DESKTOP ВЕРСИЯ === */
@@ -115,7 +128,47 @@ body .page-content, body .main, body .wrapper, body .container {
     filter: brightness(0) invert(0.5) sepia(1) saturate(1000%) hue-rotate(0deg) brightness(1) contrast(95%) !important;
 }
 
-/* Кнопка "Ещё" — в том же стиле, что и пункты меню */
+/* === ПОИСК В ШАПКЕ === */
+.hp-nav-search {
+    display: flex;
+    align-items: center;
+    background: var(--hp-surface);
+    border-radius: 8px;
+    padding: 0 10px;
+    height: 34px;
+    max-width: 200px;
+    transition: all 0.2s;
+    border: 1px solid transparent;
+}
+
+.hp-nav-search:focus-within {
+    border-color: #FF7A45;
+    background: #fff;
+    max-width: 260px;
+}
+
+.hp-nav-search svg {
+    width: 16px;
+    height: 16px;
+    color: var(--hp-text2);
+    flex-shrink: 0;
+}
+
+.hp-nav-search input {
+    border: none;
+    background: none;
+    outline: none;
+    font-size: 13px;
+    color: var(--hp-text);
+    padding: 0 8px;
+    width: 100%;
+    min-width: 0;
+}
+
+.hp-nav-search input::placeholder {
+    color: var(--hp-text2);
+}
+
 .hp-nav-more-wrap { position: relative; }
 .hp-nav-more-btn {
     background: none;
@@ -141,7 +194,6 @@ body .page-content, body .main, body .wrapper, body .container {
 .hp-nav-more-btn svg {
     margin-left: auto;
 }
-/* Выпадающее меню "Ещё" на десктопе */
 .hp-nav-dropdown {
     position: absolute;
     top: 100%;
@@ -185,11 +237,11 @@ body .page-content, body .main, body .wrapper, body .container {
     flex-shrink: 0;
 }
 
-/* Правая панель десктопа: избранное и корзина */
+/* Правая панель десктопа */
 .hp-nav-right-panel {
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: 12px;
 }
 .hp-nav-icon-btn {
     display: flex;
@@ -215,8 +267,9 @@ body .page-content, body .main, body .wrapper, body .container {
     height: 20px;
 }
 
-/* Счётчик корзины — компактный, не вылезает */
-.cart-count-badge {
+/* Счётчики */
+.cart-count-badge,
+.fav-count-badge {
     position: absolute;
     top: -2px;
     right: -8px;
@@ -234,7 +287,8 @@ body .page-content, body .main, body .wrapper, body .container {
     box-sizing: border-box;
     line-height: 1;
 }
-.cart-count-badge.hidden {
+.cart-count-badge.hidden,
+.fav-count-badge.hidden {
     display: none;
 }
 
@@ -266,7 +320,6 @@ body .page-content, body .main, body .wrapper, body .container {
         justify-content: space-between !important;
     }
 
-    /* Гамбургер */
     .hp-nav-hamburger-wrapper {
         cursor: pointer;
         padding: 6px;
@@ -313,7 +366,7 @@ body .page-content, body .main, body .wrapper, body .container {
         top: 56px !important;
         left: 0 !important;
         right: 0 !important;
-        bottom: 76px !important;
+        bottom: 68px !important;
         background: rgba(0, 0, 0, 0.52) !important;
         z-index: 1050 !important;
         opacity: 0 !important;
@@ -330,7 +383,7 @@ body .page-content, body .main, body .wrapper, body .container {
         top: 56px !important;
         left: -100% !important;
         width: 100% !important;
-        height: calc(100% - 56px - 76px) !important;
+        height: calc(100% - 56px - 68px) !important;
         background: #fff !important;
         display: flex !important;
         flex-direction: column !important;
@@ -419,7 +472,7 @@ body .page-content, body .main, body .wrapper, body .container {
         flex-shrink: 0 !important;
     }
 
-    /* Нижнее мобильное меню: выравнивание иконок */
+    /* Нижнее мобильное меню */
     .hp-nav-bottom-bar {
         position: fixed !important;
         bottom: 0 !important;
@@ -479,8 +532,8 @@ body .page-content, body .main, body .wrapper, body .container {
         filter: brightness(0) invert(0.5) sepia(1) saturate(1000%) hue-rotate(0deg) brightness(1) contrast(95%) !important;
     }
     
-    /* Счётчик в мобильном нижнем баре */
-    .hp-nav-mob-item .cart-count-badge {
+    .hp-nav-mob-item .cart-count-badge,
+    .hp-nav-mob-item .fav-count-badge {
         top: 0px;
         right: 4px;
     }
@@ -496,27 +549,26 @@ body .page-content, body .main, body .wrapper, body .container {
 
         <nav class="hp-nav-links">
             <a href="/" class="hp-nav-link <?php echo is_active('/', $current_page); ?>">
-                <img src="/icon/home.svg" alt="" class="hp-nav-mob-icon" style="width:16px; height:16px; vertical-align:middle; margin-right:6px;">
+                <img src="/icon/home.svg" alt="" style="width:16px; height:16px;">
                 Главная
             </a>
             <a href="/catalog" class="hp-nav-link <?php echo is_active('/catalog', $current_page); ?>">
-                <img src="/icon/catalog.svg" alt="" class="hp-nav-mob-icon" style="width:16px; height:16px; vertical-align:middle; margin-right:6px;">
+                <img src="/icon/catalog.svg" alt="" style="width:16px; height:16px;">
                 Каталог
             </a>
             <a href="/stock" class="hp-nav-link <?php echo is_active('/stock', $current_page); ?>">
-                <img src="/icon/akcii.svg" alt="" class="hp-nav-mob-icon" style="width:16px; height:16px; vertical-align:middle; margin-right:6px;">
+                <img src="/icon/akcii.svg" alt="" style="width:16px; height:16px;">
                 Акции
             </a>
             <a href="/about" class="hp-nav-link <?php echo is_active('/about', $current_page); ?>">
-                <img src="/icon/store.svg" alt="" class="hp-nav-mob-icon" style="width:16px; height:16px; vertical-align:middle; margin-right:6px;">
+                <img src="/icon/store.svg" alt="" style="width:16px; height:16px;">
                 О магазине
             </a>
             <a href="/contacts" class="hp-nav-link <?php echo is_active('/contacts', $current_page); ?>">
-                <img src="/icon/contacts.svg" alt="" class="hp-nav-mob-icon" style="width:16px; height:16px; vertical-align:middle; margin-right:6px;">
+                <img src="/icon/contacts.svg" alt="" style="width:16px; height:16px;">
                 Контакты
             </a>
 
-            <!-- Кнопка "Ещё" -->
             <div class="hp-nav-more-wrap" id="hp-more-wrap">
                 <button class="hp-nav-more-btn" id="hp-more-btn">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -530,20 +582,18 @@ body .page-content, body .main, body .wrapper, body .container {
                 </button>
                 <div class="hp-nav-dropdown">
                     <a href="/game" class="hp-nav-dd-item <?php echo is_active('/game', $current_page); ?>">
-                        <img src="/icon/game.svg" alt="" class="hp-nav-mob-icon" style="width:16px; height:16px; vertical-align:middle; margin-right:8px;">
-                        Игровая зона
+                        <img src="/icon/game.svg" alt="" style="width:16px; height:16px;">
+                        Игровая зо��а
                     </a>
                     <a href="/delivery" class="hp-nav-dd-item <?php echo is_active('/delivery', $current_page); ?>">
-                        <img src="/icon/deliver.svg" alt="" class="hp-nav-mob-icon" style="width:16px; height:16px; vertical-align:middle; margin-right:8px;">
+                        <img src="/icon/deliver.svg" alt="" style="width:16px; height:16px;">
                         Доставка
                     </a>
                     <a href="/pay" class="hp-nav-dd-item <?php echo is_active('/pay', $current_page); ?>">
-                        <img src="/icon/pay.svg" alt="" class="hp-nav-mob-icon" style="width:16px; height:16px; vertical-align:middle; margin-right:8px;">
+                        <img src="/icon/pay.svg" alt="" style="width:16px; height:16px;">
                         Оплата
                     </a>
-
                     <div class="hp-nav-dd-divider"></div>
-
                     <a href="/policy" class="hp-nav-dd-item <?php echo is_active('/policy', $current_page); ?>">
                         Политика конфиденциальности
                     </a>
@@ -554,13 +604,27 @@ body .page-content, body .main, body .wrapper, body .container {
             </div>
         </nav>
 
-        <!-- Правая панель: избранное и корзина (со счётчиком) -->
+        <!-- Поиск в шапке -->
+        <div class="hp-nav-search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="text" id="headerSearchInput" placeholder="Поиск товаров..." autocomplete="off">
+        </div>
+
+        <!-- Правая панель -->
         <div class="hp-nav-right-panel">
-            <a href="/favorites" class="hp-nav-icon-btn <?php echo is_active('/favorites', $current_page); ?>">
+            <a href="/favorites" class="hp-nav-icon-btn <?php echo is_active('/favorites', $current_page); ?>" data-favorites-toggle>
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
                 </svg>
                 Избранное
+                <?php if ($favCount > 0): ?>
+                    <span class="fav-count-badge"><?php echo $favCount; ?></span>
+                <?php else: ?>
+                    <span class="fav-count-badge hidden"></span>
+                <?php endif; ?>
             </a>
 
             <a href="/cart" class="hp-nav-icon-btn <?php echo is_active('/cart', $current_page); ?>" data-cart-toggle>
@@ -570,7 +634,6 @@ body .page-content, body .main, body .wrapper, body .container {
                     <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
                 </svg>
                 Корзина
-                <!-- Счётчик корзины (показываем только если >0) -->
                 <?php if ($cartCount > 0): ?>
                     <span class="cart-count-badge"><?php echo $cartCount; ?></span>
                 <?php else: ?>
@@ -580,7 +643,7 @@ body .page-content, body .main, body .wrapper, body .container {
         </div>
     </div>
 
-    <!-- MOBILE: Верхняя панель (бургер) -->
+    <!-- MOBILE: Верхняя панель -->
     <div class="hp-nav-top-bar">
         <div class="hp-nav-hamburger-wrapper" id="hp-burger">
             <span class="hp-nav-bar"></span>
@@ -592,10 +655,9 @@ body .page-content, body .main, body .wrapper, body .container {
         </div>
     </div>
 
-    <!-- MOBILE: Оверлей -->
     <div class="hp-nav-overlay-area" id="hp-overlay"></div>
 
-    <!-- MOBILE: Выезжающее меню (Drawer) -->
+    <!-- MOBILE: Drawer -->
     <div class="hp-nav-drawer" id="hp-drawer">
         <div class="hp-nav-drawer-header">
             <div class="hp-nav-drawer-title">Меню</div>
@@ -609,40 +671,30 @@ body .page-content, body .main, body .wrapper, body .container {
 
         <div class="hp-nav-drawer-links">
             <a href="/" class="hp-nav-drawer-link <?php echo is_active('/', $current_page); ?>">
-                <img src="/icon/home.svg" alt="" class="hp-nav-mob-icon">
-                Главная
+                <img src="/icon/home.svg" alt=""> Главная
             </a>
             <a href="/catalog" class="hp-nav-drawer-link <?php echo is_active('/catalog', $current_page); ?>">
-                <img src="/icon/catalog.svg" alt="" class="hp-nav-mob-icon">
-                Каталог
+                <img src="/icon/catalog.svg" alt=""> Каталог
             </a>
             <a href="/stock" class="hp-nav-drawer-link <?php echo is_active('/stock', $current_page); ?>">
-                <img src="/icon/akcii.svg" alt="" class="hp-nav-mob-icon">
-                Акции
+                <img src="/icon/akcii.svg" alt=""> Акции
             </a>
             <a href="/about" class="hp-nav-drawer-link <?php echo is_active('/about', $current_page); ?>">
-                <img src="/icon/store.svg" alt="" class="hp-nav-mob-icon">
-                О магазине
+                <img src="/icon/store.svg" alt=""> О магазине
             </a>
             <a href="/contacts" class="hp-nav-drawer-link <?php echo is_active('/contacts', $current_page); ?>">
-                <img src="/icon/contacts.svg" alt="" class="hp-nav-mob-icon">
-                Контакты
+                <img src="/icon/contacts.svg" alt=""> Контакты
             </a>
             <a href="/game" class="hp-nav-drawer-link <?php echo is_active('/game', $current_page); ?>">
-                <img src="/icon/game.svg" alt="" class="hp-nav-mob-icon">
-                Игровая зона
+                <img src="/icon/game.svg" alt=""> Игровая зона
             </a>
             <a href="/delivery" class="hp-nav-drawer-link <?php echo is_active('/delivery', $current_page); ?>">
-                <img src="/icon/deliver.svg" alt="" class="hp-nav-mob-icon">
-                Доставка
+                <img src="/icon/deliver.svg" alt=""> Доставка
             </a>
             <a href="/pay" class="hp-nav-drawer-link <?php echo is_active('/pay', $current_page); ?>">
-                <img src="/icon/pay.svg" alt="" class="hp-nav-mob-icon">
-                Оплата
+                <img src="/icon/pay.svg" alt=""> Оплата
             </a>
-
             <div class="hp-nav-divider-mobile"></div>
-
             <a href="/policy" class="hp-nav-drawer-link <?php echo is_active('/policy', $current_page); ?>">
                 Политика конфиденциальности
             </a>
@@ -652,36 +704,27 @@ body .page-content, body .main, body .wrapper, body .container {
         </div>
     </div>
 
-    <!-- MOBILE: Нижняя панель быстрых действий -->
+    <!-- MOBILE: Нижняя панель -->
     <div class="hp-nav-bottom-bar">
-        <!-- Главная -->
         <a href="/" class="hp-nav-mob-item <?php echo is_active('/', $current_page); ?>">
-            <img src="/icon/home.svg" alt="" width="22" height="22">
-            Главная
+            <img src="/icon/home.svg" alt="" width="22" height="22"> Главная
         </a>
-
-        <!-- О магазине -->
         <a href="/about" class="hp-nav-mob-item <?php echo is_active('/about', $current_page); ?>">
-            <img src="/icon/store.svg" alt="" width="22" height="22">
-            О магазине
+            <img src="/icon/store.svg" alt="" width="22" height="22"> О магазине
         </a>
-
-        <!-- Каталог -->
         <a href="/catalog" class="hp-nav-mob-item <?php echo is_active('/catalog', $current_page); ?>">
-            <img src="/icon/catalog.svg" alt="" width="22" height="22">
-            Каталог
+            <img src="/icon/catalog.svg" alt="" width="22" height="22"> Каталог
         </a>
-
-        <!-- Избранное -->
-        <a href="/favorites" class="hp-nav-mob-item <?php echo is_active('/favorites', $current_page); ?>">
-            <img src="/icon/favorite.svg" alt="" width="22" height="22">
-            Избранное
+        <a href="/favorites" class="hp-nav-mob-item <?php echo is_active('/favorites', $current_page); ?>" data-favorites-toggle>
+            <img src="/icon/favorite.svg" alt="" width="22" height="22"> Избранное
+            <?php if ($favCount > 0): ?>
+                <span class="fav-count-badge"><?php echo $favCount; ?></span>
+            <?php else: ?>
+                <span class="fav-count-badge hidden"></span>
+            <?php endif; ?>
         </a>
-
-        <!-- Корзина (со счётчиком в нижнем баре) -->
         <a href="/cart" class="hp-nav-mob-item <?php echo is_active('/cart', $current_page); ?>" data-cart-toggle>
-            <img src="/icon/ba.svg" alt="" width="22" height="22">
-            Корзина
+            <img src="/icon/ba.svg" alt="" width="22" height="22"> Корзина
             <?php if ($cartCount > 0): ?>
                 <span class="cart-count-badge"><?php echo $cartCount; ?></span>
             <?php else: ?>
@@ -691,15 +734,18 @@ body .page-content, body .main, body .wrapper, body .container {
     </div>
 </div>
 
-<!-- Попап корзины -->
+<!-- Попапы -->
 <?php include __DIR__ . '/inc/cart_popup.php'; ?>
+<?php include __DIR__ . '/inc/favorites_popup.php'; ?>
 
 <link rel="stylesheet" href="/css/cart_popup.css">
+<link rel="stylesheet" href="/css/favorites_popup.css">
 <script src="/js/cart-popup.js" defer></script>
+<script src="/js/favorites-popup.js" defer></script>
 
 <script>
 (function() {
-    // --- Мобильное меню (бургер + drawer) ---
+    // --- Мобильное меню ---
     const burger = document.getElementById('hp-burger');
     const drawer = document.getElementById('hp-drawer');
     const overlay = document.getElementById('hp-overlay');
@@ -746,7 +792,7 @@ body .page-content, body .main, body .wrapper, body .container {
         link.addEventListener('click', closeDrawer);
     });
 
-    // --- Выпадающее меню «Ещё» на десктопе ---
+    // --- Выпадающее меню «Ещё» ---
     const moreWrap = document.getElementById('hp-more-wrap');
     const moreBtn = document.getElementById('hp-more-btn');
 
@@ -786,10 +832,25 @@ body .page-content, body .main, body .wrapper, body .container {
         });
     }
 
-    updateCartCount(<?php echo $cartCount; ?>);
-    window.updateCartCount = updateCartCount;
+    // --- Счётчик избранного ---
+    function updateFavCount(count) {
+        const badges = document.querySelectorAll('.fav-count-badge');
+        badges.forEach(badge => {
+            if (count > 0) {
+                badge.textContent = count;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        });
+    }
 
-    // --- Прилипание шапки (sticky header) ---
+    updateCartCount(<?php echo $cartCount; ?>);
+    updateFavCount(<?php echo $favCount; ?>);
+    window.updateCartCount = updateCartCount;
+    window.updateFavCount = updateFavCount;
+
+    // --- Прилипание шапки ---
     function setHeaderSticky() {
         const wrapper = document.querySelector('.hp-nav-wrapper');
         const desktop = document.querySelector('.hp-nav-desktop');
@@ -813,5 +874,22 @@ body .page-content, body .main, body .wrapper, body .container {
 
     setHeaderSticky();
     window.addEventListener('resize', setHeaderSticky);
+
+    // --- ПОИСК: редирект на каталог с параметром ---
+    function setupSearch(inputId) {
+        const input = document.getElementById(inputId);
+        if (!input) return;
+
+        input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                const query = input.value.trim();
+                if (query) {
+                    window.location.href = '/catalog.php?search=' + encodeURIComponent(query);
+                }
+            }
+        });
+    }
+
+    setupSearch('headerSearchInput');
 })();
 </script>

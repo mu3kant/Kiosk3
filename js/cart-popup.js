@@ -9,6 +9,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const cartItems = document.getElementById('cartItems');
     const cartFooter = document.getElementById('cartFooter');
     const cartTotalPrice = document.getElementById('cartTotalPrice');
+    const checkoutBtn = document.getElementById('cartCheckoutBtn');
 
     // =========================================
     // 1. ОТКРЫТИЕ / ЗАКРЫТИЕ ПОПАПА
@@ -17,7 +18,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function openCart() {
         popup.classList.add('active');
         document.body.style.overflow = 'hidden';
-        loadCartItems(); // Загружаем товары при открытии
+        loadCartItems();
     }
 
     function closeCart() {
@@ -27,7 +28,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }, 300);
     }
 
-    // Открытие по клику на любую ссылку/кнопку корзины
     document.addEventListener('click', (e) => {
         const cartTrigger = e.target.closest('[data-cart-toggle]');
         if (cartTrigger) {
@@ -36,7 +36,6 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        // Также открываем по клику на .hp-nav-icon-btn[href="/cart"] и .hp-nav-mob-item[href="/cart"]
         const cartLink = e.target.closest('a[href="/cart"]');
         if (cartLink && !e.target.closest('.cart-count-badge')) {
             e.preventDefault();
@@ -138,7 +137,11 @@ document.addEventListener('DOMContentLoaded', () => {
         cartFooter.style.display = 'block';
         cartTotalPrice.textContent = formatPrice(totalSum) + ' ₽';
 
-        // Обновляем счётчик в шапке
+        // PDF кнопка — открывает PDF с заказом
+        checkoutBtn.onclick = () => {
+            window.open('/php/generate-pdf.php?type=cart', '_blank');
+        };
+
         if (typeof window.updateCartCount === 'function') {
             window.updateCartCount(totalCount);
         }
@@ -174,7 +177,6 @@ document.addEventListener('DOMContentLoaded', () => {
             });
             const data = await response.json();
             if (data.success) {
-                // Анимированно удаляем элемент
                 const item = cartItems.querySelector(`.cart-item[data-product-id="${productId}"]`);
                 if (item) {
                     item.style.transition = 'all 0.3s ease';
@@ -212,16 +214,13 @@ document.addEventListener('DOMContentLoaded', () => {
             });
             const data = await response.json();
             if (data.success) {
-                // Обновляем UI без полной перезагрузки
                 qtyEl.textContent = newQty;
 
-                // Обновляем кнопку "−"
                 const decreaseBtn = item.querySelector('[data-action="decrease"]');
                 if (decreaseBtn) {
                     decreaseBtn.disabled = newQty <= 1;
                 }
 
-                // Обновляем итоговую сумму — перезагружаем данные
                 loadCartItems();
             }
         } catch (err) {
@@ -245,28 +244,23 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // =========================================
-    // 5. ПЕРЕХВАТ КНОПОК "В КОРЗИНУ" ДЛЯ ОБНОВЛЕНИЯ ПОПАПА
+    // 5. ПЕРЕХВАТ КНОПОК "В КОРЗИНУ"
     // =========================================
 
-    // После добавления товара в корзину — обновляем счётчик
     document.addEventListener('cart-updated', () => {
         if (popup.classList.contains('active')) {
             loadCartItems();
         }
     });
 
-    // Также слушаем клики по кнопкам .btn-cart, .list-btn-cart, .btn-cart-large
-    // чтобы обновить корзину, если она открыта
     document.addEventListener('click', async (e) => {
         const btn = e.target.closest('.btn-cart, .list-btn-cart, .btn-cart-large');
         if (!btn) return;
 
-        // Ждём немного, чтобы запрос завершился
         setTimeout(() => {
             if (popup.classList.contains('active')) {
                 loadCartItems();
             }
-            // Обновляем счётчик в любом случае
             fetch('/php/cart-favorite-handler.php?action=get_cart_count')
                 .then(res => res.json())
                 .then(data => {

@@ -49,7 +49,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // При клике по ссылке в дереве — закрываем popup
     document.querySelectorAll('.categories-tree .cat-link').forEach(link => {
         link.addEventListener('click', (e) => {
             if (popup && popup.classList.contains('active')) {
@@ -98,7 +97,7 @@ document.addEventListener('DOMContentLoaded', () => {
     syncViewButtons();
 
     // =========================================
-    // 5. Избранное (сердечко)
+    // 5. Избранное (сердечко) — через PHP-обработчик
     // =========================================
     document.addEventListener('click', async (e) => {
         const btn = e.target.closest('.card-favorite-btn');
@@ -113,17 +112,32 @@ document.addEventListener('DOMContentLoaded', () => {
         btn.disabled = true;
 
         try {
-            const response = await fetch('/api/favorite/toggle', {
+            const response = await fetch('/php/cart-favorite-handler.php', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ product_id: productId })
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: `action=toggle_favorite&product_id=${productId}`
             });
 
-            if (!response.ok) {
+            const data = await response.json();
+
+            if (!data.success) {
                 btn.classList.toggle('favorite-active', isActive);
                 btn.setAttribute('aria-pressed', String(isActive));
                 throw new Error('Ошибка сохранения избранного');
             }
+
+            // Обновляем счётчик избранного
+            fetch('/php/cart-favorite-handler.php?action=get_favorites_count')
+                .then(res => res.json())
+                .then(d => {
+                    if (typeof window.updateFavCount === 'function') {
+                        window.updateFavCount(d.count || 0);
+                    }
+                })
+                .catch(() => {});
+
+            // Триггерим событие для обновления попапа избранного
+            document.dispatchEvent(new Event('favorites-updated'));
         } catch (err) {
             console.error(err);
         } finally {
@@ -132,7 +146,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // =========================================
-    // 6. Корзина - AJAX + UI
+    // 6. Корзина - AJAX + UI (через PHP-обработчик)
     // =========================================
     document.addEventListener('click', async (e) => {
         const btn = e.target.closest('.btn-cart');
@@ -146,24 +160,22 @@ document.addEventListener('DOMContentLoaded', () => {
         btn.textContent = 'Добавляю...';
 
         try {
-            const response = await fetch('/api/cart/add', {
+            const response = await fetch('/php/cart-favorite-handler.php', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ product_id: productId })
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: `action=add_to_cart&product_id=${productId}`
             });
 
             if (!response.ok) throw new Error('Ошибка добавления в корзину');
 
+            const data = await response.json();
+
             btn.textContent = 'В корзине';
             btn.classList.add('in-cart');
 
-            // Обновляем счётчик корзины в шапке
             if (typeof window.updateCartCount === 'function') {
-                const data = await response.json();
-                const totalItems = data.totalItems || 0;
-                window.updateCartCount(totalItems);
+                window.updateCartCount(data.totalItems || 0);
             } else {
-                // Fallback: увеличиваем счётчик на 1
                 const badges = document.querySelectorAll('.cart-count-badge');
                 badges.forEach(badge => {
                     let count = parseInt(badge.textContent || '0', 10);

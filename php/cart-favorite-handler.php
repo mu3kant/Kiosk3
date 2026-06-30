@@ -13,7 +13,7 @@ $action = $_POST['action'] ?? ($_GET['action'] ?? '');
 $productId = isset($_POST['product_id']) ? (int)$_POST['product_id'] : (isset($_GET['product_id']) ? (int)$_GET['product_id'] : 0);
 
 // =========================================
-// ИЗБРАННОЕ
+// ИЗБРАННОЕ: ПЕРЕКЛЮЧИТЬ
 // =========================================
 if ($action === 'toggle_favorite' && $productId > 0) {
     $key = array_search($productId, $_SESSION['favorites']);
@@ -26,6 +26,42 @@ if ($action === 'toggle_favorite' && $productId > 0) {
         $result = ['success' => true, 'is_favorite' => true];
     }
     echo json_encode($result);
+    exit;
+}
+
+// =========================================
+// ИЗБРАННОЕ: ПОЛУЧИТЬ ВСЕ ТОВАРЫ С ДАННЫМИ
+// =========================================
+if ($action === 'get_favorites') {
+    $items = [];
+
+    if (!empty($_SESSION['favorites'])) {
+        require_once __DIR__ . '/../config/config.php';
+
+        $ids = $_SESSION['favorites'];
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+        $stmt = $pdo->prepare("SELECT id, title, article, price, img_1, brand_name, country_name FROM products WHERE id IN ($placeholders) ORDER BY title ASC");
+        $stmt->execute($ids);
+        $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        foreach ($products as $p) {
+            $items[] = [
+                'id' => (int)$p['id'],
+                'title' => $p['title'],
+                'article' => $p['article'] ?? '',
+                'price' => (float)$p['price'],
+                'image' => $p['img_1'] ?? '',
+                'brand' => $p['brand_name'] ?? '',
+                'country' => $p['country_name'] ?? '',
+            ];
+        }
+    }
+
+    echo json_encode([
+        'success' => true,
+        'items' => $items,
+        'totalCount' => count($items),
+    ]);
     exit;
 }
 
@@ -55,7 +91,6 @@ if ($action === 'get_cart') {
     $totalCount = 0;
 
     if (!empty($_SESSION['cart'])) {
-        // Подключаемся к БД для получения данных о товарах
         require_once __DIR__ . '/../config/config.php';
 
         $ids = array_keys($_SESSION['cart']);
@@ -64,7 +99,6 @@ if ($action === 'get_cart') {
         $stmt->execute($ids);
         $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-        // Индексируем по id
         $productMap = [];
         foreach ($products as $p) {
             $productMap[$p['id']] = $p;
@@ -146,6 +180,14 @@ if ($action === 'get_cart_count') {
         $count += $item['qty'] ?? 0;
     }
     echo json_encode(['count' => $count]);
+    exit;
+}
+
+// =========================================
+// ПОЛУЧИТЬ КОЛИЧЕСТВО В ИЗБРАННОМ
+// =========================================
+if ($action === 'get_favorites_count') {
+    echo json_encode(['count' => count($_SESSION['favorites'] ?? [])]);
     exit;
 }
 

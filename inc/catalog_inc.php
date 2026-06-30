@@ -1,6 +1,66 @@
 <?php
 require_once __DIR__ . '/../config/config_catalog.php';
 require_once __DIR__ . '/tovar_cat_popup.php';
+
+// Обработка поискового запроса
+$searchQuery = isset($_GET['search']) ? trim($_GET['search']) : '';
+
+if ($searchQuery !== '') {
+    // Если есть поисковый запрос, ищем товары по названию и артикулу
+    $searchLike = '%' . $searchQuery . '%';
+    
+    // Подсчёт
+    $countStmt = $pdo->prepare("SELECT COUNT(*) FROM products WHERE title LIKE ? OR article LIKE ?");
+    $countStmt->execute([$searchLike, $searchLike]);
+    $totalProducts = (int)$countStmt->fetchColumn();
+    
+    $totalPages = max(1, ceil($totalProducts / $limit));
+    
+    // Выборка
+    $products = [];
+    if ($totalProducts > 0) {
+        $sql = "SELECT 
+                    id, title, article, price, 
+                    dlina, shirina, vysota, 
+                    brand_name, country_name, 
+                    art_full, moroz, description,
+                    img_1, img_2, img_3, img_4, img_5, img_6, img_7, img_8 
+                FROM products 
+                WHERE title LIKE ? OR article LIKE ?
+                ORDER BY title ASC
+                LIMIT ? OFFSET ?";
+        $prodStmt = $pdo->prepare($sql);
+        $prodStmt->execute([$searchLike, $searchLike, $limit, $offset]);
+        $products = $prodStmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+    
+    $currentCatName = 'Поиск: ' . htmlspecialchars($searchQuery);
+    $categoryPath = [];
+    $currentCatId = 0;
+    
+    // Обработка данных товаров
+    foreach ($products as &$p) {
+        $p['allImages'] = [];
+        for ($i = 1; $i <= 8; $i++) {
+            $field = 'img_' . $i;
+            if (!empty($p[$field])) {
+                $p['allImages'][] = $p[$field];
+            }
+        }
+        $p['mainImage'] = !empty($p['allImages'][0]) ? $p['allImages'][0] : '';
+        $dims = [];
+        if (!empty($p['dlina'])) $dims[] = $p['dlina'];
+        if (!empty($p['shirina'])) $dims[] = $p['shirina'];
+        if (!empty($p['vysota'])) $dims[] = $p['vysota'];
+        $p['dimensionsStr'] = !empty($dims) ? implode('×', $dims) : '';
+        $parts = [];
+        if (!empty($p['brand_name'])) $parts[] = $p['brand_name'];
+        if (!empty($p['country_name'])) $parts[] = '(' . $p['country_name'] . ')';
+        $p['brandCountryStr'] = !empty($parts) ? implode(' ', $parts) : '';
+        $p['is_favorite'] = in_array((int)$p['id'], $_SESSION['favorites'] ?? []);
+    }
+    unset($p);
+}
 ?>
 
 <div data-page="catalog" class="catalog-wrapper">
@@ -10,7 +70,12 @@ require_once __DIR__ . '/tovar_cat_popup.php';
             <span class="crumb-text">Каталог</span>
         </a>
 
-        <?php if (!empty($categoryPath)): ?>
+        <?php if ($searchQuery !== ''): ?>
+            <span class="crumb-separator" aria-hidden="true">/</span>
+            <span class="crumb-item crumb-item-current">
+                <span class="crumb-text">Поиск: <?= htmlspecialchars($searchQuery) ?></span>
+            </span>
+        <?php elseif (!empty($categoryPath)): ?>
             <?php foreach ($categoryPath as $cat): ?>
                 <span class="crumb-separator" aria-hidden="true">/</span>
                 <a href="catalog.php?cat=<?= htmlspecialchars((string)$cat['id'], ENT_QUOTES) ?>" class="crumb-item">
@@ -25,25 +90,36 @@ require_once __DIR__ . '/tovar_cat_popup.php';
         <?php endif; ?>
     </nav>
 
-    <!-- Фильтры: кнопка категорий + переключатель вида -->
+    <!-- Фильтры: поиск + кнопка категорий + переключатель вида -->
     <div class="catalog-filters-row">
-        <button type="button" 
-                class="btn-categories-toggle" 
-                aria-haspopup="dialog" 
-                aria-controls="categories-popup"
-                aria-expanded="false"
-                id="btnCategoriesToggle"
-                title="Показать категории">
-            <svg class="icon-filter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="6" cy="6" r="3"></circle>
-                <circle cx="6" cy="18" r="3"></circle>
-                <circle cx="18" cy="6" r="3"></circle>
-                <circle cx="18" cy="18" r="3"></circle>
-            </svg>
-            <span class="btn-text" id="btnCategoriesText">
-                <?= htmlspecialchars($currentCatName, ENT_QUOTES) ?>
-            </span>
-        </button>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;flex:1;">
+            <!-- Поиск в каталоге -->
+            <div class="catalog-search" style="display:flex;align-items:center;background:#f5f5f5;border-radius:6px;padding:0 10px;height:36px;border:1px solid #e0e0e0;transition:all 0.2s;flex:1;min-width:180px;max-width:320px;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#999" stroke-width="2" style="flex-shrink:0;">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input type="text" id="catalogSearchInput" placeholder="Поиск товаров..." value="<?= htmlspecialchars($searchQuery) ?>" autocomplete="off" style="border:none;background:none;outline:none;font-size:14px;color:#333;padding:0 8px;width:100%;min-width:0;">
+            </div>
+
+            <button type="button" 
+                    class="btn-categories-toggle" 
+                    aria-haspopup="dialog" 
+                    aria-controls="categories-popup"
+                    aria-expanded="false"
+                    id="btnCategoriesToggle"
+                    title="Показать категории">
+                <svg class="icon-filter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="6" cy="6" r="3"></circle>
+                    <circle cx="6" cy="18" r="3"></circle>
+                    <circle cx="18" cy="6" r="3"></circle>
+                    <circle cx="18" cy="18" r="3"></circle>
+                </svg>
+                <span class="btn-text" id="btnCategoriesText">
+                    <?= htmlspecialchars($currentCatName, ENT_QUOTES) ?>
+                </span>
+            </button>
+        </div>
 
         <div class="view-switcher">
             <button type="button" class="view-btn active" data-view="grid">
@@ -84,7 +160,6 @@ require_once __DIR__ . '/tovar_cat_popup.php';
             </header>
             <div class="categories-scroll-area" role="region" aria-label="Список категорий">
                 <ul class="categories-tree" role="listbox" aria-label="Дерево категорий">
-                    <!-- Пункт «Все товары» -->
                     <li class="cat-node">
                         <a href="catalog.php" 
                            class="cat-row <?= ($currentCatId == 0 ? 'current-category' : '') ?>"
@@ -97,12 +172,11 @@ require_once __DIR__ . '/tovar_cat_popup.php';
                     <?php foreach ($allCategories as $cat): ?>
                         <?php
                         $pid = (int)($cat['parent_id'] ?? 0);
-                        if ($pid !== 0) continue; // только корневые
+                        if ($pid !== 0) continue;
 
                         $catId = (int)$cat['id'];
                         $isCurrent = ($currentCatId === $catId);
 
-                        // Проверка: есть ли у категории дети
                         $hasChildren = false;
                         foreach ($allCategories as $check) {
                             if ((int)($check['parent_id'] ?? 0) === $catId) {
@@ -149,7 +223,6 @@ require_once __DIR__ . '/tovar_cat_popup.php';
                                     <?php endforeach; ?>
                                 </ul>
                             <?php else: ?>
-                                <!-- Категория без детей -->
                                 <a href="catalog.php?cat=<?= $catId ?>" 
                                    class="cat-row <?= $isCurrent ? 'current-category' : '' ?>"
                                    data-id="<?= $catId ?>">
@@ -166,19 +239,24 @@ require_once __DIR__ . '/tovar_cat_popup.php';
 
     <main class="catalog-main">
         <header class="catalog-header">
-            <h1 class="catalog-title">Каталог: <?= htmlspecialchars($currentCatName, ENT_QUOTES) ?></h1>
+            <h1 class="catalog-title"><?= htmlspecialchars($currentCatName, ENT_QUOTES) ?></h1>
             <p class="catalog-count">Товаров: <?= (int)$totalProducts ?></p>
         </header>
 
         <div class="products-container" data-view="grid" id="productsContainer">
             <?php if (empty($products)): ?>
-                <p class="no-products">В этой категории пока нет товаров.</p>
+                <p class="no-products" style="text-align:center;padding:40px;color:#999;font-size:16px;">
+                    <?php if ($searchQuery !== ''): ?>
+                        Ничего не найдено по запросу «<?= htmlspecialchars($searchQuery) ?>»
+                    <?php else: ?>
+                        В этой категории пока нет товаров.
+                    <?php endif; ?>
+                </p>
             <?php else: ?>
                 <!-- Сетка (Grid) -->
                 <div class="products-grid" id="productsGrid">
                     <?php foreach ($products as $p): ?>
                         <article class="product-card" data-id="<?= (int)$p['id'] ?>">
-                            <!-- Кнопка «Избранное» -->
                             <button type="button"
                                     class="card-favorite-btn <?= !empty($p['is_favorite']) ? 'favorite-active' : '' ?>"
                                     data-product-id="<?= (int)$p['id'] ?>"
@@ -212,10 +290,6 @@ require_once __DIR__ . '/tovar_cat_popup.php';
                                              class="card-image-img">
                                     <?php else: ?>
                                         <div class="no-img-placeholder">Нет фото</div>
-                                    <?php endif; ?>
-
-                                    <?php if (!empty($p['is_new']) && $p['is_new']): ?>
-                                        <span class="badge-new">Новинка</span>
                                     <?php endif; ?>
                                 </div>
                             </a>
@@ -273,7 +347,6 @@ require_once __DIR__ . '/tovar_cat_popup.php';
                 <div class="products-list" id="productsList">
                     <?php foreach ($products as $p): ?>
                         <article class="list-item" data-id="<?= (int)$p['id'] ?>">
-                            <!-- Кнопка «Избранное» -->
                             <button type="button"
                                     class="card-favorite-btn <?= !empty($p['is_favorite']) ? 'favorite-active' : '' ?>"
                                     data-product-id="<?= (int)$p['id'] ?>"
@@ -338,7 +411,6 @@ require_once __DIR__ . '/tovar_cat_popup.php';
 
                                 <div class="list-meta-block">
                                     <span class="list-price"><?= number_format($p['price'], 0, '.', ' ') ?> ₽</span>
-
                                     <?php if ($p['dimensionsStr']): ?>
                                         <div class="dimensions"><?= $p['dimensionsStr'] ?></div>
                                     <?php endif; ?>
@@ -360,59 +432,56 @@ require_once __DIR__ . '/tovar_cat_popup.php';
                     <?php endforeach; ?>
                 </div>
                 
-                <!-- Пагинация с многоточием и стрелками -->
+                <!-- Пагинация -->
                 <?php if ($totalPages > 1): ?>
                 <nav class="pagination" aria-label="Пагинация">
-                    <!-- Стрелка "Назад" -->
+                    <?php
+                    $queryParams = [];
+                    if ($searchQuery !== '') $queryParams[] = 'search=' . urlencode($searchQuery);
+                    if ($currentCatId > 0) $queryParams[] = 'cat=' . $currentCatId;
+                    $baseQuery = !empty($queryParams) ? implode('&', $queryParams) . '&' : '';
+                    ?>
+                    
                     <?php if ($page > 1): ?>
-                        <a href="?cat=<?= $currentCatId ?>&page=<?= $page - 1 ?>" class="pagination-link pagination-prev" aria-label="Предыдущая страница">
+                        <a href="?<?= $baseQuery ?>page=<?= $page - 1 ?>" class="pagination-link pagination-prev" aria-label="Предыдущая страница">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg>
                         </a>
                     <?php else: ?>
-                        <span class="pagination-link pagination-disabled" aria-label="Предыдущая страница">
+                        <span class="pagination-link pagination-disabled">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg>
                         </span>
                     <?php endif; ?>
 
                     <?php
-                    // Логика отображения страниц с многоточием
-                    $range = 2; // сколько страниц показывать слева и справа от текущей
+                    $range = 2;
                     $start = max(1, $page - $range);
                     $end = min($totalPages, $page + $range);
 
-                    // Первая страница
                     if ($start > 1) {
-                        echo '<a href="?cat=' . $currentCatId . '&page=1" class="pagination-link">1</a>';
-                        if ($start > 2) {
-                            echo '<span class="pagination-ellipsis">…</span>';
-                        }
+                        echo '<a href="?' . $baseQuery . 'page=1" class="pagination-link">1</a>';
+                        if ($start > 2) echo '<span class="pagination-ellipsis">…</span>';
                     }
 
-                    // Диапазон
                     for ($i = $start; $i <= $end; $i++):
                         if ($i === $page): ?>
                             <span class="pagination-link pagination-current"><?= $i ?></span>
                         <?php else: ?>
-                            <a href="?cat=<?= $currentCatId ?>&page=<?= $i ?>" class="pagination-link"><?= $i ?></a>
+                            <a href="?<?= $baseQuery ?>page=<?= $i ?>" class="pagination-link"><?= $i ?></a>
                         <?php endif;
                     endfor;
 
-                    // Последняя страница
                     if ($end < $totalPages) {
-                        if ($end < $totalPages - 1) {
-                            echo '<span class="pagination-ellipsis">…</span>';
-                        }
-                        echo '<a href="?cat=' . $currentCatId . '&page=' . $totalPages . '" class="pagination-link">' . $totalPages . '</a>';
+                        if ($end < $totalPages - 1) echo '<span class="pagination-ellipsis">…</span>';
+                        echo '<a href="?' . $baseQuery . 'page=' . $totalPages . '" class="pagination-link">' . $totalPages . '</a>';
                     }
                     ?>
 
-                    <!-- Стрелка "Вперед" -->
                     <?php if ($page < $totalPages): ?>
-                        <a href="?cat=<?= $currentCatId ?>&page=<?= $page + 1 ?>" class="pagination-link pagination-next" aria-label="Следующая страница">
+                        <a href="?<?= $baseQuery ?>page=<?= $page + 1 ?>" class="pagination-link pagination-next" aria-label="Следующая страница">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
                         </a>
                     <?php else: ?>
-                        <span class="pagination-link pagination-disabled" aria-label="Следующая страница">
+                        <span class="pagination-link pagination-disabled">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
                         </span>
                     <?php endif; ?>
@@ -422,3 +491,22 @@ require_once __DIR__ . '/tovar_cat_popup.php';
         </div>
     </main>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Поиск в каталоге — редирект при Enter
+    const searchInput = document.getElementById('catalogSearchInput');
+    if (searchInput) {
+        searchInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                const query = this.value.trim();
+                if (query) {
+                    window.location.href = '/catalog.php?search=' + encodeURIComponent(query);
+                } else {
+                    window.location.href = '/catalog.php';
+                }
+            }
+        });
+    }
+});
+</script>
