@@ -37,7 +37,9 @@ $user = getenv('DB_USER') ?: '';
 $pass = getenv('DB_PASS') ?: '';
 
 if (empty($name) || empty($user)) {
-    throw new RuntimeException('Не настроены переменные окружения для БД. Проверьте наличие .env и пути к нему.');
+    error_log('Ошибка config.php: Не настроены переменные окружения для БД. Проверьте .env');
+    // Вместо throw — просто возвращаем, чтобы сайт показал частичный контент
+    return;
 }
 
 $dsn = "mysql:host=$host;dbname=$name;charset=utf8mb4";
@@ -52,5 +54,5 @@ try {
     $pdo = new PDO($dsn, $user, $pass, $options);
 } catch (PDOException $e) {
     error_log('DB Connection Error: ' . $e->getMessage());
-    throw new RuntimeException('Ошибка соединения с базой данных.');
+    // Вместо throw — просто логируем, сайт покажется без данных из БД
 }

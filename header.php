@@ -48,8 +48,6 @@ $cartCount = get_cart_count();
 $favCount = get_favorites_count();
 ?>
 
-<style>body { opacity: 0; }</style>
-
 <style>
 /* === БАЗОВЫЕ ПЕРЕМЕННЫЕ И СБРОС === */
 .hp-nav-wrapper {
@@ -1247,4 +1245,3 @@ body .page-content, body .main, body .wrapper, body .container {
     });
 })();
 </script>
-<script>document.body.style.opacity = '';</script>
