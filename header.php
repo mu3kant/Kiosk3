@@ -136,45 +136,127 @@ body .page-content, body .main, body .wrapper, body .container {
     filter: brightness(0) invert(0.5) sepia(1) saturate(1000%) hue-rotate(0deg) brightness(1) contrast(95%) !important;
 }
 
-/* === ПОИСК В ШАПКЕ === */
-.hp-nav-search {
+/* === ПОИСК В ШАПКЕ (иконка + выезжающая строка) === */
+.hp-nav-search-wrap {
+    position: relative;
     display: flex;
     align-items: center;
+}
+
+.hp-nav-search-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: none;
+    border: none;
+    color: var(--hp-text2);
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.hp-nav-search-btn:hover {
     background: var(--hp-surface);
-    border-radius: 8px;
-    padding: 0 10px;
-    height: 34px;
-    max-width: 200px;
-    transition: all 0.2s;
-    border: 1px solid transparent;
+    color: #FF7A45;
 }
 
-.hp-nav-search:focus-within {
-    border-color: #FF7A45;
+.hp-nav-search-btn svg {
+    width: 20px;
+    height: 20px;
+}
+
+/* Выезжающая строка поиска */
+.hp-nav-search-bar {
+    position: absolute;
+    top: 50%;
+    right: calc(100% + 8px);
+    transform: translateY(-50%) scaleX(0);
+    transform-origin: right center;
+    display: flex;
+    align-items: center;
     background: #fff;
-    max-width: 260px;
+    border: 1px solid #e0e0e0;
+    border-radius: 10px;
+    padding: 0 12px;
+    height: 40px;
+    width: 280px;
+    opacity: 0;
+    visibility: hidden;
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+    gap: 8px;
 }
 
-.hp-nav-search svg {
-    width: 16px;
-    height: 16px;
+.hp-nav-search-bar.is-open {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(-50%) scaleX(1);
+}
+
+.hp-nav-search-bar svg {
+    width: 18px;
+    height: 18px;
     color: var(--hp-text2);
     flex-shrink: 0;
 }
 
-.hp-nav-search input {
+.hp-nav-search-bar input {
     border: none;
     background: none;
     outline: none;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--hp-text);
-    padding: 0 8px;
+    padding: 0;
     width: 100%;
     min-width: 0;
 }
 
-.hp-nav-search input::placeholder {
+.hp-nav-search-bar input::placeholder {
     color: var(--hp-text2);
+}
+
+.hp-nav-search-bar .search-bar-close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: none;
+    background: none;
+    color: #999;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: all 0.2s;
+    padding: 0;
+}
+
+.hp-nav-search-bar .search-bar-close:hover {
+    background: #f0f0f0;
+    color: #333;
+}
+
+.hp-nav-search-bar .search-bar-close svg {
+    width: 16px;
+    height: 16px;
+}
+
+/* Затемнение фона при открытом поиске */
+.hp-nav-search-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.3);
+    z-index: 998;
+    opacity: 0;
+    visibility: hidden;
+    transition: all 0.3s ease;
+}
+
+.hp-nav-search-overlay.is-visible {
+    opacity: 1;
+    visibility: visible;
 }
 
 .hp-nav-more-wrap { position: relative; }
@@ -249,7 +331,7 @@ body .page-content, body .main, body .wrapper, body .container {
 .hp-nav-right-panel {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 6px;
 }
 .hp-nav-icon-btn {
     display: flex;
@@ -264,11 +346,13 @@ body .page-content, body .main, body .wrapper, body .container {
     transition: color 0.2s;
     text-decoration: none;
     position: relative;
-    padding-top: 4px;
+    padding: 4px 6px;
+    border-radius: var(--hp-rs);
 }
 .hp-nav-icon-btn:hover,
 .hp-nav-icon-btn.hp-nav--active {
     color: var(--hp-text) !important;
+    background: var(--hp-surface);
 }
 .hp-nav-icon-btn svg {
     width: 20px;
@@ -280,7 +364,7 @@ body .page-content, body .main, body .wrapper, body .container {
 .fav-count-badge {
     position: absolute;
     top: -2px;
-    right: -8px;
+    right: -4px;
     background: #ff4d4d;
     color: #fff;
     font-size: 10px;
@@ -317,7 +401,7 @@ body .page-content, body .main, body .wrapper, body .container {
         top: 0 !important;
         z-index: 1100 !important;
         height: 56px !important;
-        padding: 0 15px !important;
+        padding: 0 12px !important;
         box-sizing: border-box !important;
         background: rgba(255, 255, 255, 0.92) !important;
         backdrop-filter: blur(10px) !important;
@@ -326,14 +410,16 @@ body .page-content, body .main, body .wrapper, body .container {
         display: flex !important;
         align-items: center !important;
         justify-content: space-between !important;
+        gap: 8px !important;
     }
 
     .hp-nav-hamburger-wrapper {
         cursor: pointer;
         padding: 6px;
         color: var(--hp-text) !important;
-        display: inline-block;
+        display: inline-flex;
         touch-action: manipulation;
+        flex-shrink: 0;
     }
     .hp-nav-bar {
         width: 18px !important;
@@ -367,6 +453,125 @@ body .page-content, body .main, body .wrapper, body .container {
         max-width: 150px !important;
         object-fit: contain !important;
         display: block !important;
+    }
+
+    /* Кнопка поиска в мобильной шапке */
+    .hp-nav-mobile-search-btn {
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        width: 36px !important;
+        height: 36px !important;
+        border-radius: 50% !important;
+        border: none !important;
+        background: none !important;
+        color: var(--hp-text2) !important;
+        cursor: pointer !important;
+        flex-shrink: 0 !important;
+        transition: all 0.2s ease !important;
+        padding: 0 !important;
+    }
+
+    .hp-nav-mobile-search-btn:hover {
+        background: var(--hp-surface) !important;
+        color: #FF7A45 !important;
+    }
+
+    .hp-nav-mobile-search-btn svg {
+        width: 22px !important;
+        height: 22px !important;
+    }
+
+    /* Мобильная строка поиска (выезжает сверху) */
+    .hp-nav-mobile-search-bar {
+        position: fixed !important;
+        top: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        z-index: 1200 !important;
+        background: rgba(255,255,255,0.98) !important;
+        backdrop-filter: blur(12px) !important;
+        padding: 10px 16px !important;
+        display: flex !important;
+        align-items: center !important;
+        gap: 10px !important;
+        border-bottom: 1px solid rgba(0,0,0,0.08) !important;
+        transform: translateY(-100%) !important;
+        opacity: 0 !important;
+        visibility: hidden !important;
+        transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.1) !important;
+    }
+
+    .hp-nav-mobile-search-bar.is-open {
+        transform: translateY(0) !important;
+        opacity: 1 !important;
+        visibility: visible !important;
+    }
+
+    .hp-nav-mobile-search-bar .search-input-wrap {
+        flex: 1 !important;
+        display: flex !important;
+        align-items: center !important;
+        background: var(--hp-surface) !important;
+        border-radius: 10px !important;
+        padding: 0 12px !important;
+        height: 40px !important;
+        gap: 8px !important;
+        border: 1px solid transparent !important;
+        transition: border-color 0.2s !important;
+    }
+
+    .hp-nav-mobile-search-bar .search-input-wrap:focus-within {
+        border-color: #FF7A45 !important;
+        background: #fff !important;
+    }
+
+    .hp-nav-mobile-search-bar .search-input-wrap svg {
+        width: 18px !important;
+        height: 18px !important;
+        color: var(--hp-text2) !important;
+        flex-shrink: 0 !important;
+    }
+
+    .hp-nav-mobile-search-bar .search-input-wrap input {
+        border: none !important;
+        background: none !important;
+        outline: none !important;
+        font-size: 16px !important;
+        color: var(--hp-text) !important;
+        width: 100% !important;
+        padding: 0 !important;
+    }
+
+    .hp-nav-mobile-search-bar .search-input-wrap input::placeholder {
+        color: var(--hp-text2) !important;
+    }
+
+    .hp-nav-mobile-search-close {
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        width: 36px !important;
+        height: 36px !important;
+        border-radius: 50% !important;
+        border: none !important;
+        background: none !important;
+        color: var(--hp-text2) !important;
+        cursor: pointer !important;
+        flex-shrink: 0 !important;
+        transition: all 0.2s !important;
+        padding: 0 !important;
+    }
+
+    .hp-nav-mobile-search-close:hover {
+        background: var(--hp-surface) !important;
+        color: var(--hp-text) !important;
+    }
+
+    .hp-nav-mobile-search-close svg {
+        width: 20px !important;
+        height: 20px !important;
     }
 
     .hp-nav-overlay-area {
@@ -548,6 +753,9 @@ body .page-content, body .main, body .wrapper, body .container {
 </style>
 
 <div class="hp-nav-wrapper">
+    <!-- Затемнение при открытом поиске -->
+    <div class="hp-nav-search-overlay" id="hpSearchOverlay"></div>
+
     <!-- DESKTOP МЕНЮ -->
     <div class="hp-nav-desktop">
         <div class="hp-nav-logo">
@@ -611,17 +819,31 @@ body .page-content, body .main, body .wrapper, body .container {
             </div>
         </nav>
 
-        <!-- Поиск в шапке -->
-        <div class="hp-nav-search">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="11" cy="11" r="8"></circle>
-                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-            </svg>
-            <input type="text" id="headerSearchInput" placeholder="Поиск товаров..." autocomplete="off">
-        </div>
-
         <!-- Правая панель -->
         <div class="hp-nav-right-panel">
+            <!-- Поиск: иконка + выезжающая строка -->
+            <div class="hp-nav-search-wrap">
+                <div class="hp-nav-search-bar" id="hpDesktopSearchBar">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                    <input type="text" id="headerSearchInput" placeholder="Поиск товаров..." autocomplete="off">
+                    <button type="button" class="search-bar-close" id="hpSearchBarClose" aria-label="Закрыть поиск">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="18" y1="6" x2="6" y2="18"></line>
+                            <line x1="6" y1="6" x2="18" y2="18"></line>
+                        </svg>
+                    </button>
+                </div>
+                <button type="button" class="hp-nav-search-btn" id="hpSearchBtn" aria-label="Открыть поиск">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                </button>
+            </div>
+
             <a href="/favorites" class="hp-nav-icon-btn" data-favorites-toggle>
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
@@ -660,6 +882,29 @@ body .page-content, body .main, body .wrapper, body .container {
         <div class="hp-nav-logo-center">
             <a href="/"><img src="/img/logo.png" alt="Город Детства"></a>
         </div>
+        <button type="button" class="hp-nav-mobile-search-btn" id="hpMobileSearchBtn" aria-label="Поиск">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+        </button>
+    </div>
+
+    <!-- MOBILE: Строка поиска -->
+    <div class="hp-nav-mobile-search-bar" id="hpMobileSearchBar">
+        <div class="search-input-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="text" id="mobileSearchInput" placeholder="Поиск товаров..." autocomplete="off">
+        </div>
+        <button type="button" class="hp-nav-mobile-search-close" id="hpMobileSearchClose" aria-label="Закрыть поиск">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+        </button>
     </div>
 
     <div class="hp-nav-overlay-area" id="hp-overlay"></div>
@@ -877,20 +1122,114 @@ body .page-content, body .main, body .wrapper, body .container {
     setHeaderSticky();
     window.addEventListener('resize', setHeaderSticky);
 
-    function setupSearch(inputId) {
-        const input = document.getElementById(inputId);
-        if (!input) return;
+    // =============================================
+    // ПОИСК: ДЕСКТОП (иконка + выезжающая строка)
+    // =============================================
+    const searchBtn = document.getElementById('hpSearchBtn');
+    const searchBar = document.getElementById('hpDesktopSearchBar');
+    const searchOverlay = document.getElementById('hpSearchOverlay');
+    const searchBarClose = document.getElementById('hpSearchBarClose');
+    const headerSearchInput = document.getElementById('headerSearchInput');
 
-        input.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') {
-                const query = input.value.trim();
-                if (query) {
-                    window.location.href = '/catalog.php?search=' + encodeURIComponent(query);
-                }
+    function openDesktopSearch() {
+        if (!searchBar || !searchOverlay) return;
+        searchBar.classList.add('is-open');
+        searchOverlay.classList.add('is-visible');
+        setTimeout(() => {
+            if (headerSearchInput) headerSearchInput.focus();
+        }, 300);
+    }
+
+    function closeDesktopSearch() {
+        if (!searchBar || !searchOverlay) return;
+        searchBar.classList.remove('is-open');
+        searchOverlay.classList.remove('is-visible');
+        if (headerSearchInput) headerSearchInput.blur();
+    }
+
+    if (searchBtn) {
+        searchBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (searchBar.classList.contains('is-open')) {
+                closeDesktopSearch();
+            } else {
+                openDesktopSearch();
             }
         });
     }
 
-    setupSearch('headerSearchInput');
+    if (searchBarClose) {
+        searchBarClose.addEventListener('click', closeDesktopSearch);
+    }
+
+    if (searchOverlay) {
+        searchOverlay.addEventListener('click', closeDesktopSearch);
+    }
+
+    // =============================================
+    // ПОИСК: МОБИЛЬНЫЙ
+    // =============================================
+    const mobileSearchBtn = document.getElementById('hpMobileSearchBtn');
+    const mobileSearchBar = document.getElementById('hpMobileSearchBar');
+    const mobileSearchClose = document.getElementById('hpMobileSearchClose');
+    const mobileSearchInput = document.getElementById('mobileSearchInput');
+
+    function openMobileSearch() {
+        if (!mobileSearchBar) return;
+        mobileSearchBar.classList.add('is-open');
+        setTimeout(() => {
+            if (mobileSearchInput) mobileSearchInput.focus();
+        }, 350);
+    }
+
+    function closeMobileSearch() {
+        if (!mobileSearchBar) return;
+        mobileSearchBar.classList.remove('is-open');
+        if (mobileSearchInput) mobileSearchInput.blur();
+    }
+
+    if (mobileSearchBtn) {
+        mobileSearchBtn.addEventListener('click', openMobileSearch);
+    }
+
+    if (mobileSearchClose) {
+        mobileSearchClose.addEventListener('click', closeMobileSearch);
+    }
+
+    // =============================================
+    // ОБЩИЙ ФУНКЦИОНАЛ ПОИСКА (Enter)
+    // =============================================
+    function doSearch(input) {
+        if (!input) return;
+        const query = input.value.trim();
+        if (query) {
+            window.location.href = '/catalog.php?search=' + encodeURIComponent(query);
+        }
+    }
+
+    if (headerSearchInput) {
+        headerSearchInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                doSearch(headerSearchInput);
+            }
+        });
+    }
+
+    if (mobileSearchInput) {
+        mobileSearchInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                closeMobileSearch();
+                doSearch(mobileSearchInput);
+            }
+        });
+    }
+
+    // Закрытие поиска по Escape
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            closeDesktopSearch();
+            closeMobileSearch();
+        }
+    });
 })();
 </script>

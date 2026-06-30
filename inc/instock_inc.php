@@ -86,12 +86,21 @@ if ($searchQuery !== '') {
     <!-- Фильтры -->
     <div class="catalog-filters-row">
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;flex:1;">
-            <div class="catalog-search" style="display:flex;align-items:center;background:#f5f5f5;border-radius:6px;padding:0 10px;height:36px;border:1px solid #e0e0e0;transition:all 0.2s;flex:1;min-width:180px;max-width:320px;">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#999" stroke-width="2" style="flex-shrink:0;">
+            <!-- Поиск в каталоге (улучшенный) -->
+            <div class="catalog-search">
+                <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <circle cx="11" cy="11" r="8"></circle>
                     <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                 </svg>
-                <input type="text" id="instockSearchInput" placeholder="Поиск товаров..." value="<?= htmlspecialchars($searchQuery) ?>" autocomplete="off" style="border:none;background:none;outline:none;font-size:14px;color:#333;padding:0 8px;width:100%;min-width:0;">
+                <input type="text" id="instockSearchInput" placeholder="Поиск товаров..." value="<?= htmlspecialchars($searchQuery) ?>" autocomplete="off">
+                <?php if ($searchQuery !== ''): ?>
+                    <a href="instock.php" class="search-clear" aria-label="Очистить поиск">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="18" y1="6" x2="6" y2="18"></line>
+                            <line x1="6" y1="6" x2="18" y2="18"></line>
+                        </svg>
+                    </a>
+                <?php endif; ?>
             </div>
 
             <button type="button" 

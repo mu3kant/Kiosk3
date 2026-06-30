@@ -54,6 +54,73 @@
 }
 
 /* -----------------------------------------
+   УЛУЧШЕННЫЙ ПОИСК В КАТАЛОГЕ
+   ----------------------------------------- */
+.catalog-search {
+    display: flex;
+    align-items: center;
+    background: #fff;
+    border-radius: 10px;
+    padding: 0 12px;
+    height: 40px;
+    border: 2px solid #e0e0e0;
+    transition: all 0.25s ease;
+    flex: 1;
+    min-width: 180px;
+    max-width: 360px;
+    gap: 8px;
+}
+
+.catalog-search:focus-within {
+    border-color: #FF7A45;
+    box-shadow: 0 0 0 3px rgba(255,122,69,0.12);
+}
+
+.catalog-search .search-icon {
+    width: 18px;
+    height: 18px;
+    color: #999;
+    flex-shrink: 0;
+}
+
+.catalog-search input {
+    border: none;
+    background: none;
+    outline: none;
+    font-size: 14px;
+    color: #333;
+    padding: 0;
+    width: 100%;
+    min-width: 0;
+}
+
+.catalog-search input::placeholder {
+    color: #aaa;
+}
+
+.catalog-search .search-clear {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    color: #999;
+    flex-shrink: 0;
+    transition: all 0.2s;
+}
+
+.catalog-search .search-clear:hover {
+    background: #f0f0f0;
+    color: #333;
+}
+
+.catalog-search .search-clear svg {
+    width: 14px;
+    height: 14px;
+}
+
+/* -----------------------------------------
    ПЕРЕКЛЮЧАТЕЛЬ ВИДА (плитка / список)
    ----------------------------------------- */
 .view-switcher {
@@ -543,6 +610,11 @@
     .catalog-filters-row {
         flex-direction: column;
         align-items: stretch;
+    }
+
+    .catalog-search {
+        max-width: none;
+        min-width: 0;
     }
 
     .view-switcher {
