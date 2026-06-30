@@ -1,0 +1,222 @@
+<?php
+/**
+ * import_moysklad/Database.php
+ * 
+ * Класс для работы с таблицами товаров в наличии.
+ * Предоставляет методы для вставки, обновления и удаления
+ * товаров, категорий и привязок.
+ */
+
+class InstockDatabase
+{
+    private PDO $pdo;
+    private string $productsTable;
+    private string $categoriesTable;
+
+    public function __construct(PDO $pdo)
+    {
+        $this->pdo = $pdo;
+        $this->productsTable   = CML_PRODUCTS_TABLE;
+        $this->categoriesTable = CML_CATEGORIES_TABLE;
+    }
+
+    // ============================================================
+    // КАТЕГОРИИ
+    // ============================================================
+
+    /**
+     * Получить ID категории по внешнему коду (1c_id / uuid)
+     */
+    public function getCategoryByExternalId(string $externalId): ?int
+    {
+        $stmt = $this->pdo->prepare(
+            "SELECT id FROM {$this->categoriesTable} WHERE external_id = ? LIMIT 1"
+        );
+        $stmt->execute([$externalId]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $row ? (int)$row['id'] : null;
+    }
+
+    /**
+     * Вставить или обновить категорию. Возвращает её ID.
+     */
+    public function upsertCategory(array $data): int
+    {
+        $externalId = $data['external_id'];
+        $name       = $data['name'];
+        $parentId   = $data['parent_id'] ?? null; // ID родителя в нашей БД или null
+
+        $existingId = $this->getCategoryByExternalId($externalId);
+
+        if ($existingId) {
+            // Обновляем
+            $stmt = $this->pdo->prepare(
+                "UPDATE {$this->categoriesTable} 
+                 SET name = ?, parent_id = ? 
+                 WHERE id = ?"
+            );
+            $stmt->execute([$name, $parentId, $existingId]);
+            return $existingId;
+        } else {
+            // Вставляем
+            $stmt = $this->pdo->prepare(
+                "INSERT INTO {$this->categoriesTable} (external_id, name, parent_id) 
+                 VALUES (?, ?, ?)"
+            );
+            $stmt->execute([$externalId, $name, $parentId]);
+            return (int)$this->pdo->lastInsertId();
+        }
+    }
+
+    /**
+     * Получить все категории в виде массива [external_id => ['id' => ..., 'parent_external_id' => ...]]
+     */
+    public function getAllCategoriesMap(): array
+    {
+        $stmt = $this->pdo->query(
+            "SELECT id, external_id, parent_id FROM {$this->categoriesTable}"
+        );
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $map = [];
+        foreach ($rows as $row) {
+            $map[$row['external_id']] = $row;
+        }
+        return $map;
+    }
+
+    // ============================================================
+    // ТОВАРЫ
+    // ============================================================
+
+    /**
+     * Получить ID товара по внешнему коду (uuid из МойСклад)
+     */
+    public function getProductByExternalId(string $externalId): ?int
+    {
+        $stmt = $this->pdo->prepare(
+            "SELECT id FROM {$this->productsTable} WHERE external_id = ? LIMIT 1"
+        );
+        $stmt->execute([$externalId]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $row ? (int)$row['id'] : null;
+    }
+
+    /**
+     * Вставить или обновить товар. Возвращает его ID.
+     * 
+     * @param array $data Поля товара
+     * @return int
+     */
+    public function upsertProduct(array $data): int
+    {
+        $externalId = $data['external_id'];
+        $existingId = $this->getProductByExternalId($externalId);
+
+        $fields = [
+            'external_id' => $externalId,
+            'title'       => $data['title'] ?? '',
+            'article'     => $data['article'] ?? '',
+            'price'       => (float)($data['price'] ?? 0),
+            'dlina'       => $data['dlina'] ?? null,
+            'shirina'     => $data['shirina'] ?? null,
+            'vysota'      => $data['vysota'] ?? null,
+            'brand_name'  => $data['brand_name'] ?? '',
+            'country_name'=> $data['country_name'] ?? '',
+            'art_full'    => $data['art_full'] ?? '',
+            'moroz'       => (int)($data['moroz'] ?? 0),
+            'description' => $data['description'] ?? '',
+            'category_id' => $data['category_id'] ?? null,
+            'quantity'    => (float)($data['quantity'] ?? 0),
+        ];
+
+        if ($existingId) {
+            // Обновляем
+            $setParts = [];
+            $params = [];
+            foreach ($fields as $key => $value) {
+                $setParts[] = "$key = ?";
+                $params[] = $value;
+            }
+            $params[] = $existingId;
+            $sql = "UPDATE {$this->productsTable} SET " . implode(', ', $setParts) . " WHERE id = ?";
+            $stmt = $this->pdo->prepare($sql);
+            $stmt->execute($params);
+            return $existingId;
+        } else {
+            // Вставляем
+            $columns = array_keys($fields);
+            $placeholders = array_fill(0, count($columns), '?');
+            $sql = "INSERT INTO {$this->productsTable} (" . implode(', ', $columns) . ") 
+                    VALUES (" . implode(', ', $placeholders) . ")";
+            $stmt = $this->pdo->prepare($sql);
+            $stmt->execute(array_values($fields));
+            return (int)$this->pdo->lastInsertId();
+        }
+    }
+
+    /**
+     * Обновить изображение товара (поле img_1)
+     */
+    public function updateProductImage(int $productId, string $imageUrl): void
+    {
+        $stmt = $this->pdo->prepare(
+            "UPDATE {$this->productsTable} SET img_1 = ? WHERE id = ?"
+        );
+        $stmt->execute([$imageUrl, $productId]);
+    }
+
+    /**
+     * Получить товар по external_id (для обновления фото)
+     */
+    public function getProductByExternalIdFull(string $externalId): ?array
+    {
+        $stmt = $this->pdo->prepare(
+            "SELECT id, external_id, img_1 FROM {$this->productsTable} WHERE external_id = ? LIMIT 1"
+        );
+        $stmt->execute([$externalId]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $row ?: null;
+    }
+
+    /**
+     * Удалить товары, которых нет в переданном списке external_id
+     */
+    public function deleteProductsNotIn(array $keepExternalIds): void
+    {
+        if (empty($keepExternalIds)) {
+            // Если список пуст — удаляем всё
+            $this->pdo->exec("DELETE FROM {$this->productsTable}");
+            return;
+        }
+        $placeholders = implode(',', array_fill(0, count($keepExternalIds), '?'));
+        $stmt = $this->pdo->prepare(
+            "DELETE FROM {$this->productsTable} WHERE external_id NOT IN ($placeholders)"
+        );
+        $stmt->execute($keepExternalIds);
+    }
+
+    /**
+     * Удалить категории, которых нет в переданном списке external_id
+     */
+    public function deleteCategoriesNotIn(array $keepExternalIds): void
+    {
+        if (empty($keepExternalIds)) {
+            $this->pdo->exec("DELETE FROM {$this->categoriesTable}");
+            return;
+        }
+        $placeholders = implode(',', array_fill(0, count($keepExternalIds), '?'));
+        $stmt = $this->pdo->prepare(
+            "DELETE FROM {$this->categoriesTable} WHERE external_id NOT IN ($placeholders)"
+        );
+        $stmt->execute($keepExternalIds);
+    }
+
+    /**
+     * Очистить таблицы (для полной перезагрузки)
+     */
+    public function truncateAll(): void
+    {
+        $this->pdo->exec("TRUNCATE TABLE {$this->productsTable}");
+        $this->pdo->exec("TRUNCATE TABLE {$this->categoriesTable}");
+    }
+}
