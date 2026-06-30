@@ -545,7 +545,7 @@ body .page-content, body .main, body .wrapper, body .container {
                 Избранное
             </a>
 
-            <a href="/cart" class="hp-nav-icon-btn <?php echo is_active('/cart', $current_page); ?>">
+            <a href="/cart" class="hp-nav-icon-btn <?php echo is_active('/cart', $current_page); ?>" data-cart-toggle>
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <circle cx="9" cy="21" r="1"></circle>
                     <circle cx="20" cy="21" r="1"></circle>
@@ -661,7 +661,7 @@ body .page-content, body .main, body .wrapper, body .container {
         </a>
 
         <!-- Корзина (со счётчиком в нижнем баре) -->
-        <a href="/cart" class="hp-nav-mob-item <?php echo is_active('/cart', $current_page); ?>">
+        <a href="/cart" class="hp-nav-mob-item <?php echo is_active('/cart', $current_page); ?>" data-cart-toggle>
             <img src="/icon/ba.svg" alt="" width="24" height="24">
             Корзина
             <?php if ($cartCount > 0): ?>
@@ -672,6 +672,12 @@ body .page-content, body .main, body .wrapper, body .container {
         </a>
     </div>
 </div>
+
+<!-- Попап корзины -->
+<?php include __DIR__ . '/inc/cart_popup.php'; ?>
+
+<link rel="stylesheet" href="/css/cart_popup.css">
+<script src="/js/cart-popup.js" defer></script>
 
 <script>
 (function() {

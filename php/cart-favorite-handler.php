@@ -12,11 +12,14 @@ if (!isset($_SESSION['favorites'])) $_SESSION['favorites'] = [];
 $action = $_POST['action'] ?? ($_GET['action'] ?? '');
 $productId = isset($_POST['product_id']) ? (int)$_POST['product_id'] : (isset($_GET['product_id']) ? (int)$_GET['product_id'] : 0);
 
+// =========================================
+// ИЗБРАННОЕ
+// =========================================
 if ($action === 'toggle_favorite' && $productId > 0) {
     $key = array_search($productId, $_SESSION['favorites']);
     if ($key !== false) {
         unset($_SESSION['favorites'][$key]);
-        $_SESSION['favorites'] = array_values($_SESSION['favorites']); // переиндексация
+        $_SESSION['favorites'] = array_values($_SESSION['favorites']);
         $result = ['success' => true, 'is_favorite' => false];
     } else {
         $_SESSION['favorites'][] = $productId;
@@ -26,8 +29,10 @@ if ($action === 'toggle_favorite' && $productId > 0) {
     exit;
 }
 
+// =========================================
+// КОРЗИНА: ДОБАВИТЬ
+// =========================================
 if ($action === 'add_to_cart' && $productId > 0) {
-    // Добавляем в корзину (простая реализация: ID товара + количество)
     if (!isset($_SESSION['cart'][$productId])) {
         $_SESSION['cart'][$productId] = ['qty' => 1];
     } else {
@@ -41,6 +46,100 @@ if ($action === 'add_to_cart' && $productId > 0) {
     exit;
 }
 
+// =========================================
+// КОРЗИНА: ПОЛУЧИТЬ ВСЕ ТОВАРЫ С ДАННЫМИ
+// =========================================
+if ($action === 'get_cart') {
+    $items = [];
+    $totalSum = 0;
+    $totalCount = 0;
+
+    if (!empty($_SESSION['cart'])) {
+        // Подключаемся к БД для получения данных о товарах
+        require_once __DIR__ . '/../config/config.php';
+
+        $ids = array_keys($_SESSION['cart']);
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+        $stmt = $pdo->prepare("SELECT id, title, article, price, img_1 FROM products WHERE id IN ($placeholders)");
+        $stmt->execute($ids);
+        $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        // Индексируем по id
+        $productMap = [];
+        foreach ($products as $p) {
+            $productMap[$p['id']] = $p;
+        }
+
+        foreach ($_SESSION['cart'] as $pid => $data) {
+            $qty = (int)($data['qty'] ?? 0);
+            if ($qty <= 0) continue;
+
+            $product = $productMap[$pid] ?? null;
+            if (!$product) continue;
+
+            $price = (float)$product['price'];
+            $sum = $price * $qty;
+            $totalSum += $sum;
+            $totalCount += $qty;
+
+            $items[] = [
+                'id' => (int)$pid,
+                'title' => $product['title'],
+                'article' => $product['article'] ?? '',
+                'price' => $price,
+                'qty' => $qty,
+                'sum' => $sum,
+                'image' => $product['img_1'] ?? '',
+            ];
+        }
+    }
+
+    echo json_encode([
+        'success' => true,
+        'items' => $items,
+        'totalCount' => $totalCount,
+        'totalSum' => $totalSum,
+    ]);
+    exit;
+}
+
+// =========================================
+// КОРЗИНА: ИЗМЕНИТЬ КОЛИЧЕСТВО
+// =========================================
+if ($action === 'update_cart_qty' && $productId > 0) {
+    $qty = isset($_POST['qty']) ? max(0, (int)$_POST['qty']) : 0;
+
+    if ($qty <= 0) {
+        unset($_SESSION['cart'][$productId]);
+    } else {
+        $_SESSION['cart'][$productId]['qty'] = $qty;
+    }
+
+    $totalCount = array_sum(array_column($_SESSION['cart'], 'qty'));
+    echo json_encode([
+        'success' => true,
+        'totalItems' => $totalCount,
+    ]);
+    exit;
+}
+
+// =========================================
+// КОРЗИНА: УДАЛИТЬ
+// =========================================
+if ($action === 'remove_from_cart' && $productId > 0) {
+    unset($_SESSION['cart'][$productId]);
+
+    $totalCount = array_sum(array_column($_SESSION['cart'], 'qty'));
+    echo json_encode([
+        'success' => true,
+        'totalItems' => $totalCount,
+    ]);
+    exit;
+}
+
+// =========================================
+// КОРЗИНА: ПОЛУЧИТЬ КОЛИЧЕСТВО
+// =========================================
 if ($action === 'get_cart_count') {
     $count = 0;
     foreach ($_SESSION['cart'] as $item) {
