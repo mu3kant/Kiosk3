@@ -26,7 +26,7 @@ $minPrice  = isset($_GET['min_price']) ? (float)$_GET['min_price'] : 0;
 $maxPrice  = isset($_GET['max_price']) ? (float)$_GET['max_price'] : 0;
 $brandFilter = isset($_GET['brand']) ? trim($_GET['brand']) : '';
 $countryFilter = isset($_GET['country']) ? trim($_GET['country']) : '';
-$sort      = isset($_GET['sort']) ? trim($_GET['sort']) : 'title_asc';
+$sort      = isset($_GET['sort']) ? trim($_GET['sort']) : 'newest';
 
 // Загружаем категории
 $stmtCats = $pdo->query("SELECT id, parent_id, name FROM categories ORDER BY parent_id, name");
@@ -183,7 +183,7 @@ if (!empty($whereConditions)) {
     $whereSQL = 'WHERE ' . implode(' AND ', $whereConditions);
 }
 
-// Сортировка
+// Сортиров��а
 switch ($sort) {
     case 'price_asc':
         $orderSQL = 'ORDER BY price ASC';
