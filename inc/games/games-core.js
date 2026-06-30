@@ -3,6 +3,7 @@
 
 const GAMES_REGISTRY = {};
 let GAMES_LOADED = false;
+let CURRENT_GAME_SLUG = null;
 
 function registerGame(slug, config) {
     GAMES_REGISTRY[slug] = config;
@@ -14,13 +15,50 @@ function getGameConfig(slug) {
 
 function initAllGames() {
     if (GAMES_LOADED) return;
-    Object.keys(GAMES_REGISTRY).forEach(slug => {
+
+    // Инициализируем только активную игру
+    const activeTab = document.querySelector('.games-tab.active');
+    if (activeTab) {
+        const slug = activeTab.dataset.game;
+        CURRENT_GAME_SLUG = slug;
         const game = GAMES_REGISTRY[slug];
-        if (typeof game.init === 'function') {
+        if (game && typeof game.init === 'function') {
             try { game.init(); } catch (e) { console.warn('Ошибка инициализации игры', slug, e); }
         }
-    });
+    }
+
+    updateGamesCount();
     GAMES_LOADED = true;
+}
+
+function switchToGame(slug) {
+    if (slug === CURRENT_GAME_SLUG) return;
+
+    // Останавливаем предыдущую игру
+    if (CURRENT_GAME_SLUG && GAMES_REGISTRY[CURRENT_GAME_SLUG]) {
+        const prevGame = GAMES_REGISTRY[CURRENT_GAME_SLUG];
+        if (typeof prevGame.stop === 'function') {
+            try { prevGame.stop(); } catch (e) { console.warn('Ошибка остановки игры', CURRENT_GAME_SLUG, e); }
+        }
+    }
+
+    CURRENT_GAME_SLUG = slug;
+
+    // Переключаем вкладки
+    document.querySelectorAll('.games-tab').forEach(t => t.classList.remove('active'));
+    const activeTab = document.querySelector(`.games-tab[data-game="${slug}"]`);
+    if (activeTab) activeTab.classList.add('active');
+
+    // Переключаем контейнеры
+    document.querySelectorAll('.game-container').forEach(g => g.classList.remove('active'));
+    const container = document.getElementById('game-' + slug);
+    if (container) container.classList.add('active');
+
+    // Запускаем новую игру
+    const game = GAMES_REGISTRY[slug];
+    if (game && typeof game.init === 'function') {
+        try { game.init(); } catch (e) { console.warn('Ошибка инициализации игры', slug, e); }
+    }
 }
 
 function restartGame(slug) {
@@ -36,13 +74,8 @@ function restartGame(slug) {
 document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('.games-tab').forEach(tab => {
         tab.addEventListener('click', () => {
-            document.querySelectorAll('.games-tab').forEach(t => t.classList.remove('active'));
-            tab.classList.add('active');
-
-            document.querySelectorAll('.game-container').forEach(g => g.classList.remove('active'));
-            const gameId = 'game-' + tab.dataset.game;
-            const container = document.getElementById(gameId);
-            if (container) container.classList.add('active');
+            const slug = tab.dataset.game;
+            switchToGame(slug);
         });
     });
 
@@ -62,8 +95,9 @@ document.addEventListener('DOMContentLoaded', () => {
             const activeTab = document.querySelector('.games-tab.active');
             if (activeTab && activeTab.style.display === 'none') {
                 const firstVisible = document.querySelector('.games-tab:not([style*="none"])');
-                if (firstVisible) firstVisible.click();
+                if (firstVisible) switchToGame(firstVisible.dataset.game);
             }
+            updateGamesCount();
         });
     }
 
@@ -83,11 +117,20 @@ document.addEventListener('DOMContentLoaded', () => {
             const activeTab = document.querySelector('.games-tab.active');
             if (activeTab && activeTab.style.display === 'none') {
                 const firstVisible = document.querySelector('.games-tab:not([style*="none"])');
-                if (firstVisible) firstVisible.click();
+                if (firstVisible) switchToGame(firstVisible.dataset.game);
             }
+            updateGamesCount();
         });
     }
 });
+
+function updateGamesCount() {
+    const countEl = document.getElementById('gamesCount');
+    if (!countEl) return;
+    const visible = document.querySelectorAll('.games-tab:not([style*="none"])').length;
+    const total = document.querySelectorAll('.games-tab').length;
+    countEl.textContent = visible === total ? `Всего игр: ${total}` : `Найдено игр: ${visible} из ${total}`;
+}
 
 // =============================================
 // ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ

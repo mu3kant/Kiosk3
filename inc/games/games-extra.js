@@ -7,14 +7,20 @@ registerGame('darts', {
     title: '🎯 Дартс',
     desc: 'Попади в цель! Чем ближе к центру, тем больше очков!',
     init: initDarts,
-    restart: restartDarts
+    restart: restartDarts,
+    stop: stopDarts
 });
 let dartsScore = 0;
+let dartsTargetHandler = null;
 function initDarts() {
     dartsScore = 0;
     document.getElementById('dartsScore').textContent = '0';
     document.getElementById('dartsWin').classList.remove('show');
     nextDartsRound();
+}
+function stopDarts() {
+    const target = document.getElementById('dartsTarget');
+    if (target) target.onclick = null;
 }
 function nextDartsRound() {
     const target = document.getElementById('dartsTarget');
@@ -45,7 +51,7 @@ function nextDartsRound() {
         setTimeout(() => { document.getElementById('dartsWin').classList.remove('show'); nextDartsRound(); }, 800);
     };
 }
-function restartDarts() { initDarts(); }
+function restartDarts() { stopDarts(); initDarts(); }
 
 // 16. 🎲 Угадай число
 registerGame('guessnum', {
@@ -151,7 +157,6 @@ function initSudoku() {
         [2,1,4,3],
         [4,3,2,1]
     ];
-    // Удаляем некоторые числа
     const cells = [];
     for (let r = 0; r < 4; r++)
         for (let c = 0; c < 4; c++)
@@ -194,7 +199,6 @@ function checkSudoku() {
     for (let r = 0; r < 4; r++)
         for (let c = 0; c < 4; c++)
             if (sudokuBoard[r][c] === 0) return;
-    // Проверка строк, столбцов, блоков
     for (let i = 0; i < 4; i++) {
         const row = new Set(), col = new Set();
         for (let j = 0; j < 4; j++) {
@@ -214,15 +218,16 @@ registerGame('maze', {
     title: '🎪 Лабиринт',
     desc: 'Проведи мышку к сыру через лабиринт!',
     init: initMaze,
-    restart: restartMaze
+    restart: restartMaze,
+    stop: stopMaze
 });
 let mazeGrid = [];
 let mazePos = {r:0,c:0};
 let mazeEnd = {r:0,c:0};
+let mazeKeyHandler = null;
 function initMaze() {
     const size = 7;
     mazeGrid = Array(size).fill().map(() => Array(size).fill(1));
-    // Простой проходной лабиринт
     for (let r = 0; r < size; r++) {
         for (let c = 0; c < size; c++) {
             mazeGrid[r][c] = Math.random() > 0.3 ? 0 : 1;
@@ -234,6 +239,31 @@ function initMaze() {
     mazeEnd = {r:size-1, c:size-1};
     document.getElementById('mazeWin').classList.remove('show');
     renderMaze();
+    // Удаляем старый слушатель, если был
+    if (mazeKeyHandler) document.removeEventListener('keydown', mazeKeyHandler);
+    mazeKeyHandler = (e) => {
+        const mazeContainer = document.getElementById('game-maze');
+        if (!mazeContainer || !mazeContainer.classList.contains('active')) return;
+        const dirs = {ArrowUp: [-1,0], ArrowDown: [1,0], ArrowLeft: [0,-1], ArrowRight: [0,1]};
+        const [dr, dc] = dirs[e.key] || [0,0];
+        if (dr === 0 && dc === 0) return;
+        e.preventDefault();
+        const nr = mazePos.r + dr, nc = mazePos.c + dc;
+        if (nr < 0 || nr >= mazeGrid.length || nc < 0 || nc >= mazeGrid[0].length) return;
+        if (mazeGrid[nr][nc] === 1) return;
+        mazePos = {r:nr, c:nc};
+        renderMaze();
+        if (nr === mazeEnd.r && nc === mazeEnd.c) {
+            document.getElementById('mazeWin').classList.add('show');
+        }
+    };
+    document.addEventListener('keydown', mazeKeyHandler);
+}
+function stopMaze() {
+    if (mazeKeyHandler) {
+        document.removeEventListener('keydown', mazeKeyHandler);
+        mazeKeyHandler = null;
+    }
 }
 function renderMaze() {
     const grid = document.getElementById('mazeGrid');
@@ -249,23 +279,7 @@ function renderMaze() {
         }
     }
 }
-document.addEventListener('keydown', (e) => {
-    const mazeContainer = document.getElementById('game-maze');
-    if (!mazeContainer || !mazeContainer.classList.contains('active')) return;
-    const dirs = {ArrowUp: [-1,0], ArrowDown: [1,0], ArrowLeft: [0,-1], ArrowRight: [0,1]};
-    const [dr, dc] = dirs[e.key] || [0,0];
-    if (dr === 0 && dc === 0) return;
-    e.preventDefault();
-    const nr = mazePos.r + dr, nc = mazePos.c + dc;
-    if (nr < 0 || nr >= mazeGrid.length || nc < 0 || nc >= mazeGrid[0].length) return;
-    if (mazeGrid[nr][nc] === 1) return;
-    mazePos = {r:nr, c:nc};
-    renderMaze();
-    if (nr === mazeEnd.r && nc === mazeEnd.c) {
-        document.getElementById('mazeWin').classList.add('show');
-    }
-});
-function restartMaze() { initMaze(); }
+function restartMaze() { stopMaze(); initMaze(); }
 
 // 20. 🎨 Раскраска по номерам
 registerGame('coloring', {
@@ -334,7 +348,6 @@ registerGame('tetris', {
 });
 let tetrisBoard = [];
 let tetrisScore = 0;
-let tetrisInterval = null;
 function initTetris() {
     tetrisBoard = Array(10).fill().map(() => Array(10).fill(0));
     tetrisScore = 0;
@@ -361,12 +374,14 @@ registerGame('simon', {
     title: '🧠 Повтори',
     desc: 'Запомни последовательность и повтори её!',
     init: initSimon,
-    restart: restartSimon
+    restart: restartSimon,
+    stop: stopSimon
 });
 let simonSeq = [];
 let simonPlayerIdx = 0;
 let simonScore = 0;
 let simonPlaying = false;
+let simonTimeout = null;
 const simonColors = ['#e53935','#43a047','#1e88e5','#fdd835'];
 function initSimon() {
     simonSeq = [];
@@ -376,7 +391,12 @@ function initSimon() {
     document.getElementById('simonScore').textContent = '0';
     document.getElementById('simonWin').classList.remove('show');
     renderSimon();
-    setTimeout(() => simonNext(), 500);
+    if (simonTimeout) clearTimeout(simonTimeout);
+    simonTimeout = setTimeout(() => simonNext(), 500);
+}
+function stopSimon() {
+    if (simonTimeout) { clearTimeout(simonTimeout); simonTimeout = null; }
+    simonPlaying = false;
 }
 function renderSimon() {
     const container = document.getElementById('simonBoard');
@@ -401,11 +421,11 @@ function simonNext() {
         const idx = simonSeq[i];
         btns[idx].style.opacity = '1';
         btns[idx].style.transform = 'scale(1.1)';
-        setTimeout(() => {
+        simonTimeout = setTimeout(() => {
             btns[idx].style.opacity = '0.6';
             btns[idx].style.transform = '';
             i++;
-            setTimeout(showNext, 300);
+            simonTimeout = setTimeout(showNext, 300);
         }, 500);
     }
     showNext();
@@ -421,7 +441,7 @@ function simonPlayerClick(idx, btn) {
             document.getElementById('simonScore').textContent = simonScore;
             document.getElementById('simonFinalScore').textContent = simonScore;
             document.getElementById('simonWin').classList.add('show');
-            setTimeout(() => {
+            simonTimeout = setTimeout(() => {
                 document.getElementById('simonWin').classList.remove('show');
                 simonNext();
             }, 800);
@@ -432,7 +452,7 @@ function simonPlayerClick(idx, btn) {
         setTimeout(() => { btn.style.transform = ''; btn.style.opacity = '0.6'; }, 300);
     }
 }
-function restartSimon() { initSimon(); }
+function restartSimon() { stopSimon(); initSimon(); }
 
 // 23. 🎯 Морской бой (мини)
 registerGame('seabattle', {
@@ -449,7 +469,6 @@ function initSeaBattle() {
     seaBoard = Array(5).fill().map(() => Array(5).fill(0));
     seaHits = 0;
     seaTotal = 0;
-    // Размещаем корабли
     const ships = [3, 2, 2];
     ships.forEach(len => {
         let placed = false;
@@ -626,35 +645,41 @@ function moveFifteen(idx) {
 }
 function restartFifteen() { initFifteen(); }
 
-// 26. 🎯 Баскетбол
+// 26. 🏀 Баскетбол
 registerGame('basketball', {
     theme: 'fun',
     title: '🏀 Баскетбол',
     desc: 'Забрось мяч в корзину! Нажми в нужный момент!',
     init: initBasketball,
-    restart: restartBasketball
+    restart: restartBasketball,
+    stop: stopBasketball
 });
 let basketScore = 0;
+let basketInterval = null;
 function initBasketball() {
     basketScore = 0;
     document.getElementById('basketScore').textContent = '0';
     document.getElementById('basketWin').classList.remove('show');
     nextBasketRound();
 }
+function stopBasketball() {
+    if (basketInterval) { clearInterval(basketInterval); basketInterval = null; }
+    document.getElementById('basketBall').onclick = null;
+}
 function nextBasketRound() {
-    const power = Math.random() * 0.5 + 0.3;
     document.getElementById('basketBall').style.cssText = `position:relative;left:0;transition:left 0.3s;`;
     document.getElementById('basketBall').textContent = '🏀';
     document.getElementById('basketHint').textContent = 'Нажми, когда мяч будет над корзиной!';
     let pos = 0;
     let dir = 1;
-    const interval = setInterval(() => {
+    if (basketInterval) clearInterval(basketInterval);
+    basketInterval = setInterval(() => {
         pos += dir * 5;
         if (pos > 200 || pos < 0) dir *= -1;
         document.getElementById('basketBall').style.left = pos + 'px';
     }, 50);
     document.getElementById('basketBall').onclick = () => {
-        clearInterval(interval);
+        if (basketInterval) clearInterval(basketInterval);
         const center = 100;
         const dist = Math.abs(pos - center);
         if (dist < 20) {
@@ -675,7 +700,7 @@ function nextBasketRound() {
         setTimeout(() => { document.getElementById('basketWin').classList.remove('show'); nextBasketRound(); }, 1200);
     };
 }
-function restartBasketball() { initBasketball(); }
+function restartBasketball() { stopBasketball(); initBasketball(); }
 
 // 27. 🎪 Камень-ножницы-бумага
 registerGame('rps', {
@@ -850,7 +875,6 @@ function renderPuzzle6() {
 }
 function restartPuzzle6() { initPuzzle6(); }
 
-// 31-50: Мини-игры в одном файле
 // 31. 🎯 Крестики-нолики 5x5
 registerGame('ttt5', {
     theme: 'strategy',
@@ -954,9 +978,11 @@ registerGame('race', {
     title: '🏇 Скачки',
     desc: 'Сделай ставку на лошадку и смотри забег!',
     init: initRace,
-    restart: restartRace
+    restart: restartRace,
+    stop: stopRace
 });
 let raceScore = 0;
+let raceInterval = null;
 function initRace() {
     raceScore = 0;
     document.getElementById('raceScore').textContent = '0';
@@ -974,18 +1000,23 @@ function initRace() {
         track.appendChild(div);
     });
 }
+function stopRace() {
+    if (raceInterval) { clearInterval(raceInterval); raceInterval = null; }
+}
 function startRace(choice) {
     const horses = document.querySelectorAll('.race-horse');
     horses.forEach(h => h.style.pointerEvents = 'none');
     const positions = [0,0,0,0];
-    const interval = setInterval(() => {
+    if (raceInterval) clearInterval(raceInterval);
+    raceInterval = setInterval(() => {
         for (let i = 0; i < 4; i++) {
             positions[i] += Math.random() * 10;
             horses[i].style.transform = `translateX(${positions[i]}px)`;
         }
         const winner = positions.indexOf(Math.max(...positions));
         if (Math.max(...positions) > 300) {
-            clearInterval(interval);
+            clearInterval(raceInterval);
+            raceInterval = null;
             if (winner === choice) {
                 raceScore += 10;
                 document.getElementById('raceResult').textContent = `🎉 Твоя лошадь победила! +10 очков!`;
@@ -1002,7 +1033,7 @@ function startRace(choice) {
         }
     }, 100);
 }
-function restartRace() { initRace(); }
+function restartRace() { stopRace(); initRace(); }
 
 // 33. 🧮 Сложение в столбик
 registerGame('addbig', {
@@ -1466,7 +1497,8 @@ registerGame('butterfly', {
     title: '🦋 Поймай бабочку',
     desc: 'Лови бабочек, пока они летают!',
     init: initButterfly,
-    restart: restartButterfly
+    restart: restartButterfly,
+    stop: stopButterfly
 });
 let butterflyScore = 0;
 let butterflyInterval = null;
@@ -1478,8 +1510,13 @@ function initButterfly() {
     spawnButterfly();
     butterflyInterval = setInterval(spawnButterfly, 2000);
 }
+function stopButterfly() {
+    if (butterflyInterval) { clearInterval(butterflyInterval); butterflyInterval = null; }
+    document.querySelectorAll('.butterfly').forEach(b => b.remove());
+}
 function spawnButterfly() {
     const container = document.getElementById('butterflyArea');
+    if (!container) return;
     const bf = document.createElement('div');
     bf.className = 'butterfly';
     bf.textContent = '🦋';
@@ -1495,11 +1532,7 @@ function spawnButterfly() {
     container.appendChild(bf);
     setTimeout(() => { if (bf.parentNode) bf.remove(); }, 1500);
 }
-function restartButterfly() {
-    if (butterflyInterval) clearInterval(butterflyInterval);
-    document.querySelectorAll('.butterfly').forEach(b => b.remove());
-    initButterfly();
-}
+function restartButterfly() { stopButterfly(); initButterfly(); }
 
 // 43. 🎪 Снежки
 registerGame('snowball', {
@@ -1507,7 +1540,8 @@ registerGame('snowball', {
     title: '❄️ Снежки',
     desc: 'Кликни по снежку, чтобы попасть в цель!',
     init: initSnowball,
-    restart: restartSnowball
+    restart: restartSnowball,
+    stop: stopSnowball
 });
 let snowballScore = 0;
 let snowballInterval = null;
@@ -1518,8 +1552,13 @@ function initSnowball() {
     if (snowballInterval) clearInterval(snowballInterval);
     snowballInterval = setInterval(spawnSnowball, 1500);
 }
+function stopSnowball() {
+    if (snowballInterval) { clearInterval(snowballInterval); snowballInterval = null; }
+    document.querySelectorAll('.snowball').forEach(b => b.remove());
+}
 function spawnSnowball() {
     const container = document.getElementById('snowballArea');
+    if (!container) return;
     const sb = document.createElement('div');
     sb.className = 'snowball';
     sb.textContent = '⛄';
@@ -1536,11 +1575,7 @@ function spawnSnowball() {
     requestAnimationFrame(() => sb.style.top = '100%');
     setTimeout(() => { if (sb.parentNode) sb.remove(); }, 3000);
 }
-function restartSnowball() {
-    if (snowballInterval) clearInterval(snowballInterval);
-    document.querySelectorAll('.snowball').forEach(b => b.remove());
-    initSnowball();
-}
+function restartSnowball() { stopSnowball(); initSnowball(); }
 
 // 44. 🧮 Дроби
 registerGame('fraction', {
@@ -1601,12 +1636,14 @@ registerGame('soundmemory', {
     title: '🔊 Звуковая память',
     desc: 'Запомни последовательность эмодзи и повтори!',
     init: initSoundMemory,
-    restart: restartSoundMemory
+    restart: restartSoundMemory,
+    stop: stopSoundMemory
 });
 let soundSeq = [];
 let soundIdx = 0;
 let soundScore = 0;
 let soundPlaying = false;
+let soundTimeout = null;
 const soundEmojis = ['🔔','📯','🎺','🥁','🎵','🎶'];
 function initSoundMemory() {
     soundSeq = [];
@@ -1616,7 +1653,12 @@ function initSoundMemory() {
     document.getElementById('soundScore').textContent = '0';
     document.getElementById('soundWin').classList.remove('show');
     renderSoundBoard();
-    setTimeout(soundNext, 500);
+    if (soundTimeout) clearTimeout(soundTimeout);
+    soundTimeout = setTimeout(soundNext, 500);
+}
+function stopSoundMemory() {
+    if (soundTimeout) { clearTimeout(soundTimeout); soundTimeout = null; }
+    soundPlaying = false;
 }
 function renderSoundBoard() {
     const container = document.getElementById('soundBoard');
@@ -1641,11 +1683,11 @@ function soundNext() {
         const idx = soundSeq[i];
         btns[idx].style.transform = 'scale(1.3)';
         btns[idx].style.opacity = '1';
-        setTimeout(() => {
+        soundTimeout = setTimeout(() => {
             btns[idx].style.transform = '';
             btns[idx].style.opacity = '0.6';
             i++;
-            setTimeout(showNext, 300);
+            soundTimeout = setTimeout(showNext, 300);
         }, 400);
     }
     showNext();
@@ -1661,14 +1703,14 @@ function soundPlayerClick(idx, btn) {
             document.getElementById('soundScore').textContent = soundScore;
             document.getElementById('soundFinalScore').textContent = soundScore;
             document.getElementById('soundWin').classList.add('show');
-            setTimeout(() => {
+            soundTimeout = setTimeout(() => {
                 document.getElementById('soundWin').classList.remove('show');
                 soundNext();
             }, 800);
         }
     }
 }
-function restartSoundMemory() { initSoundMemory(); }
+function restartSoundMemory() { stopSoundMemory(); initSoundMemory(); }
 
 // 46. 🎪 Собери робота
 registerGame('robot', {
@@ -1755,10 +1797,12 @@ registerGame('pingpong', {
     title: '🏓 Пинг-понг',
     desc: 'Отбивай мячик ракеткой!',
     init: initPingPong,
-    restart: restartPingPong
+    restart: restartPingPong,
+    stop: stopPingPong
 });
 let pingScore = 0;
 let pingInterval = null;
+let pingMouseHandler = null;
 function initPingPong() {
     pingScore = 0;
     document.getElementById('pingScore').textContent = '0';
@@ -1787,17 +1831,24 @@ function initPingPong() {
         ball.style.left = bx + 'px';
         ball.style.top = by + 'px';
     }, 30);
-    area.addEventListener('mousemove', (e) => {
+    if (pingMouseHandler) area.removeEventListener('mousemove', pingMouseHandler);
+    pingMouseHandler = (e) => {
         const rect = area.getBoundingClientRect();
         const x = e.clientX - rect.left - 30;
         const paddle = document.getElementById('pingPaddle');
         if (paddle) paddle.style.left = Math.max(0, Math.min(240, x)) + 'px';
-    });
+    };
+    area.addEventListener('mousemove', pingMouseHandler);
 }
-function restartPingPong() {
-    if (pingInterval) clearInterval(pingInterval);
-    initPingPong();
+function stopPingPong() {
+    if (pingInterval) { clearInterval(pingInterval); pingInterval = null; }
+    const area = document.getElementById('pingArea');
+    if (pingMouseHandler && area) {
+        area.removeEventListener('mousemove', pingMouseHandler);
+        pingMouseHandler = null;
+    }
 }
+function restartPingPong() { stopPingPong(); initPingPong(); }
 
 // 49. 🎪 Собери урожай
 registerGame('harvest', {
@@ -1858,7 +1909,7 @@ const quizData = [
     { q: 'Что растёт на ёлке?', options: ['Яблоки', 'Шишки', 'Груши', 'Бананы'], answer: 1 },
     { q: 'Какого цвета снег?', options: ['Чёрный', 'Белый', 'Красный', 'Синий'], answer: 1 },
     { q: 'Кто живёт в дупле?', options: ['Рыба', 'Белка', 'Кит', 'Слон'], answer: 1 },
-    { q: 'Чем пиш��т в школе?', options: ['Молотком', 'Ручкой', 'Ложкой', 'Расчёской'], answer: 1 },
+    { q: 'Чем пишут в школе?', options: ['Молотком', 'Ручкой', 'Ложкой', 'Расчёской'], answer: 1 },
     { q: 'Что светит днём?', options: ['Луна', 'Солнце', 'Звезда', 'Лампа'], answer: 1 }
 ];
 let quizScore = 0;
