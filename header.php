@@ -66,10 +66,13 @@ a.hp-nav-link, a.hp-nav-dd-item, a.hp-nav-drawer-link, .hp-nav-mob-item {
     color: inherit;
 }
 
+/* Скрываем мобильные элементы на десктопе */
 .hp-nav-top-bar,
 .hp-nav-drawer,
 .hp-nav-overlay-area,
-.hp-nav-bottom-bar {
+.hp-nav-bottom-bar,
+.hp-nav-mobile-search-btn,
+.hp-nav-mobile-search-bar {
     display: none !important;
 }
 
@@ -389,7 +392,9 @@ body .page-content, body .main, body .wrapper, body .container {
     .hp-nav-top-bar,
     .hp-nav-drawer,
     .hp-nav-overlay-area,
-    .hp-nav-bottom-bar {
+    .hp-nav-bottom-bar,
+    .hp-nav-mobile-search-btn,
+    .hp-nav-mobile-search-bar {
         display: block !important;
     }
     .hp-nav-desktop, .hp-nav-right-panel {
@@ -418,6 +423,7 @@ body .page-content, body .main, body .wrapper, body .container {
         padding: 6px;
         color: var(--hp-text) !important;
         display: inline-flex;
+        flex-direction: column !important;
         touch-action: manipulation;
         flex-shrink: 0;
     }
@@ -425,10 +431,11 @@ body .page-content, body .main, body .wrapper, body .container {
         width: 18px !important;
         height: 2px !important;
         background-color: currentColor !important;
-        margin: 4px 0 !important;
+        margin: 3px 0 !important;
         transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.35s !important;
         border-radius: 2px !important;
         display: block !important;
+        flex-shrink: 0 !important;
     }
     .hp-nav-hamburger-wrapper.change .hp-nav-bar:nth-child(1) {
         transform: rotate(-45deg) translate(-3px, 3px) !important;
@@ -446,6 +453,9 @@ body .page-content, body .main, body .wrapper, body .container {
         transform: translateX(-50%) !important;
         z-index: 2 !important;
         pointer-events: none !important;
+    }
+    .hp-nav-logo-center a {
+        pointer-events: auto !important;
     }
     .hp-nav-logo-center img {
         height: 42px !important;
