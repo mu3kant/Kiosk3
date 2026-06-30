@@ -1,5 +1,6 @@
 <?php
-// index.php
+session_start();
+// oferta.php
 ?>
 <!DOCTYPE html>
 <html lang="ru">

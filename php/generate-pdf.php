@@ -147,7 +147,5 @@ td.qty-cell { text-align: center; }
         <button onclick="window.print()" style="padding:12px 32px;background:#007bff;color:#fff;border:none;border-radius:8px;font-size:16px;cursor:pointer;">📄 Сохранить PDF / Распечатать</button>
         <button onclick="window.close()" style="padding:12px 32px;background:#f5f5f5;color:#333;border:1px solid #ddd;border-radius:8px;font-size:16px;cursor:pointer;margin-left:12px;">✕ Закрыть</button>
     </div>
-
-    <script>window.onload = function() { setTimeout(function() { window.print(); }, 500); };</script>
 </body>
 </html>

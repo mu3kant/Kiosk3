@@ -354,9 +354,9 @@ body .page-content, body .main, body .wrapper, body .container {
         pointer-events: none !important;
     }
     .hp-nav-logo-center img {
-        height: 36px !important;
+        height: 42px !important;
         width: auto !important;
-        max-width: 120px !important;
+        max-width: 150px !important;
         object-fit: contain !important;
         display: block !important;
     }
@@ -583,7 +583,7 @@ body .page-content, body .main, body .wrapper, body .container {
                 <div class="hp-nav-dropdown">
                     <a href="/game" class="hp-nav-dd-item <?php echo is_active('/game', $current_page); ?>">
                         <img src="/icon/game.svg" alt="" style="width:16px; height:16px;">
-                        Игровая зо��а
+                        Игровая зона
                     </a>
                     <a href="/delivery" class="hp-nav-dd-item <?php echo is_active('/delivery', $current_page); ?>">
                         <img src="/icon/deliver.svg" alt="" style="width:16px; height:16px;">
