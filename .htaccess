@@ -29,6 +29,7 @@ RewriteRule ^policy$ privacy.php [L]
 RewriteRule ^offer$ oferta.php [L]
 RewriteRule ^favorites$ index.php [L]
 RewriteRule ^cart$ index.php [L]
+RewriteRule ^admin$ admin.php [L]
 
 # Главная страница
 RewriteRule ^$ index.php [L]

@@ -180,3 +180,5 @@
 
   <p class="footer-copy">© 2026 ООО «Город Детства». Все права защищены.</p>
 </footer>
+
+<?php include __DIR__ . '/inc/tracker.php'; ?>

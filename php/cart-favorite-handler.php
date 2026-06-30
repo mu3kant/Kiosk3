@@ -12,6 +12,21 @@ if (!isset($_SESSION['favorites'])) $_SESSION['favorites'] = [];
 $action = $_POST['action'] ?? ($_GET['action'] ?? '');
 $productId = isset($_POST['product_id']) ? (int)$_POST['product_id'] : (isset($_GET['product_id']) ? (int)$_GET['product_id'] : 0);
 
+// Функция логирования действий с корзиной
+function log_cart_action($action_type, $product_id = 0, $details = []) {
+    try {
+        require_once __DIR__ . '/../config/config.php';
+        $ip = $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
+        $ua = mb_substr($_SERVER['HTTP_USER_AGENT'] ?? '', 0, 500);
+        $action_type = mb_substr($action_type, 0, 100);
+        $details_json = json_encode($details, JSON_UNESCAPED_UNICODE);
+        $stmt = $pdo->prepare("INSERT INTO admin_cart_log (action_type, product_id, ip_address, user_agent, details) VALUES (?, ?, ?, ?, ?)");
+        $stmt->execute([$action_type, $product_id, $ip, $ua, $details_json]);
+    } catch (Exception $e) {
+        // Молча пропускаем
+    }
+}
+
 // =========================================
 // ИЗБРАННОЕ: ПЕРЕКЛЮЧИТЬ
 // =========================================
@@ -74,9 +89,18 @@ if ($action === 'add_to_cart' && $productId > 0) {
     } else {
         $_SESSION['cart'][$productId]['qty']++;
     }
+    
+    $totalItems = array_sum(array_column($_SESSION['cart'], 'qty'));
+    
+    // Логируем добавление в корзину
+    log_cart_action('add_to_cart', $productId, [
+        'total_items' => $totalItems,
+        'cart' => $_SESSION['cart']
+    ]);
+    
     $result = [
         'success' => true,
-        'totalItems' => array_sum(array_column($_SESSION['cart'], 'qty')),
+        'totalItems' => $totalItems,
     ];
     echo json_encode($result);
     exit;
@@ -145,8 +169,10 @@ if ($action === 'update_cart_qty' && $productId > 0) {
 
     if ($qty <= 0) {
         unset($_SESSION['cart'][$productId]);
+        log_cart_action('remove_from_cart', $productId, ['qty' => 0]);
     } else {
         $_SESSION['cart'][$productId]['qty'] = $qty;
+        log_cart_action('update_cart_qty', $productId, ['qty' => $qty]);
     }
 
     $totalCount = array_sum(array_column($_SESSION['cart'], 'qty'));
@@ -162,7 +188,9 @@ if ($action === 'update_cart_qty' && $productId > 0) {
 // =========================================
 if ($action === 'remove_from_cart' && $productId > 0) {
     unset($_SESSION['cart'][$productId]);
-
+    
+    log_cart_action('remove_from_cart', $productId, ['cart' => $_SESSION['cart']]);
+    
     $totalCount = array_sum(array_column($_SESSION['cart'], 'qty'));
     echo json_encode([
         'success' => true,
