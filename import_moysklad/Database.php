@@ -44,12 +44,11 @@ class InstockDatabase
     {
         $externalId = $data['external_id'];
         $name       = $data['name'];
-        $parentId   = $data['parent_id'] ?? null; // ID родителя в нашей БД или null
+        $parentId   = $data['parent_id'] ?? null;
 
         $existingId = $this->getCategoryByExternalId($externalId);
 
         if ($existingId) {
-            // Обновляем
             $stmt = $this->pdo->prepare(
                 "UPDATE {$this->categoriesTable} 
                  SET name = ?, parent_id = ? 
@@ -58,7 +57,6 @@ class InstockDatabase
             $stmt->execute([$name, $parentId, $existingId]);
             return $existingId;
         } else {
-            // Вставляем
             $stmt = $this->pdo->prepare(
                 "INSERT INTO {$this->categoriesTable} (external_id, name, parent_id) 
                  VALUES (?, ?, ?)"
@@ -130,7 +128,6 @@ class InstockDatabase
         ];
 
         if ($existingId) {
-            // Обновляем
             $setParts = [];
             $params = [];
             foreach ($fields as $key => $value) {
@@ -143,7 +140,6 @@ class InstockDatabase
             $stmt->execute($params);
             return $existingId;
         } else {
-            // Вставляем
             $columns = array_keys($fields);
             $placeholders = array_fill(0, count($columns), '?');
             $sql = "INSERT INTO {$this->productsTable} (" . implode(', ', $columns) . ") 
@@ -152,6 +148,29 @@ class InstockDatabase
             $stmt->execute(array_values($fields));
             return (int)$this->pdo->lastInsertId();
         }
+    }
+
+    /**
+     * Обновить только цену и количество товара по external_id.
+     * Не затрагивает остальные поля (название, артикул, категорию и т.д.)
+     *
+     * @param string $externalId Внешний код товара
+     * @param float $price Цена
+     * @param float $quantity Количество (остаток)
+     * @return bool true если товар найден и обновлён
+     */
+    public function updateProductPriceAndQuantity(string $externalId, float $price, float $quantity): bool
+    {
+        $existingId = $this->getProductByExternalId($externalId);
+        if (!$existingId) {
+            return false;
+        }
+
+        $stmt = $this->pdo->prepare(
+            "UPDATE {$this->productsTable} SET price = ?, quantity = ? WHERE id = ?"
+        );
+        $stmt->execute([$price, $quantity, $existingId]);
+        return true;
     }
 
     /**
@@ -184,7 +203,6 @@ class InstockDatabase
     public function deleteProductsNotIn(array $keepExternalIds): void
     {
         if (empty($keepExternalIds)) {
-            // Если список пуст — удаляем всё
             $this->pdo->exec("DELETE FROM {$this->productsTable}");
             return;
         }

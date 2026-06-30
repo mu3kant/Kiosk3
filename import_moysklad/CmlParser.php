@@ -173,8 +173,6 @@ class CmlParser
                 continue;
             }
 
-            // Сначала вставляем/обновляем категорию без parent_id
-            // (parent_id пока не знаем, т.к. родитель может быть дальше по списку)
             $catData = [
                 'external_id' => $externalId,
                 'name'        => $name,
@@ -220,8 +218,13 @@ class CmlParser
                 }
             }
 
-            // Извлекаем реквизи��ы (габариты, бренд, страна и т.д.)
+            // Извлекаем реквизиты (габариты, бренд, страна и т.д.)
             $requisites = $this->parseRequisites($product);
+
+            // Если артикул пустой, пробуем взять из реквизитов
+            if (empty($article) && !empty($requisites['art_full'])) {
+                $article = $requisites['art_full'];
+            }
 
             $data = [
                 'external_id' => $externalId,
@@ -229,7 +232,7 @@ class CmlParser
                 'article'     => $article,
                 'description' => $description,
                 'category_id' => $categoryId,
-                'price'       => 0, // цена будет из ПакетПредложений
+                'price'       => 0,
                 'dlina'       => $requisites['dlina'] ?? null,
                 'shirina'     => $requisites['shirina'] ?? null,
                 'vysota'      => $requisites['vysota'] ?? null,
@@ -237,7 +240,7 @@ class CmlParser
                 'country_name'=> $requisites['country_name'] ?? '',
                 'art_full'    => $requisites['art_full'] ?? $article,
                 'moroz'       => $requisites['moroz'] ?? 0,
-                'quantity'    => 0, // будет из ПакетПредложений
+                'quantity'    => 0,
             ];
 
             $productDbId = $this->db->upsertProduct($data);
@@ -291,6 +294,7 @@ class CmlParser
                 case 'страна производства':
                     $result['country_name'] = $reqValue;
                     break;
+                case 'артикул':
                 case 'артикул полный':
                 case 'полный артикул':
                     $result['art_full'] = $reqValue;
@@ -338,18 +342,9 @@ class CmlParser
                 $quantity = (float)str_replace(',', '.', $qtyStr);
             }
 
-            // Обновляем товар
-            $existingProduct = $this->db->getProductByExternalIdFull($externalId);
-            if ($existingProduct) {
-                // Обновляем только цену и количество
-                $stmt = $this->db->upsertProduct([
-                    'external_id' => $externalId,
-                    'title'       => '', // не меняем
-                    'article'     => '',
-                    'price'       => $price,
-                    'quantity'    => $quantity,
-                    'category_id' => null,
-                ]);
+            // Обновляем только цену и количество (не затрагивая другие поля)
+            $updated = $this->db->updateProductPriceAndQuantity($externalId, $price, $quantity);
+            if ($updated) {
                 $this->log[] = "Предложение: {$externalId} — цена {$price} руб., остаток {$quantity}";
             } else {
                 $this->log[] = "Предложение: {$externalId} — товар не найден в каталоге, пропускаем";
@@ -404,16 +399,16 @@ class CmlParser
             }
 
             // Получаем ссылки на картинки
-            $imageUrls = [];
+            $imageRefs = [];
             $images = $product->xpath('Картинка');
             foreach ($images as $img) {
-                $url = trim((string)$img);
-                if (!empty($url)) {
-                    $imageUrls[] = $url;
+                $ref = trim((string)$img);
+                if (!empty($ref)) {
+                    $imageRefs[] = $ref;
                 }
             }
 
-            if (empty($imageUrls)) {
+            if (empty($imageRefs)) {
                 continue;
             }
 
@@ -425,7 +420,7 @@ class CmlParser
             }
 
             // Скачиваем первую картинку
-            $result = $downloader->download($imageUrls[0], $externalId);
+            $result = $downloader->download($imageRefs[0], $externalId);
             if ($result['success']) {
                 $this->db->updateProductImage((int)$productData['id'], $result['url']);
                 $this->log[] = "Картинка: {$externalId} -> {$result['url']}";

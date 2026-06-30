@@ -4,6 +4,12 @@
  * 
  * Скачивает изображения товаров из МойСклад по URL
  * и сохраняет локально. В БД записывается URL-путь к файлу.
+ * 
+ * МойСклад в CommerceML передаёт изображения в формате:
+ *   <Картинка>321a78b1-07d4-4fd0-8c84-3a14c5fb0cd1_imageid.jpg</Картинка>
+ * 
+ * Это не полный URL, а идентификатор изображения. Для скачивания
+ * используется API МойСклад: https://online.moysklad.ru/api/remap/1.1/download/{uuid}
  */
 
 class ImageDownloader
@@ -24,25 +30,17 @@ class ImageDownloader
     /**
      * Скачать изображение по URL и сохранить локально.
      * 
-     * @param string $imageUrl  URL изображения (от МойСклад)
+     * @param string $imageRef  Ссылка на изображение (URL или идентификатор из МойСклад)
      * @param string $externalId Внешний код товара (для имени файла)
      * @return array ['success' => bool, 'url' => string, 'error' => string]
      */
-    public function download(string $imageUrl, string $externalId): array
+    public function download(string $imageRef, string $externalId): array
     {
-        // Определяем расширение по URL
-        $ext = $this->getExtension($imageUrl);
-        if (empty($ext)) {
-            $ext = '.jpg'; // по умолчанию
-        }
-
-        $filename = $externalId . $ext;
+        $filename = $externalId . '.jpg';
         $filePath = $this->saveDir . '/' . $filename;
 
-        // Если файл уже существует — проверяем, не нужно ли обновить
-        // (МойСклад может прислать ту же картинку повторно)
+        // Если файл уже существует — возвращаем существующий URL
         if (file_exists($filePath)) {
-            // Просто возвращаем существующий URL
             return [
                 'success' => true,
                 'url'     => $this->urlPrefix . '/' . $filename,
@@ -50,32 +48,38 @@ class ImageDownloader
             ];
         }
 
-        // Скачиваем файл
-        $context = stream_context_create([
-            'http' => [
-                'timeout' => 30,
-                'user_agent' => 'SourceCraft CommerceML Importer',
-                'follow_location' => true,
-                'max_redirects' => 5,
-            ],
-            'ssl' => [
-                'verify_peer' => false,
-                'verify_peer_name' => false,
-            ],
-        ]);
+        // Пробуем разные варианты получить изображение
+        $imageContent = null;
 
-        $fileContent = @file_get_contents($imageUrl, false, $context);
-        if ($fileContent === false) {
+        // Вариант 1: Прямая ссылка (полный URL)
+        if (preg_match('#^https?://#i', $imageRef)) {
+            $imageContent = $this->downloadUrl($imageRef);
+        }
+
+        // Вариант 2: Идентификатор МойСклад (UUID_imageid.jpg)
+        if ($imageContent === null && preg_match('/([a-f0-9\-]{36})_imageid\./i', $imageRef, $m)) {
+            $uuid = $m[1];
+            // Пробуем скачать через API МойСклад
+            $apiUrl = "https://online.moysklad.ru/api/remap/1.1/download/{$uuid}";
+            $imageContent = $this->downloadUrl($apiUrl, true);
+        }
+
+        // Вариант 3: Пробуем как есть (если это относительный путь)
+        if ($imageContent === null) {
+            $imageContent = $this->downloadUrl($imageRef);
+        }
+
+        if ($imageContent === null) {
             return [
                 'success' => false,
                 'url'     => '',
-                'error'   => "Не удалось скачать: {$imageUrl}",
+                'error'   => "Не удалось скачать: {$imageRef}",
             ];
         }
 
         // Проверяем, что это действительно изображение
         $finfo = finfo_open(FILEINFO_MIME_TYPE);
-        $mimeType = finfo_buffer($finfo, $fileContent);
+        $mimeType = finfo_buffer($finfo, $imageContent);
         finfo_close($finfo);
 
         $allowedMimes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
@@ -87,8 +91,19 @@ class ImageDownloader
             ];
         }
 
+        // Определяем расширение по MIME-типу
+        $extMap = [
+            'image/jpeg' => '.jpg',
+            'image/png'  => '.png',
+            'image/gif'  => '.gif',
+            'image/webp' => '.webp',
+        ];
+        $ext = $extMap[$mimeType] ?? '.jpg';
+        $filename = $externalId . $ext;
+        $filePath = $this->saveDir . '/' . $filename;
+
         // Сохраняем
-        $written = file_put_contents($filePath, $fileContent);
+        $written = file_put_contents($filePath, $imageContent);
         if ($written === false) {
             return [
                 'success' => false,
@@ -105,18 +120,32 @@ class ImageDownloader
     }
 
     /**
-     * Определить расширение файла по URL
+     * Скачать файл по URL
      */
-    private function getExtension(string $url): string
+    private function downloadUrl(string $url, bool $useMoyskladAuth = false): ?string
     {
-        $path = parse_url($url, PHP_URL_PATH);
-        if ($path === false || $path === null) {
-            return '.jpg';
+        $opts = [
+            'http' => [
+                'timeout' => 30,
+                'user_agent' => 'SourceCraft CommerceML Importer',
+                'follow_location' => true,
+                'max_redirects' => 5,
+            ],
+            'ssl' => [
+                'verify_peer' => false,
+                'verify_peer_name' => false,
+            ],
+        ];
+
+        // Для API МойСклад добавляем авторизацию
+        if ($useMoyskladAuth) {
+            $auth = base64_encode(CML_LOGIN . ':' . CML_PASSWORD);
+            $opts['http']['header'] = "Authorization: Basic {$auth}\r\n";
         }
-        $ext = pathinfo($path, PATHINFO_EXTENSION);
-        if (!empty($ext)) {
-            return '.' . $ext;
-        }
-        return '.jpg';
+
+        $context = stream_context_create($opts);
+        $result = @file_get_contents($url, false, $context);
+
+        return $result !== false ? $result : null;
     }
 }
