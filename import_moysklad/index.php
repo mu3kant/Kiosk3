@@ -18,6 +18,53 @@
 require_once __DIR__ . '/config.php';
 
 // ============================================================
+// РАСШИРЕННОЕ ЛОГИРОВАНИЕ ВСЕХ ВХОДЯЩИХ ЗАПРОСОВ
+// ============================================================
+(function () {
+    $logFile = CML_TEMP_DIR . '/import.log';
+    $timestamp = date('Y-m-d H:i:s');
+    
+    // Собираем максимум информации о запросе
+    $method = $_SERVER['REQUEST_METHOD'] ?? 'UNKNOWN';
+    $uri = $_SERVER['REQUEST_URI'] ?? 'UNKNOWN';
+    $queryString = $_SERVER['QUERY_STRING'] ?? '';
+    $contentType = $_SERVER['CONTENT_TYPE'] ?? 'not set';
+    $contentLength = $_SERVER['CONTENT_LENGTH'] ?? '0';
+    $remoteAddr = $_SERVER['REMOTE_ADDR'] ?? 'UNKNOWN';
+    $userAgent = $_SERVER['HTTP_USER_AGENT'] ?? 'not set';
+    $authHeader = $_SERVER['HTTP_AUTHORIZATION'] 
+        ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] 
+        ?? 'not set';
+    
+    // Размер тела запроса (первые 200 символов для диагностики)
+    $bodyPreview = '';
+    if (in_array($method, ['POST', 'PUT'])) {
+        $rawBody = file_get_contents('php://input');
+        if ($rawBody !== false && strlen($rawBody) > 0) {
+            $bodyPreview = ' (первые 200: ' . substr($rawBody, 0, 200) . ')';
+            // Возвращаем указатель, чтобы основной код мог прочитать тело ещё раз
+            // Но php://input нельзя перемотать, поэтому сохраняем в $_REQUEST
+            $_REQUEST['_raw_body'] = $rawBody;
+        }
+    }
+    
+    $logMessage = "=== ВХОДЯЩИЙ ЗАПРОС ===\n"
+        . "  Время: {$timestamp}\n"
+        . "  Метод: {$method}\n"
+        . "  URI: {$uri}\n"
+        . "  Query: {$queryString}\n"
+        . "  Content-Type: {$contentType}\n"
+        . "  Content-Length: {$contentLength}\n"
+        . "  IP: {$remoteAddr}\n"
+        . "  User-Agent: {$userAgent}\n"
+        . "  Authorization: {$authHeader}\n"
+        . "  Размер тела: " . strlen($rawBody ?? '') . " байт{$bodyPreview}\n"
+        . "=== КОНЕЦ ЗАПРОСА ===";
+    
+    file_put_contents($logFile, $logMessage . "\n", FILE_APPEND);
+})();
+
+// ============================================================
 // ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
 // ============================================================
 
@@ -142,7 +189,8 @@ switch ($step) {
         $filename = $_GET['filename'] ?? ('import_' . date('Ymd_His') . '.xml');
 
         // Получаем содержимое из тела запроса
-        $content = file_get_contents('php://input');
+        // Сначала проверяем, не сохранили ли мы его в расширенном логировании
+        $content = $_REQUEST['_raw_body'] ?? file_get_contents('php://input');
         if ($content === false || empty(trim($content))) {
             echo "failure\n";
             cml_log("  -> file: пустое тело запроса");
