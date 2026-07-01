@@ -414,6 +414,36 @@ try {
         'updated_at' => "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP",
     ]);
     
+    // =========================================
+    // СЛАЙДЕР ГЛАВНОЙ СТРАНИЦЫ
+    // =========================================
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS `home_slider` (
+            `id` int(11) NOT NULL AUTO_INCREMENT,
+            `image_url` varchar(1000) NOT NULL COMMENT 'URL изображения',
+            `link_url` varchar(1000) DEFAULT NULL COMMENT 'Ссылка при клике',
+            `title` varchar(500) DEFAULT NULL COMMENT 'Заголовок на слайде',
+            `subtitle` varchar(1000) DEFAULT NULL COMMENT 'Подзаголовок',
+            `sort_order` int(11) NOT NULL DEFAULT 0,
+            `is_active` tinyint(1) NOT NULL DEFAULT 1,
+            `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            PRIMARY KEY (`id`),
+            KEY `idx_sort_order` (`sort_order`),
+            KEY `idx_is_active` (`is_active`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
+    ensureTableColumns($pdo, 'home_slider', [
+        'image_url'  => "varchar(1000) NOT NULL COMMENT 'URL изображения'",
+        'link_url'   => "varchar(1000) DEFAULT NULL COMMENT 'Ссылка при клике'",
+        'title'      => "varchar(500) DEFAULT NULL COMMENT 'Заголовок на слайде'",
+        'subtitle'   => "varchar(1000) DEFAULT NULL COMMENT 'Подзаголовок'",
+        'sort_order' => "int(11) NOT NULL DEFAULT 0",
+        'is_active'  => "tinyint(1) NOT NULL DEFAULT 1",
+        'created_at' => "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP",
+        'updated_at' => "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP",
+    ]);
+    
 } catch (PDOException $e) {
     error_log('DB Connection Error: ' . $e->getMessage());
 }
