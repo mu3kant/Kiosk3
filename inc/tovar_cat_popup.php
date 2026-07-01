@@ -61,7 +61,14 @@
                 <div id="popupDescription" class="popup-description"></div>
 
                 <div class="popup-actions">
-                    <button type="button" id="popupAddToCart" class="btn-cart-large" data-source="">В корзину</button>
+                    <button type="button" id="popupAddToCart" class="btn-cart-large" data-source="">
+                        <span class="btn-cart-text">В корзину</span>
+                        <span class="cart-qty-control" style="display:none;">
+                            <button type="button" class="cart-qty-btn cart-qty-minus" aria-label="Уменьшить">−</button>
+                            <span class="cart-qty-value">1</span>
+                            <button type="button" class="cart-qty-btn cart-qty-plus" aria-label="Увеличить">+</button>
+                        </span>
+                    </button>
                 </div>
             </div>
         </div>

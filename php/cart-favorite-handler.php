@@ -70,6 +70,24 @@ function loadProductsFromSource(PDO $pdo, string $source, array $ids): array {
 }
 
 // =========================================
+// КОРЗИНА: ПОЛУЧИТЬ ВСЕ ID С КОЛИЧЕСТВАМИ (для синхронизации UI)
+// =========================================
+if ($action === 'get_cart_map') {
+    $map = [];
+    foreach ($_SESSION['cart'] as $cartKey => $data) {
+        $qty = (int)($data['qty'] ?? 0);
+        if ($qty > 0) {
+            $map[$cartKey] = $qty;
+        }
+    }
+    echo json_encode([
+        'success' => true,
+        'map' => $map,
+    ]);
+    exit;
+}
+
+// =========================================
 // ИЗБРАННОЕ: ПЕРЕКЛЮЧИТЬ
 // =========================================
 if ($action === 'toggle_favorite' && $productId > 0) {
@@ -151,6 +169,8 @@ if ($action === 'add_to_cart' && $productId > 0) {
     $result = [
         'success' => true,
         'totalItems' => $totalItems,
+        'qty' => $_SESSION['cart'][$cartKey]['qty'] ?? 1,
+        'cartKey' => $cartKey,
     ];
     echo json_encode($result);
     exit;

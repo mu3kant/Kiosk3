@@ -156,7 +156,14 @@ if ($searchQuery !== '') {
                                 </div>
                             </div>
                             <div class="card-actions">
-                                <button type="button" class="btn-cart" data-product-id="<?= (int)$p['id'] ?>" data-source="products_instock" title="В корзину: <?= htmlspecialchars($p['title'], ENT_QUOTES) ?>">В корзину</button>
+                                <button type="button" class="btn-cart" data-product-id="<?= (int)$p['id'] ?>" data-source="products_instock" title="В корзину: <?= htmlspecialchars($p['title'], ENT_QUOTES) ?>">
+                                    <span class="btn-cart-text">В корзину</span>
+                                    <span class="cart-qty-control" style="display:none;">
+                                        <button type="button" class="cart-qty-btn cart-qty-minus" aria-label="Уменьшить">−</button>
+                                        <span class="cart-qty-value">1</span>
+                                        <button type="button" class="cart-qty-btn cart-qty-plus" aria-label="Увеличить">+</button>
+                                    </span>
+                                </button>
                             </div>
                         </article>
                     <?php endforeach; ?>
@@ -181,7 +188,14 @@ if ($searchQuery !== '') {
                                 </div>
                             </div>
                             <div class="list-actions">
-                                <button type="button" class="list-btn-cart" data-product-id="<?= (int)$p['id'] ?>" data-source="products_instock" title="В корзину">В корзину</button>
+                                <button type="button" class="list-btn-cart" data-product-id="<?= (int)$p['id'] ?>" data-source="products_instock" title="В корзину">
+                                    <span class="btn-cart-text">В корзину</span>
+                                    <span class="cart-qty-control" style="display:none;">
+                                        <button type="button" class="cart-qty-btn cart-qty-minus" aria-label="Уменьшить">−</button>
+                                        <span class="cart-qty-value">1</span>
+                                        <button type="button" class="cart-qty-btn cart-qty-plus" aria-label="Увеличить">+</button>
+                                    </span>
+                                </button>
                             </div>
                         </article>
                     <?php endforeach; ?>

@@ -20,6 +20,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Сохраняем позицию скролла
   let savedScrollPosition = 0;
+  let currentProductId = 0;
+  let currentSource = 'products';
 
   /**
    * Определяет источник (source) по data-page на .catalog-wrapper
@@ -59,13 +61,13 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   /**
-   * Форматирование описания: экранируем HTML и заменяем \n на <br>
+   * Форматирование описания: экранируем HTML и заменяем \\n на <br>
    */
   function formatDescription(text) {
     if (!text) return '';
     return escapeHtml(String(text).trim())
-      .replace(/\\n/g, '<br>')
-      .replace(/\n/g, '<br>');
+      .replace(/\\\\n/g, '<br>')
+      .replace(/\\n/g, '<br>');
   }
 
   /**
@@ -92,6 +94,47 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   /**
+   * Обновить состояние кнопки корзины в попапе
+   */
+  function updatePopupCartButton(qty) {
+    const textSpan = addToCartBtn.querySelector('.btn-cart-text');
+    const qtyControl = addToCartBtn.querySelector('.cart-qty-control');
+    const qtyValue = addToCartBtn.querySelector('.cart-qty-value');
+
+    if (qty > 0) {
+      addToCartBtn.classList.add('in-cart');
+      if (textSpan) textSpan.textContent = 'В корзине';
+      if (qtyControl) {
+        qtyControl.style.display = 'inline-flex';
+        if (qtyValue) qtyValue.textContent = qty;
+      }
+    } else {
+      addToCartBtn.classList.remove('in-cart');
+      if (textSpan) textSpan.textContent = 'В корзину';
+      if (qtyControl) qtyControl.style.display = 'none';
+    }
+  }
+
+  /**
+   * Загрузить состояние корзины для текущего товара
+   */
+  function loadCartStateForPopup() {
+    if (!currentProductId) return;
+    const cartKey = currentSource + '_' + currentProductId;
+
+    fetch('/php/cart-favorite-handler.php?action=get_cart_map')
+      .then(r => r.json())
+      .then(data => {
+        if (data.success) {
+          const map = data.map || {};
+          const qty = map[cartKey] || 0;
+          updatePopupCartButton(qty);
+        }
+      })
+      .catch(() => {});
+  }
+
+  /**
    * Открытие попапа
    */
   function openPopup(product) {
@@ -101,6 +144,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Сохраняем текущую позицию скролла
     savedScrollPosition = window.scrollY;
+
+    currentProductId = product.id;
+    currentSource = getCurrentSource();
 
     // Заголовок
     titleEl.textContent = product.title ? String(product.title).trim() : 'Товар';
@@ -133,17 +179,13 @@ document.addEventListener('DOMContentLoaded', () => {
       morozBlock.style.display = product.moroz === 1 ? 'flex' : 'none';
     }
 
-    // Описание — теперь через innerHTML с обработкой \n
+    // Описание — теперь через innerHTML с обработкой \\n
     descEl.innerHTML = formatDescription(product.description);
 
     // Сброс кнопки корзины
-    addToCartBtn.textContent = 'В корзину';
-    addToCartBtn.classList.remove('in-cart');
-    addToCartBtn.disabled = false;
-
-    // Устанавливаем source на кнопке
-    const source = getCurrentSource();
-    addToCartBtn.dataset.source = source;
+    addToCartBtn.dataset.productId = String(product.id);
+    addToCartBtn.dataset.source = currentSource;
+    updatePopupCartButton(0);
 
     // Галерея
     const images = safeJsonParse(product.images);
@@ -172,10 +214,6 @@ document.addEventListener('DOMContentLoaded', () => {
       thumbsContainer.appendChild(btn);
     });
 
-    // Кнопка «В корзину»
-    addToCartBtn.dataset.productId = String(product.id);
-    addToCartBtn.onclick = handleAddToCart;
-
     // Сброс скролла внутри попапа
     const inner = popup.querySelector('.popup-inner');
     if (inner) inner.scrollTop = 0;
@@ -189,6 +227,9 @@ document.addEventListener('DOMContentLoaded', () => {
     document.body.style.left = '0';
     document.body.style.right = '0';
     document.body.style.width = '100%';
+
+    // Загружаем состояние корзины для этого товара
+    loadCartStateForPopup();
   }
 
   /**
@@ -234,42 +275,101 @@ document.addEventListener('DOMContentLoaded', () => {
    * Обработка добавления в корзину из попапа
    */
   function handleAddToCart() {
-    const productId = parseInt(this.dataset.productId, 10);
+    const productId = parseInt(addToCartBtn.dataset.productId, 10);
     if (!productId) return;
 
-    const source = this.dataset.source || 'products';
+    const source = addToCartBtn.dataset.source || 'products';
+    const cartKey = source + '_' + productId;
 
-    const btn = this;
-    const originalText = btn.textContent;
-    btn.textContent = 'Добавляю...';
-    btn.disabled = true;
+    // Проверяем, есть ли уже в корзине
+    fetch('/php/cart-favorite-handler.php?action=get_cart_map')
+      .then(r => r.json())
+      .then(data => {
+        const map = data.map || {};
+        const currentQty = map[cartKey] || 0;
 
-    fetch('/php/cart-favorite-handler.php', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: `action=add_to_cart&product_id=${productId}&source=${encodeURIComponent(source)}`
-    })
+        if (currentQty > 0) {
+          // Уже в корзине — ничего не делаем
+          return;
+        }
+
+        // Добавляем
+        return fetch('/php/cart-favorite-handler.php', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: `action=add_to_cart&product_id=${productId}&source=${encodeURIComponent(source)}`
+        });
+      })
       .then(response => {
+        if (!response) return;
         if (!response.ok) throw new Error('Ошибка добавления в корзину');
         return response.json();
       })
       .then(data => {
-        btn.textContent = '✓ В корзине';
-        btn.classList.add('in-cart');
+        if (!data) return;
+        if (data.success) {
+          updatePopupCartButton(data.qty || 1);
 
-        // Обновляем счётчик корзины
-        if (typeof window.updateCartCount === 'function') {
-          window.updateCartCount(data.totalItems || 0);
+          // Обновляем счётчик корзины
+          if (typeof window.updateCartCount === 'function') {
+            window.updateCartCount(data.totalItems || 0);
+          }
+
+          // Синхронизируем кнопки в сетке
+          document.dispatchEvent(new CustomEvent('cart-updated'));
         }
       })
       .catch(err => {
         console.error(err);
-        btn.textContent = originalText;
-      })
-      .finally(() => {
-        btn.disabled = false;
       });
   }
+
+  // =========================================
+  // СЧЁТЧИК В ПОПАПЕ: +/-
+  // =========================================
+  addToCartBtn.addEventListener('click', (e) => {
+    // Если клик по кнопкам +/- внутри счётчика
+    if (e.target.closest('.cart-qty-btn')) {
+      const qtyBtn = e.target.closest('.cart-qty-btn');
+      const productId = parseInt(addToCartBtn.dataset.productId, 10);
+      if (!productId) return;
+
+      const source = addToCartBtn.dataset.source || 'products';
+      const cartKey = source + '_' + productId;
+
+      // Получаем текущее количество
+      fetch('/php/cart-favorite-handler.php?action=get_cart_map')
+        .then(r => r.json())
+        .then(data => {
+          const map = data.map || {};
+          const currentQty = map[cartKey] || 0;
+          const isPlus = qtyBtn.classList.contains('cart-qty-plus');
+          const newQty = isPlus ? currentQty + 1 : currentQty - 1;
+
+          return fetch('/php/cart-favorite-handler.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: `action=update_cart_qty&product_id=${productId}&source=${encodeURIComponent(source)}&qty=${newQty}`
+          })
+          .then(r => r.json())
+          .then(resp => ({ newQty, resp }));
+        })
+        .then(({ newQty, resp }) => {
+          if (resp.success) {
+            updatePopupCartButton(Math.max(0, newQty));
+            if (typeof window.updateCartCount === 'function') {
+              window.updateCartCount(resp.totalItems || 0);
+            }
+            document.dispatchEvent(new CustomEvent('cart-updated'));
+          }
+        })
+        .catch(() => {});
+      return;
+    }
+
+    // Обычный клик по кнопке — добавляем в корзину
+    handleAddToCart();
+  });
 
   /**
    * Поиск карточек товаров и вешаем открытие попапа
@@ -277,7 +377,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('[data-product-id]').forEach(el => {
     el.addEventListener('click', (e) => {
       // Не открываем попап при клике на кнопки корзины/избранного внутри карточки
-      if (e.target.closest('.btn-cart, .list-btn-cart, .card-favorite-btn')) {
+      if (e.target.closest('.btn-cart, .list-btn-cart, .card-favorite-btn, .cart-qty-btn')) {
         return;
       }
 
