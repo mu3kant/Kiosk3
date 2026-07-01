@@ -2,12 +2,10 @@
 /**
  * import_moysklad/index.php
  * 
- * Обработчик CommerceML 2.0x для МойСклад.
- * Принимает выгрузку по протоколу CommerceML:
- *   ?step=check-auth  — проверка авторизации
- *   ?step=init        — инициализация сессии
- *   ?step=file        — загрузка XML-файла
- *   ?step=import      — обработка всех загруженных файлов
+ * Обработчик CommerceML для МойСклад.
+ * Поддерживает два формата запросов:
+ *   Новый: ?step=check-auth | ?step=init | ?step=file | ?step=import
+ *   Старый (1С): ?type=sale&mode=checkauth | mode=init | mode=file | mode=import
  * 
  * МойСклад отправляет HTTP Basic Auth (логин/пароль из config.php).
  */
@@ -38,12 +36,12 @@ require_once __DIR__ . '/config.php';
     
     // Размер тела запроса (первые 200 символов для диагностики)
     $bodyPreview = '';
+    $rawBody = '';
     if (in_array($method, ['POST', 'PUT'])) {
         $rawBody = file_get_contents('php://input');
         if ($rawBody !== false && strlen($rawBody) > 0) {
             $bodyPreview = ' (первые 200: ' . substr($rawBody, 0, 200) . ')';
-            // Возвращаем указатель, чтобы основной код мог прочитать тело ещё раз
-            // Но php://input нельзя перемотать, поэтому сохраняем в $_REQUEST
+            // Сохраняем тело, чтобы основной код мог его прочитать
             $_REQUEST['_raw_body'] = $rawBody;
         }
     }
@@ -126,12 +124,35 @@ function cml_log(string $message): void
 }
 
 // ============================================================
-// ОСНОВНОЙ ОБРАБОТЧИК
+// ОПРЕДЕЛЕНИЕ ШАГА (поддержка двух форматов)
 // ============================================================
 
+// Новый формат: ?step=check-auth
 $step = $_GET['step'] ?? '';
 
+// Старый формат (1С/МойСклад): ?type=sale&mode=checkauth
+if (empty($step)) {
+    $mode = $_GET['mode'] ?? '';
+    $type = $_GET['type'] ?? '';
+    
+    if (!empty($mode) && !empty($type)) {
+        // Маппинг старых mode на новые step
+        $modeMap = [
+            'checkauth' => 'check-auth',
+            'init'      => 'init',
+            'file'      => 'file',
+            'import'    => 'import',
+        ];
+        $step = $modeMap[$mode] ?? $mode;
+        cml_log("  -> Определён старый формат: type={$type}, mode={$mode} -> step={$step}");
+    }
+}
+
 cml_log("=== ЗАПРОС: step={$step} ===");
+
+// ============================================================
+// ОСНОВНОЙ ОБРАБОТЧИК
+// ============================================================
 
 switch ($step) {
 
@@ -146,7 +167,10 @@ switch ($step) {
             cml_log("  -> check-auth: ОТКАЗ (неверные логин/пароль)");
             exit;
         }
+        // Старый формат ожидает: success\ncookie_name\ncookie_value
         echo "success\n";
+        echo session_name() . "\n";
+        echo session_id() . "\n";
         cml_log("  -> check-auth: УСПЕХ");
         break;
 
@@ -171,7 +195,13 @@ switch ($step) {
             }
         }
 
+        // Старый формат ожидает: success\nupload_url\nfile_limit
+        $uploadUrl = (isset($_SERVER['HTTPS']) ? 'https://' : 'http://')
+            . ($_SERVER['HTTP_HOST'] ?? 'mini-city.ru')
+            . '/import_moysklad/index.php';
         echo "success\n";
+        echo $uploadUrl . "\n";
+        echo "104857600\n"; // 100 MB limit
         cml_log("  -> init: сессия инициализирована, временная директория очищена");
         break;
 
@@ -189,7 +219,6 @@ switch ($step) {
         $filename = $_GET['filename'] ?? ('import_' . date('Ymd_His') . '.xml');
 
         // Получаем содержимое из тела запроса
-        // Сначала проверяем, не сохранили ли мы его в расширенном логировании
         $content = $_REQUEST['_raw_body'] ?? file_get_contents('php://input');
         if ($content === false || empty(trim($content))) {
             echo "failure\n";
@@ -240,7 +269,6 @@ switch ($step) {
 
         // ============================================================
         // ПРОХОД 1: Парсинг КАТАЛОГА (категории + товары без цен)
-        // Сначала обрабатываем только каталог, чтобы товары появились в БД
         // ============================================================
         foreach ($files as $filePath) {
             $xmlContent = file_get_contents($filePath);
@@ -269,7 +297,6 @@ switch ($step) {
 
         // ============================================================
         // ПРОХОД 2: Парсинг ПРЕДЛОЖЕНИЙ (цены + остатки)
-        // Теперь товары уже есть в БД, можно обновить цены
         // ============================================================
         foreach ($files as $filePath) {
             $xmlContent = file_get_contents($filePath);
