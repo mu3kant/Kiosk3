@@ -159,13 +159,13 @@ class ImageDownloader
 
         // Вариант 1: Прямой UUID в имени файла (старый формат)
         // 872f00d0-d1c9-4360-89fa-43c1f59a778c_imageid.jpg
-        if (preg_match('/([a-f0-9\-]{36})_imageid\./i', $imageRef, $m)) {
+        if (preg_match('/([a-f0-9\\-]{36})_imageid\\./i', $imageRef, $m)) {
             $uuid = $m[1];
         }
 
         // Вариант 2: Base64 URL-safe encoded UUID (новый формат МойСклад)
         // GpLMwswhir6eutHKtAfyt3 (22 символа, без паддинга)
-        if ($uuid === null && preg_match('/^[A-Za-z0-9\-_]{22}$/', $imageRef)) {
+        if ($uuid === null && preg_match('/^[A-Za-z0-9\\-_]{22}$/', $imageRef)) {
             $base64Input = $imageRef;
             $decodedUuid = $this->base64ToUuid($imageRef);
             if ($decodedUuid !== null) {
@@ -229,13 +229,14 @@ class ImageDownloader
 
     /**
      * Сохранить содержимое изображения в файл.
+     * Публичный метод — может использоваться из MoyskladApiClient.
      *
      * @param string $imageContent Бинарные данные изображения
      * @param string $externalId Внешний код товара
      * @param int $index Индекс изображения
      * @return array
      */
-    private function saveImageContent(string $imageContent, string $externalId, int $index = 0): array
+    public function saveImageContent(string $imageContent, string $externalId, int $index = 0): array
     {
         // Проверяем, что это действительно изображение
         $finfo = finfo_open(FILEINFO_MIME_TYPE);
@@ -301,7 +302,7 @@ class ImageDownloader
         // Для API МойСклад добавляем авторизацию
         if ($useMoyskladAuth) {
             $auth = base64_encode(CML_LOGIN . ':' . CML_PASSWORD);
-            $opts['http']['header'] = "Authorization: Basic {$auth}\r\n";
+            $opts['http']['header'] = "Authorization: Basic {$auth}\\r\\n";
         }
 
         $context = stream_context_create($opts);

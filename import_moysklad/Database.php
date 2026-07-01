@@ -231,6 +231,24 @@ class InstockDatabase
     }
 
     /**
+     * Получить товары, у которых нет изображений (img_1 IS NULL или пусто).
+     * 
+     * @param int $limit Максимальное количество товаров для обработки за раз
+     * @return array Массив товаров: [['id' => ..., 'external_id' => ...], ...]
+     */
+    public function getProductsWithoutImages(int $limit = 100): array
+    {
+        $stmt = $this->pdo->prepare(
+            "SELECT id, external_id 
+             FROM {$this->productsTable} 
+             WHERE (img_1 IS NULL OR img_1 = '') 
+             LIMIT ?"
+        );
+        $stmt->execute([$limit]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
      * Удалить товары, которых нет в переданном списке external_id
      */
     public function deleteProductsNotIn(array $keepExternalIds): void

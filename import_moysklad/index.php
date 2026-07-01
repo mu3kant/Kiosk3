@@ -14,6 +14,10 @@
  *   2. offers.xml — предложения (цены, остатки)
  * Файлы НЕ удаляются после первого import, чтобы второй мог их обработать.
  * Очистка временной директории происходит только на шаге init.
+ * 
+ * После обработки CommerceML выполняется дополнительный проход:
+ *   - Загрузка изображений через REST API МойСклад для товаров,
+ *     у которых нет изображений (если CommerceML их не передал).
  */
 
 // ============================================================
@@ -23,6 +27,7 @@ require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/Database.php';
 require_once __DIR__ . '/CmlParser.php';
 require_once __DIR__ . '/ImageDownloader.php';
+require_once __DIR__ . '/MoyskladApiClient.php';
 
 // ============================================================
 // РАСШИРЕННОЕ ЛОГИРОВАНИЕ ВСЕХ ВХОДЯЩИХ ЗАПРОСОВ
@@ -213,7 +218,7 @@ switch ($step) {
             }
         }
 
-        // Старый формат ожидает: success\nupload_url\nfile_limit
+        // Старый формат ожидает: success\\nupload_url\\nfile_limit
         $uploadUrl = (isset($_SERVER['HTTPS']) ? 'https://' : 'http://')
             . ($_SERVER['HTTP_HOST'] ?? 'mini-city.ru')
             . '/import_moysklad/index.php';
@@ -375,7 +380,7 @@ switch ($step) {
                 }
 
                 $filename = basename($filePath);
-                cml_log("  -> Проход 3 (картинки): {$filename}");
+                cml_log("  -> Проход 3 (картинки из XML): {$filename}");
 
                 $imageResult = $parser->parseAndDownloadImages($xmlContent, $downloader);
                 if ($imageResult['success']) {
@@ -391,6 +396,75 @@ switch ($step) {
                 // НЕ удаляем файлы — МойСклад может сделать второй import-запрос
                 // с offers.xml, и файлы должны быть доступны
                 unset($xmlContent);
+            }
+
+            // ============================================================
+            // ПРОХОД 4: Загрузка изображений через REST API МойСклад
+            // для товаров, у которых нет изображений
+            // ============================================================
+            if (defined('CML_API_TOKEN') && !empty(CML_API_TOKEN)) {
+                cml_log("  -> Проход 4 (изображения через API МойСклад)");
+
+                $apiClient = new MoyskladApiClient(CML_API_TOKEN);
+
+                // Получаем товары без изображений (пачками по 50)
+                $productsWithoutImages = $db->getProductsWithoutImages(50);
+
+                if (!empty($productsWithoutImages)) {
+                    cml_log("  -> Найдено товаров без изображений: " . count($productsWithoutImages));
+
+                    foreach ($productsWithoutImages as $product) {
+                        $externalId = $product['external_id'];
+                        $productDbId = (int)$product['id'];
+
+                        cml_log("    API: запрос изображений для товара {$externalId}");
+
+                        $images = $apiClient->getProductImages($externalId);
+
+                        if (empty($images)) {
+                            cml_log("    API: нет изображений для товара {$externalId}");
+                            continue;
+                        }
+
+                        $downloadedUrls = [];
+                        $maxImages = min(count($images), 8);
+
+                        for ($i = 0; $i < $maxImages; $i++) {
+                            $image = $images[$i];
+
+                            // Пробуем скачать через miniature (меньший размер)
+                            $downloadUrl = $image['miniature'] ?: $image['download'];
+                            if (empty($downloadUrl)) {
+                                continue;
+                            }
+
+                            $imageContent = $apiClient->downloadImageFile($downloadUrl);
+                            if ($imageContent === null) {
+                                cml_log("    API: не удалось скачать изображение {$image['id']} для товара {$externalId}");
+                                continue;
+                            }
+
+                            // Сохраняем через ImageDownloader
+                            $result = $downloader->saveImageContent($imageContent, $externalId, $i);
+                            if ($result['success']) {
+                                $downloadedUrls[] = $result['url'];
+                                cml_log("    API: изображение {$externalId}[{$i}] -> {$result['url']}");
+                            } else {
+                                cml_log("    API: ошибка сохранения {$externalId}[{$i}]: {$result['error']}");
+                            }
+                        }
+
+                        // Сохраняем URL в БД
+                        if (!empty($downloadedUrls)) {
+                            $db->updateProductImages($productDbId, $downloadedUrls);
+                            cml_log("    API: сохранено " . count($downloadedUrls) . " изображений для товара {$externalId}");
+                        }
+                    }
+                } else {
+                    cml_log("  -> Все товары уже имеют изображения");
+                }
+            } else {
+                cml_log("  -> Проход 4 пропущен: не задан CML_API_TOKEN");
             }
 
             // Если были данные каталога — удаляем товары, которых нет в выгрузке
