@@ -8,8 +8,8 @@ require_once 'config/config.php';
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Каталог товаров</title>
     <style>html.fouc body { opacity: 0; }</style>
-    <link rel="stylesheet" href="css/style.css">
-    <link rel="stylesheet" href="css/catalog.css">
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/catalog.css">
     <link rel="stylesheet" href="/css/tovar_cat_popup.css">
 </head>
 <body class="catalog-page">
