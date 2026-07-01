@@ -192,7 +192,7 @@
 }
 
 .thumb-btn.active {
-    border-color: var(--brand-primary);
+    border-color: var(--brand-orange);
     background: #fff;
     box-shadow: 0 2px 10px rgba(255, 107, 53, 0.25);
 }
@@ -237,7 +237,7 @@
 .popup-price-block {
     margin: 4px 0;
     padding: 20px 24px;
-    background: linear-gradient(135deg, var(--bg-surface) 0%, #FFF0E6 100%);
+    background: linear-gradient(135deg, var(--bg-surface) 0%, var(--brand-orange-light) 100%);
     border-radius: var(--radius-md);
     border: 2px solid var(--border-color);
 }
@@ -245,7 +245,7 @@
 .popup-price {
     font-size: 2.2rem;
     font-weight: 900;
-    color: var(--brand-primary);
+    color: var(--brand-orange);
 }
 
 .tags-container {
@@ -256,8 +256,8 @@
 
 .tags-container span {
     padding: 6px 14px;
-    background: #E0F7FA;
-    color: var(--brand-secondary);
+    background: var(--brand-blue-light);
+    color: var(--brand-blue);
     border-radius: var(--radius-full);
     font-size: 0.85rem;
     font-weight: 700;
@@ -275,7 +275,7 @@
     align-items: center;
     gap: 8px;
     padding: 12px 16px;
-    background: #FFF8E1;
+    background: var(--brand-yellow-light);
     border: 2px solid #FFE082;
     border-radius: var(--radius-sm);
     color: #E65100;
@@ -310,7 +310,7 @@
     width: 100%;
     padding: 18px;
     min-height: 60px;
-    background: linear-gradient(135deg, var(--brand-primary), #FF8F5E);
+    background: var(--gradient-orange);
     color: #fff;
     border: none;
     border-radius: var(--radius-md);
@@ -318,7 +318,7 @@
     font-weight: 800;
     cursor: pointer;
     transition: all 0.25s ease;
-    box-shadow: 0 4px 20px rgba(255, 107, 53, 0.35);
+    box-shadow: var(--shadow-orange);
     letter-spacing: 0.5px;
     display: flex;
     align-items: center;
@@ -341,8 +341,8 @@
 }
 
 .btn-cart-large.in-cart {
-    background: linear-gradient(135deg, var(--brand-green), #06D6A0);
-    box-shadow: 0 4px 20px rgba(6, 214, 160, 0.35);
+    background: var(--gradient-forest);
+    box-shadow: var(--shadow-green);
 }
 
 .btn-cart-large.in-cart::before {

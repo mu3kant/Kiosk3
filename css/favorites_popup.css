@@ -208,7 +208,7 @@
 .favorites-item-price {
     font-size: 1.1rem;
     font-weight: 800;
-    color: var(--brand-primary);
+    color: var(--brand-orange);
 }
 
 .favorites-item-remove {
@@ -230,8 +230,8 @@
 }
 
 .favorites-item-remove:hover {
-    background: #FCE4EC;
-    color: var(--brand-accent);
+    background: var(--brand-red-light);
+    color: var(--brand-red);
 }
 
 .favorites-item-remove svg {
@@ -242,7 +242,7 @@
 .favorites-item-cart-btn {
     padding: 10px 20px;
     min-height: 44px;
-    background: linear-gradient(135deg, var(--brand-primary), #FF8F5E);
+    background: var(--gradient-orange);
     color: #fff;
     border: none;
     border-radius: var(--radius-sm);
@@ -252,18 +252,17 @@
     transition: all 0.2s;
     white-space: nowrap;
     flex-shrink: 0;
-    box-shadow: 0 3px 10px rgba(255, 107, 53, 0.25);
+    box-shadow: var(--shadow-orange);
 }
 
 .favorites-item-cart-btn:hover {
-    background: linear-gradient(135deg, var(--brand-primary-hover), #FF7A45);
     transform: translateY(-1px);
     box-shadow: 0 4px 15px rgba(255, 107, 53, 0.35);
 }
 
 .favorites-item-cart-btn.in-cart {
-    background: linear-gradient(135deg, var(--brand-green), #06D6A0);
-    box-shadow: 0 3px 10px rgba(6, 214, 160, 0.25);
+    background: var(--gradient-forest);
+    box-shadow: var(--shadow-green);
 }
 
 .favorites-footer {
@@ -311,8 +310,8 @@
 }
 
 .favorites-pdf-btn:hover {
-    border-color: var(--brand-primary);
-    color: var(--brand-primary);
+    border-color: var(--brand-orange);
+    color: var(--brand-orange);
     background: var(--bg-surface);
     transform: translateY(-1px);
 }

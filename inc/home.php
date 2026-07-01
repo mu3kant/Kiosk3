@@ -1,71 +1,103 @@
-<div style="max-width: 1200px; margin: 0 auto; padding: 15px; box-sizing: border-box;">
+<div class="page-content-inner">
 
-<!-- Заголовок в оранжевых тонах -->
-<header style="text-align: center; padding: 30px 20px; background: linear-gradient(135deg, #ff9a6b 0%, #ffb88c 100%); border-radius: 10px; margin-bottom: 30px; box-shadow: 0 4px 15px rgba(255, 154, 107, 0.2);">
-<h1 style="color: #fff; font-size: clamp(1.8rem, 5vw, 2.5rem); margin-bottom: 15px; text-shadow: 0 2px 4px rgba(0,0,0,0.2);">&laquo;Город Детства&raquo;: игрушки и творчество с любовью из России</h1>
-
-<p style="color: rgba(255,255,255,0.9); font-size: clamp(1rem, 2.5vw, 1.2rem); max-width: 800px; margin: 0 auto;">Детство должно быть наполнено радостью, открытиями и вдохновением. В &laquo;Городе Детства&raquo; мы собрали коллекцию игрушек и наборов для творчества, которые:</p>
-
-<ul style="list-style: none; padding: 0; margin-top: 20px; display: flex; justify-content: center; gap: 15px; flex-wrap: wrap; flex-direction: column; align-items: center;">
-	<li style="background: rgba(255,255,255,0.2); padding: 8px 16px; border-radius: 20px; font-weight: 500; font-size: clamp(0.9rem, 2vw, 1rem);">развивают важные навыки через игру</li>
-	<li style="background: rgba(255,255,255,0.2); padding: 8px 16px; border-radius: 20px; font-weight: 500; font-size: clamp(0.9rem, 2vw, 1rem);">пробуждают фантазию и любознательность</li>
-	<li style="background: rgba(255,255,255,0.2); padding: 8px 16px; border-radius: 20px; font-weight: 500; font-size: clamp(0.9rem, 2vw, 1rem);">дарят незабываемые моменты вместе с семьёй</li>
-</ul>
-</header>
+<!-- Заголовок в градиентном блоке -->
+<div class="gradient-block gradient-sunset-bg" style="text-align:center; margin-bottom: 32px;">
+  <h1 style="color:#fff; font-size:clamp(1.8rem, 5vw, 2.5rem); margin:0 0 16px; text-shadow:0 2px 8px rgba(0,0,0,0.15);">
+    «Город Детства»: игрушки и творчество с любовью из России
+  </h1>
+  <p style="color:rgba(255,255,255,0.92); font-size:clamp(1rem, 2.5vw, 1.2rem); max-width:800px; margin:0 auto 20px;">
+    Детство должно быть наполнено радостью, открытиями и вдохновением. В «Городе Детства» мы собрали коллекцию игрушек и наборов для творчества, которые:
+  </p>
+  <div style="display:flex; justify-content:center; gap:12px; flex-wrap:wrap;">
+    <span class="kids-badge" style="background:rgba(255,255,255,0.2); color:#fff;">🎯 развивают важные навыки через игру</span>
+    <span class="kids-badge" style="background:rgba(255,255,255,0.2); color:#fff;">💡 пробуждают фантазию и любознательность</span>
+    <span class="kids-badge" style="background:rgba(255,255,255,0.2); color:#fff;">❤️ дарят незабываемые моменты вместе с семьёй</span>
+  </div>
+</div>
 
 <!-- Разделы товаров -->
-<section style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-bottom: 40px;">
-<div style="background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
-<h2 style="color: #e67e22; border-bottom: 2px solid #e67e22; padding-bottom: 8px; font-size: 1.3rem;">1. Творчество без границ</h2>
-<p style="margin-bottom: 12px; font-style: italic; font-size: 0.95rem;">Пусть ребёнок попробует себя в разных видах искусства &mdash; это развивает усидчивость, мелкую моторику и воображение:</p>
-<ul style="padding-left: 16px; font-size: 0.9rem;">
-	<li><strong>Алмазные мозаики</strong> &mdash; создавайте яркие картины со стразами.</li>
-	<li><strong>Наборы &laquo;Сшей игрушку&raquo;</strong> &mdash; освойте основы шитья с готовыми выкройками и материалами.</li>
-	<li><strong>Лепка</strong> (глина, пластилин, полимерная глина) &mdash; дайте волю фантазии!</li>
-	<li><strong>Выжигание по дереву и выпиливание лобзиком</strong> &mdash; познакомьтесь с народными промыслами и инструментами.</li>
-	<li><strong>Изготовление свечей и мыла</strong> &mdash; безопасное творчество с натуральными компонентами.</li>
-</ul>
-</div>
+<section style="margin-bottom: 40px;">
+  <h2 class="kids-section-title">🧸 Наши категории</h2>
+  <p class="kids-section-subtitle">Выберите то, что интересно вашему ребёнку</p>
+  
+  <div class="info-grid">
+    <div class="info-card" style="border-color: var(--brand-orange);">
+      <span class="info-icon">💎</span>
+      <h3>Алмазные мозаики</h3>
+      <p>Создавайте яркие картины со стразами</p>
+    </div>
+    <div class="info-card" style="border-color: var(--brand-blue);">
+      <span class="info-icon">🧵</span>
+      <h3>Наборы «Сшей игрушку»</h3>
+      <p>Освойте основы шитья с готовыми выкройками</p>
+    </div>
+    <div class="info-card" style="border-color: var(--brand-green);">
+      <span class="info-icon">🎨</span>
+      <h3>Лепка</h3>
+      <p>Глина, пластилин, полимерная глина — дайте волю фантазии!</p>
+    </div>
+    <div class="info-card" style="border-color: var(--brand-purple);">
+      <span class="info-icon">🔥</span>
+      <h3>Выжигание и выпиливание</h3>
+      <p>Познакомьтесь с народными промыслами</p>
+    </div>
+    <div class="info-card" style="border-color: var(--brand-pink);">
+      <span class="info-icon">🕯️</span>
+      <h3>Свечи и мыло</h3>
+      <p>Безопасное творчество с натуральными компонентами</p>
+    </div>
+  </div>
 </section>
 
 <!-- Как сделать заказ -->
 <section style="margin-bottom: 40px;">
-<h2 style="color: #2c3e50; text-align: center; margin-bottom: 25px; font-size: 1.8rem;">Как сделать заказ &mdash; просто и быстро</h2>
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin-bottom: 30px;">
-<div style="background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
-<h3 style="color: #3498db; margin-top: 0; font-size: 1.3rem;">1. На сайте mini-city.ru</h3>
-<p style="font-size: 0.95rem;">Интернет‑магазин с удобной навигацией:</p>
-<ul style="padding-left: 16px; font-size: 0.9rem;">
-	<li>фильтры по возрасту, тематике и навыкам;</li>
-	<li>подробные описания и фото товаров;</li>
-	<li>быстрая корзина и безопасная оплата.</li>
-</ul>
-</div>
-<div style="background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
-<h3 style="color: #2ecc71; margin-top: 0; font-size: 1.3rem;">2. В розничном магазине</h3>
-<p style="font-size: 0.95rem;">Приходите в гости, чтобы увидеть товары вживую и получить консультацию:</p>
-<p style="font-weight: 500; color: #e74c3c; font-size: 1rem;">г.&nbsp;Уфа, ул.&nbsp;Машиностроителей, д.&nbsp;21/1</p>
-<div style="position: relative; overflow: hidden; margin-top: 15px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);"><a href="https://yandex.ru/maps/org/gorod_detstva_mini_city/221304724646/?utm_medium=mapframe&utm_source=maps" style="color:#eee;font-size:12px;position:absolute;top:0px;z-index:10;">Город Детства - Mini-city</a> <a href="https://yandex.ru/maps/172/ufa/category/toys_and_games/184107250/?utm_medium=mapframe&utm_source=maps" style="color:#eee;font-size:12px;position:absolute;top:14px;z-index:10;">Детские игрушки и игры в Уфе</a> <a href="https://yandex.ru/maps/172/ufa/category/board_games/184107267/?utm_medium=mapframe&utm_source=maps" style="color:#eee;font-size:12px;position:absolute;top:28px;z-index:10;">Настольные и интеллектуальные игры в Уфе</a><iframe allowfullscreen="true" frameborder="0" height="300" src="https://yandex.ru/map-widget/v1/org/gorod_detstva_mini_city/221304724646/?ll=56.116031%2C54.810066&z=14" style="border: none; width: 100%; height: 300px;" width="100%"></iframe></div>
-</div>
-</div>
+  <h2 class="kids-section-title">🛒 Как сделать заказ</h2>
+  <p class="kids-section-subtitle">Просто и быстро — выбирайте удобный способ</p>
+  
+  <div class="info-grid">
+    <div class="info-card" style="border-color: var(--brand-blue);">
+      <span class="info-icon">🖥️</span>
+      <h3>На сайте mini-city.ru</h3>
+      <p>Удобная навигация, фильтры, подробные описания и быстрая корзина</p>
+    </div>
+    <div class="info-card" style="border-color: var(--brand-green);">
+      <span class="info-icon">🏪</span>
+      <h3>В розничном магазине</h3>
+      <p>Приходите в гости, чтобы увидеть товары вживую</p>
+      <p style="margin-top:8px; font-weight:800; color:var(--brand-red);">📍 г. Уфа, ул. Машиностроителей, 21/1</p>
+    </div>
+  </div>
+  
+  <!-- Карта -->
+  <div style="border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-md); margin-top: 20px;">
+    <div style="position: relative; overflow: hidden;">
+      <a href="https://yandex.ru/maps/org/gorod_detstva_mini_city/221304724646/?utm_medium=mapframe&utm_source=maps" style="color:#eee;font-size:12px;position:absolute;top:0px;z-index:10;">Город Детства - Mini-city</a>
+      <iframe allowfullscreen="true" frameborder="0" height="300" src="https://yandex.ru/map-widget/v1/org/gorod_detstva_mini_city/221304724646/?ll=56.116031%2C54.810066&z=14" style="border: none; width: 100%;"></iframe>
+    </div>
+  </div>
 </section>
 
 <!-- Соцсети и акции -->
-<section style="background: linear-gradient(135deg, #ff9a6b 0%, #ffb88c 100%); padding: 25px; border-radius: 10px; text-align: center; color: white; margin-bottom: 35px;">
-<h2 style="margin-top: 0; font-size: 1.7rem;">Будьте в курсе новостей и акций!</h2>
-<p style="font-size: clamp(1rem, 2.5vw, 1.1rem); margin-bottom: 18px;">Подписывайтесь на наше сообщество ВКонтакте &mdash; там вас ждут:</p>
-<ul style="list-style: none; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; margin-bottom: 20px;">
-	<li style="font-size: clamp(0.9rem, 2vw, 1rem);">анонсы новинок и эксклюзивные скидки</li>
-	<li style="font-size: clamp(0.9rem, 2vw, 1rem);">идеи для творчества и игр с детьми</li>
-	<li style="font-size: clamp(0.9rem, 2vw, 1rem);">розыгрыши призов и подарки для подписчиков</li>
-	<li style="font-size: clamp(0.9rem, 2vw, 1rem);">живое общение с другими родителями и обмен опытом</li>
-</ul>
-<a href="https://vk.com/mini_city_ru" style="display: inline-block; background: white; color: #ff9a6b; padding: 12px 28px; border-radius: 25px; text-decoration: none; font-weight: bold; font-size: clamp(1rem, 3vw, 1.1rem); transition: all 0.3s;">👉 Группа ВКонтакте </a></section>
+<div class="gradient-block gradient-warm-bg" style="text-align:center; margin-bottom: 35px;">
+  <h2 style="margin:0 0 12px; font-size:1.7rem; color:#fff;">🎉 Будьте в курсе новостей и акций!</h2>
+  <p style="font-size:1.05rem; opacity:0.9; margin-bottom:20px;">Подписывайтесь на наше сообщество ВКонтакте</p>
+  <div style="display:flex; flex-direction:column; align-items:center; gap:8px; margin-bottom:20px;">
+    <span class="kids-badge" style="background:rgba(255,255,255,0.2); color:#fff;">📢 анонсы новинок и эксклюзивные скидки</span>
+    <span class="kids-badge" style="background:rgba(255,255,255,0.2); color:#fff;">💡 идеи для творчества и игр с детьми</span>
+    <span class="kids-badge" style="background:rgba(255,255,255,0.2); color:#fff;">🎁 розыгрыши призов и подарки</span>
+  </div>
+  <a href="https://vk.com/mini_city_ru" class="btn" style="background:#fff; color:var(--brand-orange); box-shadow:0 4px 20px rgba(0,0,0,0.15);">👉 Группа ВКонтакте</a>
+</div>
 
 <!-- Призыв к действию -->
-<section style="text-align: center; padding: 30px 20px; background: #fff8f0; border-radius: 10px; margin-bottom: 35px;">
-<h2 style="color: #2c3e50; margin-top: 0; margin-bottom: 18px; font-size: 1.6rem;">Начните волшебное путешествие в &laquo;Город Детства&raquo; уже сегодня!</h2>
-<p style="font-size: clamp(1rem, 2.5vw, 1.1rem); margin: 15px 0;">Выберите игрушку, которая вдохновит вашего ребёнка на новые открытия!</p>
-<a href="https://mini-city.ru" style="display: inline-block; background: #e67e22; color: white; padding: 14px 36px; border-radius: 25px; text-decoration: none; font-weight: bold; font-size: clamp(1rem, 3vw, 1.1rem); transition: all 0.3s; box-shadow: 0 4px 8px rgba(230, 126, 34, 0.2);">Перейти в магазин </a></section>
+<div class="content-card" style="text-align:center;">
+  <h2 style="font-size:1.6rem; font-weight:900; margin:0 0 16px; background:var(--gradient-sunset); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;">
+    Начните волшебное путешествие в «Город Детства» уже сегодня!
+  </h2>
+  <p style="font-size:1.1rem; color:var(--text-secondary); margin:0 0 24px; font-weight:600;">
+    Выберите игрушку, которая вдохновит вашего ребёнка на новые открытия!
+  </p>
+  <a href="/catalog" class="btn btn-orange" style="font-size:1.2rem; padding:16px 40px;">🛍️ Перейти в каталог</a>
+</div>
 
 </div>

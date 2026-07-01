@@ -1,11 +1,14 @@
-<div class="page-content" style="max-width: 900px; margin: 0 auto; padding: 20px;">
-  <div style="background: #fff; border-radius: 20px; box-shadow: 0 8px 30px rgba(0,0,0,0.08); padding: 40px; margin-bottom: 30px;">
+<div class="page-content-inner">
+  <div class="content-card">
     
-    <h1 style="text-align: center; color: #2c3e50; font-size: 2rem; margin-bottom: 10px;">💳 Оплата</h1>
-    <p style="text-align: center; color: #666; font-size: 1.1rem; margin-bottom: 30px;">Оплатить заказ можно только в нашем розничном магазине</p>
+    <div style="text-align:center; margin-bottom: 30px;">
+      <div style="font-size: 3rem; margin-bottom: 8px;">💳</div>
+      <h1>Оплата</h1>
+      <p>Оплатить заказ можно только в нашем розничном магазине</p>
+    </div>
 
-    <div style="background: linear-gradient(135deg, #fff8f0, #fff0e6); border-radius: 16px; padding: 24px; margin-bottom: 30px; border: 1px solid #ffe0cc;">
-      <p style="margin: 0; font-size: 1rem; line-height: 1.6; color: #555;">
+    <div class="highlight-block highlight-orange" style="margin-bottom: 30px;">
+      <p style="margin: 0; font-size: 1rem; line-height: 1.6; color: var(--text-main);">
         <strong>💡 Важно!</strong> Оплата возможна <strong>только после подтверждения заказа менеджером</strong>. 
         Менеджер свяжется с вами для уточнения деталей.
       </p>
@@ -13,94 +16,85 @@
 
     <!-- Способы оплаты -->
     <section style="margin-bottom: 40px;">
-      <h2 style="color: #e67e22; font-size: 1.4rem; margin-bottom: 20px; display: flex; align-items: center; gap: 10px;">
-        <span style="display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; background: #e67e22; color: #fff; border-radius: 50%; font-size: 1rem;">1</span>
+      <h2 class="title-orange" style="display:flex; align-items:center; gap:10px;">
+        <span class="step-number" style="width:36px; height:36px; font-size:1rem;">1</span>
         Способы оплаты в магазине
       </h2>
 
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
-        <div style="background: #f8f9fa; border-radius: 12px; padding: 20px; text-align: center; border: 1px solid #eee;">
-          <div style="font-size: 2rem; margin-bottom: 8px;">💵</div>
-          <h3 style="margin: 0 0 6px; font-size: 1rem; color: #2c3e50;">Наличные</h3>
-          <p style="margin: 0; font-size: 0.9rem; color: #888;">Оплата наличными на кассе</p>
+      <div class="info-grid">
+        <div class="info-card" style="border-color: var(--brand-orange);">
+          <span class="info-icon">💵</span>
+          <h3>Наличные</h3>
+          <p>Оплата наличными на кассе</p>
         </div>
-        <div style="background: #f8f9fa; border-radius: 12px; padding: 20px; text-align: center; border: 1px solid #eee;">
-          <div style="font-size: 2rem; margin-bottom: 8px;">💳</div>
-          <h3 style="margin: 0 0 6px; font-size: 1rem; color: #2c3e50;">Банковская карта</h3>
-          <p style="margin: 0; font-size: 0.9rem; color: #888;">Visa, Mastercard, МИР</p>
+        <div class="info-card" style="border-color: var(--brand-blue);">
+          <span class="info-icon">💳</span>
+          <h3>Банковская карта</h3>
+          <p>Visa, Mastercard, МИР</p>
         </div>
-        <div style="background: #f8f9fa; border-radius: 12px; padding: 20px; text-align: center; border: 1px solid #eee;">
-          <div style="font-size: 2rem; margin-bottom: 8px;">📱</div>
-          <h3 style="margin: 0 0 6px; font-size: 1rem; color: #2c3e50;">QR-код</h3>
-          <p style="margin: 0; font-size: 0.9rem; color: #888;">СБП, SberPay QR</p>
+        <div class="info-card" style="border-color: var(--brand-purple);">
+          <span class="info-icon">📱</span>
+          <h3>QR-код</h3>
+          <p>СБП, SberPay QR</p>
         </div>
-        <div style="background: #f8f9fa; border-radius: 12px; padding: 20px; text-align: center; border: 1px solid #eee;">
-          <div style="font-size: 2rem; margin-bottom: 8px;">🔄</div>
-          <h3 style="margin: 0 0 6px; font-size: 1rem; color: #2c3e50;">Сплит от Яндекс Пэй</h3>
-          <p style="margin: 0; font-size: 0.9rem; color: #888;">Оплата частями</p>
+        <div class="info-card" style="border-color: var(--brand-green);">
+          <span class="info-icon">🔄</span>
+          <h3>Сплит от Яндекс Пэй</h3>
+          <p>Оплата частями</p>
         </div>
       </div>
     </section>
 
     <!-- Как заказать -->
     <section style="margin-bottom: 40px;">
-      <h2 style="color: #e67e22; font-size: 1.4rem; margin-bottom: 20px; display: flex; align-items: center; gap: 10px;">
-        <span style="display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; background: #e67e22; color: #fff; border-radius: 50%; font-size: 1rem;">2</span>
+      <h2 class="title-orange" style="display:flex; align-items:center; gap:10px;">
+        <span class="step-number" style="width:36px; height:36px; font-size:1rem;">2</span>
         Как сделать заказ
       </h2>
 
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px;">
-        <div style="background: #f0f7ff; border-radius: 12px; padding: 20px; border-left: 4px solid #4f46e5;">
-          <h3 style="margin: 0 0 8px; font-size: 1.1rem; color: #4f46e5;">🛒 На сайте</h3>
-          <p style="margin: 0; font-size: 0.95rem; color: #555;">Оформите заказ в корзине, менеджер свяжется с вами для подтверждения</p>
+      <div class="info-grid">
+        <div class="info-card" style="border-color: var(--brand-blue); background: var(--brand-blue-light);">
+          <span class="info-icon">🛒</span>
+          <h3 style="color: var(--brand-blue);">На сайте</h3>
+          <p>Оформите заказ в корзине, менеджер свяжется с вами</p>
         </div>
-        <div style="background: #f0f7ff; border-radius: 12px; padding: 20px; border-left: 4px solid #e67e22;">
-          <h3 style="margin: 0 0 8px; font-size: 1.1rem; color: #e67e22;">📞 По телефону</h3>
-          <p style="margin: 0; font-size: 0.95rem; color: #555;">Позвоните нам: <a href="tel:+79272396174" style="color: #e67e22; font-weight: 600; text-decoration: none;">+7 927 239-61-74</a></p>
+        <div class="info-card" style="border-color: var(--brand-orange); background: var(--brand-orange-light);">
+          <span class="info-icon">📞</span>
+          <h3 style="color: var(--brand-orange);">По телефону</h3>
+          <p>Позвоните: <a href="tel:+79272396174" style="color: var(--brand-orange); font-weight: 800; text-decoration: none;">+7 927 239-61-74</a></p>
         </div>
-        <div style="background: #f0f7ff; border-radius: 12px; padding: 20px; border-left: 4px solid #4CAF50;">
-          <h3 style="margin: 0 0 8px; font-size: 1.1rem; color: #4CAF50;">💬 ВКонтакте</h3>
-          <p style="margin: 0; font-size: 0.95rem; color: #555;">Напишите нам в <a href="https://vk.com/mini_city_ru" style="color: #4CAF50; font-weight: 600; text-decoration: none;" target="_blank">сообществе ВК</a></p>
+        <div class="info-card" style="border-color: var(--brand-green); background: var(--brand-green-light);">
+          <span class="info-icon">💬</span>
+          <h3 style="color: var(--brand-green);">ВКонтакте</h3>
+          <p>Напишите в <a href="https://vk.com/mini_city_ru" style="color: var(--brand-green); font-weight: 800; text-decoration: none;" target="_blank">сообщество ВК</a></p>
         </div>
       </div>
     </section>
 
     <!-- Порядок действий -->
     <section style="margin-bottom: 40px;">
-      <h2 style="color: #e67e22; font-size: 1.4rem; margin-bottom: 20px; display: flex; align-items: center; gap: 10px;">
-        <span style="display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; background: #e67e22; color: #fff; border-radius: 50%; font-size: 1rem;">3</span>
+      <h2 class="title-orange" style="display:flex; align-items:center; gap:10px;">
+        <span class="step-number" style="width:36px; height:36px; font-size:1rem;">3</span>
         Порядок действий
       </h2>
 
-      <div style="display: flex; flex-direction: column; gap: 12px;">
-        <div style="display: flex; align-items: flex-start; gap: 14px; background: #f8f9fa; padding: 16px; border-radius: 12px;">
-          <span style="display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; background: #e67e22; color: #fff; border-radius: 50%; font-weight: 700; flex-shrink: 0;">1</span>
-          <div><strong>Оформите заказ</strong> — на сайте, по телефону или в ВК</div>
-        </div>
-        <div style="display: flex; align-items: flex-start; gap: 14px; background: #f8f9fa; padding: 16px; border-radius: 12px;">
-          <span style="display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; background: #e67e22; color: #fff; border-radius: 50%; font-weight: 700; flex-shrink: 0;">2</span>
-          <div><strong>Дождитесь звонка менеджера</strong> — он подтвердит заказ и уточнит детали</div>
-        </div>
-        <div style="display: flex; align-items: flex-start; gap: 14px; background: #f8f9fa; padding: 16px; border-radius: 12px;">
-          <span style="display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; background: #e67e22; color: #fff; border-radius: 50%; font-weight: 700; flex-shrink: 0;">3</span>
-          <div><strong>Приезжайте в магазин</strong> и оплатите заказ удобным способом</div>
-        </div>
-        <div style="display: flex; align-items: flex-start; gap: 14px; background: #f8f9fa; padding: 16px; border-radius: 12px;">
-          <span style="display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; background: #e67e22; color: #fff; border-radius: 50%; font-weight: 700; flex-shrink: 0;">4</span>
-          <div><strong>Получите товар</strong> и чек об оплате</div>
-        </div>
+      <div class="steps-list">
+        <div class="step-item"><span class="step-number">1</span><span class="step-text"><strong>Оформите заказ</strong> — на сайте, по телефону или в ВК</span></div>
+        <div class="step-item"><span class="step-number">2</span><span class="step-text"><strong>Дождитесь звонка менеджера</strong> — он подтвердит заказ и уточнит детали</span></div>
+        <div class="step-item"><span class="step-number">3</span><span class="step-text"><strong>Приезжайте в магазин</strong> и оплатите заказ удобным способом</span></div>
+        <div class="step-item"><span class="step-number">4</span><span class="step-text"><strong>Получите товар</strong> и чек об оплате</span></div>
       </div>
     </section>
 
     <!-- Адрес магазина -->
     <section style="margin-bottom: 30px;">
-      <h2 style="color: #e67e22; font-size: 1.4rem; margin-bottom: 20px;">📍 Где нас найти</h2>
-      <div style="background: #f8f9fa; border-radius: 12px; padding: 20px; margin-bottom: 20px;">
-        <p style="margin: 0 0 6px; font-weight: 600; font-size: 1.1rem;">Город Детства — Mini-city</p>
-        <p style="margin: 0; color: #555;">г. Уфа, ул. Машиностроителей, д. 21/1, 2 этаж</p>
-        <p style="margin: 6px 0 0; color: #888; font-size: 0.9rem;">Ежедневно с 10:00 до 20:00</p>
+      <h2 class="title-orange">📍 Где нас найти</h2>
+      <div class="highlight-block highlight-orange" style="margin-bottom: 20px;">
+        <p style="margin: 0 0 6px; font-weight: 800; font-size: 1.1rem;">Город Детства — Mini-city</p>
+        <p style="margin: 0; color: var(--text-secondary);">г. Уфа, ул. Машиностроителей, д. 21/1, 2 этаж</p>
+        <p style="margin: 6px 0 0; color: var(--text-light); font-size: 0.9rem; font-weight: 600;">🕐 Ежедневно с 10:00 до 20:00</p>
       </div>
-      <div style="position: relative; overflow: hidden; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1);">
+      <div style="border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-md);">
         <a href="https://yandex.ru/maps/org/gorod_detstva_mini_city/221304724646/?utm_medium=mapframe&utm_source=maps" style="color:#eee;font-size:12px;position:absolute;top:0px;z-index:100;">Город Детства - Mini-city</a>
         <iframe allowfullscreen="true" frameborder="0" height="350" src="https://yandex.ru/map-widget/v1/org/gorod_detstva_mini_city/221304724646/?ll=56.115573%2C54.810762&z=14" style="border: none; width: 100%;"></iframe>
       </div>
@@ -108,25 +102,25 @@
 
     <!-- Контакты -->
     <section style="margin-bottom: 30px;">
-      <h2 style="color: #e67e22; font-size: 1.4rem; margin-bottom: 20px;">📞 Контакты</h2>
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
-        <div style="background: #f8f9fa; padding: 16px; border-radius: 12px; text-align: center;">
-          <div style="font-size: 0.85rem; color: #888; margin-bottom: 4px;">Телефон</div>
-          <a href="tel:+79272396174" style="font-size: 1.1rem; color: #e67e22; font-weight: 600; text-decoration: none;">+7 927 239-61-74</a>
+      <h2 class="title-orange">📞 Контакты</h2>
+      <div class="info-grid">
+        <div class="info-card" style="border-color: var(--brand-orange);">
+          <div style="font-size: 0.85rem; color: var(--text-light); margin-bottom: 4px;">Телефон</div>
+          <a href="tel:+79272396174" style="font-size: 1.1rem; color: var(--brand-orange); font-weight: 800; text-decoration: none;">+7 927 239-61-74</a>
         </div>
-        <div style="background: #f8f9fa; padding: 16px; border-radius: 12px; text-align: center;">
-          <div style="font-size: 0.85rem; color: #888; margin-bottom: 4px;">E-mail</div>
-          <a href="mailto:minicity.blag@gmail.com" style="font-size: 1rem; color: #e67e22; text-decoration: none;">minicity.blag@gmail.com</a>
+        <div class="info-card" style="border-color: var(--brand-blue);">
+          <div style="font-size: 0.85rem; color: var(--text-light); margin-bottom: 4px;">E-mail</div>
+          <a href="mailto:minicity.blag@gmail.com" style="font-size: 1rem; color: var(--brand-blue); font-weight: 700; text-decoration: none;">minicity.blag@gmail.com</a>
         </div>
-        <div style="background: #f8f9fa; padding: 16px; border-radius: 12px; text-align: center;">
-          <div style="font-size: 0.85rem; color: #888; margin-bottom: 4px;">ВКонтакте</div>
-          <a href="https://vk.com/mini_city_ru" style="font-size: 1rem; color: #e67e22; text-decoration: none;" target="_blank">vk.com/mini_city_ru</a>
+        <div class="info-card" style="border-color: var(--brand-green);">
+          <div style="font-size: 0.85rem; color: var(--text-light); margin-bottom: 4px;">ВКонтакте</div>
+          <a href="https://vk.com/mini_city_ru" style="font-size: 1rem; color: var(--brand-green); font-weight: 700; text-decoration: none;" target="_blank">vk.com/mini_city_ru</a>
         </div>
       </div>
     </section>
 
     <!-- Реквизиты -->
-    <footer style="border-top: 1px solid #eee; padding-top: 24px; text-align: center; color: #888; font-size: 0.85rem;">
+    <footer style="border-top: 2px solid var(--bg-surface); padding-top: 24px; text-align: center; color: var(--text-light); font-size: 0.85rem; font-weight: 600;">
       <p><strong>Продавец:</strong> ООО «Город Детства» | ИНН: 0274988199 | КПП: 027401001 | ОГРН: 1240200020862</p>
       <p style="margin-top: 12px; font-style: italic;">Условия оплаты являются частью Публичной оферты ООО «Город Детства»</p>
     </footer>

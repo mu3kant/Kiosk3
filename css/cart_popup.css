@@ -224,7 +224,7 @@
 .cart-item-price {
     font-size: 1.2rem;
     font-weight: 800;
-    color: var(--brand-primary);
+    color: var(--brand-orange);
 }
 
 /* --- Счётчик количества (крупный для планшета) --- */
@@ -257,7 +257,7 @@
 }
 
 .cart-qty-btn:hover {
-    background: var(--brand-primary);
+    background: var(--brand-orange);
     color: #fff;
 }
 
@@ -301,8 +301,8 @@
 }
 
 .cart-item-remove:hover {
-    background: #FCE4EC;
-    color: var(--brand-accent);
+    background: var(--brand-red-light);
+    color: var(--brand-red);
 }
 
 .cart-item-remove:active {
@@ -338,14 +338,14 @@
 .cart-total-price {
     font-size: 1.6rem;
     font-weight: 900;
-    color: var(--brand-primary);
+    color: var(--brand-orange);
 }
 
 .cart-checkout-btn {
     width: 100%;
     padding: 18px;
     min-height: 60px;
-    background: linear-gradient(135deg, var(--brand-primary), #FF8F5E);
+    background: var(--gradient-orange);
     color: #fff;
     border: none;
     border-radius: var(--radius-md);
@@ -353,7 +353,7 @@
     font-weight: 800;
     cursor: pointer;
     transition: all 0.3s;
-    box-shadow: 0 4px 20px rgba(255, 107, 53, 0.35);
+    box-shadow: var(--shadow-orange);
     letter-spacing: 0.5px;
     display: flex;
     align-items: center;
@@ -367,7 +367,6 @@
 }
 
 .cart-checkout-btn:hover {
-    background: linear-gradient(135deg, var(--brand-primary-hover), #FF7A45);
     transform: translateY(-2px);
     box-shadow: 0 6px 25px rgba(255, 107, 53, 0.45);
 }

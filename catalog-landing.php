@@ -1,8 +1,7 @@
 <?php
 session_start();
 // catalog-landing.php — промежуточная страница каталога
-?>
-<!DOCTYPE html>
+?><!DOCTYPE html>
 <html lang="ru">
 <head>
     <meta charset="utf-8">
@@ -19,16 +18,20 @@ session_start();
 
         .catalog-landing h1 {
             font-size: clamp(1.8rem, 4vw, 2.5rem);
-            color: #1a1a1a;
             margin-bottom: 12px;
-            font-weight: 800;
+            font-weight: 900;
+            background: var(--gradient-sunset);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
         }
 
         .catalog-landing .subtitle {
             font-size: 1.1rem;
-            color: #666;
+            color: var(--text-secondary);
             margin-bottom: 48px;
             line-height: 1.5;
+            font-weight: 600;
         }
 
         .catalog-choices {
@@ -45,22 +48,13 @@ session_start();
             align-items: center;
             justify-content: center;
             padding: 48px 28px;
-            border-radius: 20px;
+            border-radius: var(--radius-xl);
             text-decoration: none;
             color: #fff;
             transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
             position: relative;
             overflow: hidden;
-            min-height: 260px;
-        }
-
-        .catalog-choice-card::before {
-            content: '';
-            position: absolute;
-            inset: 0;
-            opacity: 0;
-            transition: opacity 0.35s ease;
-            border-radius: 20px;
+            min-height: 280px;
         }
 
         .catalog-choice-card:hover {
@@ -68,26 +62,26 @@ session_start();
         }
 
         .catalog-choice-card.order-card {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            box-shadow: 0 12px 35px rgba(102, 126, 234, 0.35);
+            background: var(--gradient-ocean);
+            box-shadow: var(--shadow-purple);
         }
 
         .catalog-choice-card.order-card:hover {
-            box-shadow: 0 20px 50px rgba(102, 126, 234, 0.5);
+            box-shadow: 0 20px 50px rgba(123, 47, 247, 0.5);
         }
 
         .catalog-choice-card.instock-card {
-            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
-            box-shadow: 0 12px 35px rgba(245, 87, 108, 0.35);
+            background: var(--gradient-pink);
+            box-shadow: var(--shadow-pink);
         }
 
         .catalog-choice-card.instock-card:hover {
-            box-shadow: 0 20px 50px rgba(245, 87, 108, 0.5);
+            box-shadow: 0 20px 50px rgba(255, 107, 157, 0.5);
         }
 
         .catalog-choice-card .icon-wrap {
-            width: 64px;
-            height: 64px;
+            width: 72px;
+            height: 72px;
             border-radius: 50%;
             background: rgba(255,255,255,0.2);
             display: flex;
@@ -98,17 +92,17 @@ session_start();
         }
 
         .catalog-choice-card:hover .icon-wrap {
-            transform: scale(1.1);
+            transform: scale(1.1) rotate(-5deg);
         }
 
         .catalog-choice-card .icon-wrap svg {
-            width: 32px;
-            height: 32px;
+            width: 36px;
+            height: 36px;
         }
 
         .catalog-choice-card .card-title {
-            font-size: 1.5rem;
-            font-weight: 700;
+            font-size: 1.6rem;
+            font-weight: 800;
             margin-bottom: 10px;
         }
 
@@ -120,11 +114,11 @@ session_start();
 
         .catalog-choice-card .card-badge {
             margin-top: 20px;
-            padding: 6px 16px;
-            border-radius: 20px;
+            padding: 8px 20px;
+            border-radius: var(--radius-full);
             background: rgba(255,255,255,0.2);
             font-size: 0.85rem;
-            font-weight: 500;
+            font-weight: 700;
         }
 
         @media (max-width: 600px) {
@@ -139,7 +133,7 @@ session_start();
 
             .catalog-choice-card {
                 padding: 36px 20px;
-                min-height: 200px;
+                min-height: 220px;
             }
 
             .catalog-choice-card .card-title {

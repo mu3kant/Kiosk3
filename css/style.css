@@ -3,22 +3,55 @@
    ДЕТСКАЯ ТЕМАТИКА — ЯРКО, ВЕСЕЛО, КРУПНО
    ========================================= */
 
-/* === ДЕТСКИЙ ШРИФТ (подключаем Google Fonts) === */
+/* === ДЕТСКИЙ ШРИФТ === */
 @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap');
 
-/* === ГЛОБАЛЬНЫЕ ПЕРЕМЕННЫЕ (ДЕТСКАЯ ПАЛИТРА) === */
+/* === ГЛОБАЛЬНЫЕ ПЕРЕМЕННЫЕ — БОГАТАЯ ПАЛИТРА === */
 :root {
-    /* Основной бренд — яркий оранжевый */
-    --brand-primary: #FF6B35;
-    --brand-primary-hover: #E85D2C;
-    --brand-secondary: #00B4D8;
-    --brand-secondary-hover: #0096C7;
-    --brand-accent: #FF006E;
-    --brand-accent-hover: #D9005E;
-    --brand-green: #06D6A0;
-    --brand-green-hover: #05B88A;
+    /* 🟠 ОСНОВНЫЕ БРЕНДОВЫЕ ЦВЕТА */
+    --brand-orange: #FF6B35;
+    --brand-orange-hover: #E85D2C;
+    --brand-orange-light: #FFF0E6;
+    --brand-orange-bg: #FFF8F0;
+    
     --brand-yellow: #FFD166;
     --brand-yellow-hover: #FFC233;
+    --brand-yellow-light: #FFF8E1;
+    
+    --brand-red: #FF006E;
+    --brand-red-hover: #D9005E;
+    --brand-red-light: #FCE4EC;
+    
+    /* 🔵 ДОПОЛНИТЕЛЬНЫЕ ЦВЕТА */
+    --brand-blue: #00B4D8;
+    --brand-blue-hover: #0096C7;
+    --brand-blue-light: #E0F7FA;
+    
+    --brand-green: #06D6A0;
+    --brand-green-hover: #05B88A;
+    --brand-green-light: #E0F2F1;
+    
+    --brand-purple: #7B2FF7;
+    --brand-purple-hover: #6A1FE6;
+    --brand-purple-light: #F3E8FF;
+    
+    --brand-pink: #FF6B9D;
+    --brand-pink-hover: #E85D8A;
+    --brand-pink-light: #FCE4EC;
+    
+    --brand-teal: #00BFA6;
+    --brand-teal-hover: #00A88F;
+    --brand-teal-light: #E0F7F5;
+    
+    /* Градиенты */
+    --gradient-orange: linear-gradient(135deg, #FF6B35, #FF8F5E);
+    --gradient-sunset: linear-gradient(135deg, #FF6B35, #FF006E);
+    --gradient-ocean: linear-gradient(135deg, #00B4D8, #7B2FF7);
+    --gradient-forest: linear-gradient(135deg, #06D6A0, #00B4D8);
+    --gradient-rainbow: linear-gradient(135deg, #FF6B35, #FFD166, #06D6A0, #00B4D8, #7B2FF7);
+    --gradient-warm: linear-gradient(135deg, #FF6B35, #FFD166);
+    --gradient-cool: linear-gradient(135deg, #00B4D8, #7B2FF7);
+    --gradient-pink: linear-gradient(135deg, #FF6B9D, #FF006E);
     
     /* Текст */
     --text-main: #2D3436;
@@ -31,19 +64,24 @@
     --bg-card: #FFFFFF;
     --bg-surface: #FFF0E6;
     --bg-warm: #FFE8D6;
-    --bg-kids-pattern: #FFF8F0;
     
     /* Границы */
     --border-color: #FFD6B8;
     --border-color-bright: #FF9F6E;
     
-    /* Тени — более игривые */
+    /* Тени — цветные и игривые */
     --shadow-sm: 0 2px 8px rgba(255, 107, 53, 0.12);
     --shadow-md: 0 6px 20px rgba(255, 107, 53, 0.18);
     --shadow-lg: 0 12px 40px rgba(255, 107, 53, 0.22);
+    --shadow-orange: 0 4px 15px rgba(255, 107, 53, 0.35);
+    --shadow-blue: 0 4px 15px rgba(0, 180, 216, 0.35);
+    --shadow-green: 0 4px 15px rgba(6, 214, 160, 0.35);
+    --shadow-purple: 0 4px 15px rgba(123, 47, 247, 0.35);
+    --shadow-pink: 0 4px 15px rgba(255, 107, 157, 0.35);
+    --shadow-yellow: 0 4px 15px rgba(255, 209, 102, 0.35);
     --shadow-colorful: 0 8px 32px rgba(0, 180, 216, 0.2), 0 4px 12px rgba(255, 107, 53, 0.15);
     
-    /* Радиусы скруглений — более мягкие */
+    /* Радиусы скруглений */
     --radius-sm: 12px;
     --radius-md: 18px;
     --radius-lg: 24px;
@@ -73,9 +111,11 @@ body {
     color: var(--text-main);
     background-color: var(--bg-body);
     background-image: 
-        radial-gradient(circle at 10% 20%, rgba(255, 107, 53, 0.04) 0%, transparent 50%),
-        radial-gradient(circle at 90% 80%, rgba(0, 180, 216, 0.04) 0%, transparent 50%),
-        radial-gradient(circle at 50% 50%, rgba(255, 209, 102, 0.03) 0%, transparent 50%);
+        radial-gradient(circle at 5% 15%, rgba(255, 107, 53, 0.05) 0%, transparent 50%),
+        radial-gradient(circle at 95% 85%, rgba(0, 180, 216, 0.05) 0%, transparent 50%),
+        radial-gradient(circle at 50% 50%, rgba(255, 209, 102, 0.04) 0%, transparent 50%),
+        radial-gradient(circle at 20% 80%, rgba(123, 47, 247, 0.03) 0%, transparent 50%),
+        radial-gradient(circle at 80% 20%, rgba(255, 0, 110, 0.03) 0%, transparent 50%);
     line-height: 1.5;
     -webkit-tap-highlight-color: transparent;
 }
@@ -116,40 +156,20 @@ input, textarea, select {
     outline: none;
 }
 
-/* === УТИЛИТЫ (ЧАСТО ИСПОЛЬЗУЕМЫЕ КЛАССЫ) === */
+/* === УТИЛИТЫ === */
 .container {
     width: 92%;
     max-width: 1440px;
     margin: 0 auto;
 }
 
-.flex {
-    display: flex;
-}
-
-.items-center {
-    align-items: center;
-}
-
-.justify-between {
-    justify-content: space-between;
-}
-
-.gap-12 {
-    gap: 12px;
-}
-
-.mt-24 {
-    margin-top: 24px;
-}
-
-.mb-24 {
-    margin-bottom: 24px;
-}
-
-.p-16 {
-    padding: 16px;
-}
+.flex { display: flex; }
+.items-center { align-items: center; }
+.justify-between { justify-content: space-between; }
+.gap-12 { gap: 12px; }
+.mt-24 { margin-top: 24px; }
+.mb-24 { margin-bottom: 24px; }
+.p-16 { padding: 16px; }
 
 .visually-hidden {
     position: absolute;
@@ -163,6 +183,86 @@ input, textarea, select {
     border: 0;
 }
 
+/* === СТИКЕРЫ / БЭДЖИ === */
+.kids-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 20px;
+    border-radius: var(--radius-full);
+    font-size: 0.9rem;
+    font-weight: 700;
+    transition: all 0.2s;
+}
+
+.kids-badge-orange { background: var(--brand-orange-light); color: var(--brand-orange); }
+.kids-badge-yellow { background: var(--brand-yellow-light); color: #B8860B; }
+.kids-badge-blue { background: var(--brand-blue-light); color: var(--brand-blue); }
+.kids-badge-pink { background: var(--brand-pink-light); color: var(--brand-pink); }
+.kids-badge-green { background: var(--brand-green-light); color: var(--brand-green); }
+.kids-badge-purple { background: var(--brand-purple-light); color: var(--brand-purple); }
+.kids-badge-red { background: var(--brand-red-light); color: var(--brand-red); }
+
+/* === ЦВЕТНЫЕ КАРТОЧКИ === */
+.card-colored {
+    background: var(--bg-card);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    box-shadow: var(--shadow-sm);
+    border: 2px solid var(--border-color);
+    transition: all 0.3s ease;
+}
+
+.card-colored:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-md);
+}
+
+.card-orange { border-color: var(--brand-orange); }
+.card-blue { border-color: var(--brand-blue); }
+.card-green { border-color: var(--brand-green); }
+.card-purple { border-color: var(--brand-purple); }
+.card-pink { border-color: var(--brand-pink); }
+.card-yellow { border-color: var(--brand-yellow); }
+.card-red { border-color: var(--brand-red); }
+
+/* === ЦВЕТНЫЕ ЗАГОЛОВКИ === */
+.title-orange { color: var(--brand-orange); }
+.title-blue { color: var(--brand-blue); }
+.title-green { color: var(--brand-green); }
+.title-purple { color: var(--brand-purple); }
+.title-pink { color: var(--brand-pink); }
+.title-yellow { color: #B8860B; }
+.title-red { color: var(--brand-red); }
+
+/* === ГРАДИЕНТНЫЕ БЛОКИ === */
+.gradient-block {
+    border-radius: var(--radius-lg);
+    padding: 32px;
+    color: #fff;
+    position: relative;
+    overflow: hidden;
+}
+
+.gradient-block::after {
+    content: '✨🌟🎈';
+    position: absolute;
+    bottom: -10px;
+    right: 10px;
+    font-size: 3rem;
+    opacity: 0.15;
+    pointer-events: none;
+    letter-spacing: 8px;
+}
+
+.gradient-orange-bg { background: var(--gradient-orange); }
+.gradient-sunset-bg { background: var(--gradient-sunset); }
+.gradient-ocean-bg { background: var(--gradient-ocean); }
+.gradient-forest-bg { background: var(--gradient-forest); }
+.gradient-warm-bg { background: var(--gradient-warm); }
+.gradient-cool-bg { background: var(--gradient-cool); }
+.gradient-pink-bg { background: var(--gradient-pink); }
+
 /* === СКРОЛЛ И ЛИПКИЕ ЭЛЕМЕНТЫ === */
 .sticky-top {
     position: sticky;
@@ -174,7 +274,6 @@ input, textarea, select {
     scroll-behavior: smooth;
 }
 
-/* Кастомный скроллбар для контейнеров */
 .custom-scrollbar::-webkit-scrollbar {
     width: 10px;
     height: 10px;
@@ -190,10 +289,10 @@ input, textarea, select {
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-    background: var(--brand-primary);
+    background: var(--brand-orange);
 }
 
-/* === ФОРМЫ И КНОПКИ (ГЛОБАЛЬНЫЕ) — КРУПНЫЕ ДЛЯ ПЛАНШЕТА === */
+/* === КНОПКИ — КРУПНЫЕ ДЛЯ ПЛАНШЕТА === */
 .btn {
     display: inline-flex;
     align-items: center;
@@ -207,35 +306,75 @@ input, textarea, select {
     text-align: center;
     gap: 8px;
     letter-spacing: 0.3px;
+    cursor: pointer;
+    border: none;
+    min-height: var(--touch-target);
 }
 
-.btn-primary {
-    background: linear-gradient(135deg, var(--brand-primary), #FF8F5E);
+.btn-orange {
+    background: var(--gradient-orange);
     color: #fff;
-    box-shadow: 0 4px 15px rgba(255, 107, 53, 0.35);
+    box-shadow: var(--shadow-orange);
 }
 
-.btn-primary:hover {
-    background: linear-gradient(135deg, var(--brand-primary-hover), #FF7A45);
+.btn-orange:hover {
     transform: translateY(-2px);
     box-shadow: 0 6px 25px rgba(255, 107, 53, 0.45);
 }
 
-.btn-primary:active {
-    transform: translateY(0);
-    box-shadow: 0 2px 10px rgba(255, 107, 53, 0.3);
-}
-
-.btn-secondary {
-    background: linear-gradient(135deg, var(--brand-secondary), #48CAE4);
+.btn-blue {
+    background: var(--gradient-cool);
     color: #fff;
-    box-shadow: 0 4px 15px rgba(0, 180, 216, 0.35);
+    box-shadow: var(--shadow-blue);
 }
 
-.btn-secondary:hover {
-    background: linear-gradient(135deg, var(--brand-secondary-hover), #00B4D8);
+.btn-blue:hover {
     transform: translateY(-2px);
     box-shadow: 0 6px 25px rgba(0, 180, 216, 0.45);
+}
+
+.btn-green {
+    background: var(--gradient-forest);
+    color: #fff;
+    box-shadow: var(--shadow-green);
+}
+
+.btn-green:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 25px rgba(6, 214, 160, 0.45);
+}
+
+.btn-purple {
+    background: var(--gradient-ocean);
+    color: #fff;
+    box-shadow: var(--shadow-purple);
+}
+
+.btn-purple:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 25px rgba(123, 47, 247, 0.45);
+}
+
+.btn-pink {
+    background: var(--gradient-pink);
+    color: #fff;
+    box-shadow: var(--shadow-pink);
+}
+
+.btn-pink:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 25px rgba(255, 107, 157, 0.45);
+}
+
+.btn-yellow {
+    background: var(--gradient-warm);
+    color: #fff;
+    box-shadow: var(--shadow-yellow);
+}
+
+.btn-yellow:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 25px rgba(255, 209, 102, 0.45);
 }
 
 .btn-outline {
@@ -245,52 +384,41 @@ input, textarea, select {
 }
 
 .btn-outline:hover {
-    border-color: var(--brand-primary);
-    background: var(--bg-surface);
+    border-color: var(--brand-orange);
+    background: var(--brand-orange-light);
     transform: translateY(-1px);
 }
 
-.btn-green {
-    background: linear-gradient(135deg, var(--brand-green), #06D6A0);
-    color: #fff;
-    box-shadow: 0 4px 15px rgba(6, 214, 160, 0.35);
-}
-
-.btn-green:hover {
-    background: linear-gradient(135deg, var(--brand-green-hover), #06D6A0);
-    transform: translateY(-2px);
-    box-shadow: 0 6px 25px rgba(6, 214, 160, 0.45);
+.btn:active {
+    transform: translateY(0) !important;
 }
 
 /* === ДЕКОРАТИВНЫЕ ЭЛЕМЕНТЫ === */
-.kids-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 16px;
-    border-radius: var(--radius-full);
-    font-size: 0.85rem;
-    font-weight: 700;
+.kids-divider {
+    height: 3px;
+    background: linear-gradient(to right, transparent, var(--brand-orange), var(--brand-yellow), var(--brand-blue), var(--brand-purple), transparent);
+    border-radius: 2px;
+    margin: 24px auto;
+    max-width: 600px;
 }
 
-.kids-badge-orange {
-    background: var(--bg-surface);
-    color: var(--brand-primary);
+.kids-section-title {
+    font-size: 1.8rem;
+    font-weight: 900;
+    text-align: center;
+    margin: 0 0 8px;
+    background: var(--gradient-sunset);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
 }
 
-.kids-badge-blue {
-    background: #E0F7FA;
-    color: var(--brand-secondary);
-}
-
-.kids-badge-pink {
-    background: #FCE4EC;
-    color: var(--brand-accent);
-}
-
-.kids-badge-green {
-    background: #E0F2F1;
-    color: var(--brand-green);
+.kids-section-subtitle {
+    text-align: center;
+    font-size: 1.05rem;
+    color: var(--text-secondary);
+    margin: 0 0 32px;
+    font-weight: 600;
 }
 
 /* === АНИМАЦИИ === */
@@ -326,14 +454,188 @@ input, textarea, select {
     to { opacity: 1; transform: scale(1); }
 }
 
+@keyframes rainbow {
+    0% { filter: hue-rotate(0deg); }
+    100% { filter: hue-rotate(360deg); }
+}
+
+@keyframes sparkle {
+    0%, 100% { opacity: 0; transform: scale(0); }
+    50% { opacity: 1; transform: scale(1); }
+}
+
 .animate-bounce { animation: bounce 2s ease-in-out infinite; }
 .animate-pulse { animation: pulse 2s ease-in-out infinite; }
 .animate-wiggle { animation: wiggle 2s ease-in-out infinite; }
 .animate-float { animation: float 3s ease-in-out infinite; }
 .animate-slide-up { animation: slideUp 0.4s ease-out; }
 .animate-scale-in { animation: scaleIn 0.3s ease-out; }
+.animate-rainbow { animation: rainbow 3s linear infinite; }
 
-/* === АДАПТИВНОСТЬ (ОБЩИЕ ПРАВИЛА) === */
+/* === СТИЛИ ДЛЯ СТРАНИЦ КОНТЕНТА === */
+.page-content-inner {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 20px;
+}
+
+.content-card {
+    background: var(--bg-card);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-sm);
+    padding: 40px;
+    margin-bottom: 30px;
+    border: 2px solid var(--border-color);
+}
+
+.content-card h1 {
+    font-size: 2rem;
+    font-weight: 900;
+    margin: 0 0 8px;
+    background: var(--gradient-sunset);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    text-align: center;
+}
+
+.content-card h1 + p {
+    text-align: center;
+    color: var(--text-secondary);
+    font-size: 1.1rem;
+    margin: 0 0 32px;
+    font-weight: 600;
+}
+
+.content-card h2 {
+    font-size: 1.4rem;
+    font-weight: 800;
+    margin: 0 0 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.content-card h2.title-orange { color: var(--brand-orange); }
+.content-card h2.title-blue { color: var(--brand-blue); }
+.content-card h2.title-green { color: var(--brand-green); }
+.content-card h2.title-purple { color: var(--brand-purple); }
+
+/* === СЕТКА ДЛЯ КАРТОЧЕК НА СТРАНИЦАХ === */
+.info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+}
+
+.info-card {
+    background: var(--bg-surface);
+    border-radius: var(--radius-md);
+    padding: 24px;
+    text-align: center;
+    border: 2px solid transparent;
+    transition: all 0.3s ease;
+}
+
+.info-card:hover {
+    border-color: var(--brand-orange);
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-md);
+}
+
+.info-card .info-icon {
+    font-size: 2.5rem;
+    margin-bottom: 12px;
+    display: block;
+}
+
+.info-card h3 {
+    margin: 0 0 8px;
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: var(--text-main);
+}
+
+.info-card p {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+    font-weight: 600;
+}
+
+/* === СТУПЕНЬКИ (нумерованный список) === */
+.steps-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.step-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    background: var(--bg-surface);
+    padding: 18px 20px;
+    border-radius: var(--radius-md);
+    transition: all 0.2s;
+}
+
+.step-item:hover {
+    transform: translateX(4px);
+}
+
+.step-number {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    background: var(--gradient-orange);
+    color: #fff;
+    border-radius: 50%;
+    font-weight: 800;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+}
+
+.step-text {
+    font-weight: 600;
+    padding-top: 6px;
+}
+
+.step-text strong {
+    color: var(--text-main);
+}
+
+/* === ЦВЕТНЫЕ БЛОКИ-ПЛАШКИ === */
+.highlight-block {
+    padding: 20px 24px;
+    border-radius: var(--radius-md);
+    margin-bottom: 24px;
+    border: 2px solid;
+}
+
+.highlight-orange {
+    background: var(--brand-orange-light);
+    border-color: var(--border-color);
+}
+
+.highlight-blue {
+    background: var(--brand-blue-light);
+    border-color: #B8E8FF;
+}
+
+.highlight-green {
+    background: var(--brand-green-light);
+    border-color: #C8F7E0;
+}
+
+.highlight-yellow {
+    background: var(--brand-yellow-light);
+    border-color: #FFE082;
+}
+
+/* === АДАПТИВНОСТЬ === */
 @media (max-width: 768px) {
     .container {
         width: 95%;
@@ -343,6 +645,22 @@ input, textarea, select {
     :root {
         --btn-height: 48px;
         --btn-font-size: 1rem;
+    }
+    
+    .content-card {
+        padding: 24px 16px;
+    }
+    
+    .content-card h1 {
+        font-size: 1.6rem;
+    }
+    
+    .kids-section-title {
+        font-size: 1.4rem;
+    }
+    
+    .info-grid {
+        grid-template-columns: 1fr 1fr;
     }
 }
 
@@ -354,5 +672,13 @@ input, textarea, select {
     :root {
         --btn-height: 44px;
         --btn-font-size: 0.95rem;
+    }
+    
+    .info-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .content-card {
+        padding: 20px 14px;
     }
 }

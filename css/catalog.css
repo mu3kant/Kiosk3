@@ -23,7 +23,7 @@
     font-weight: 900;
     color: var(--text-main);
     margin: 0 0 8px;
-    background: linear-gradient(135deg, var(--brand-primary), var(--brand-accent));
+    background: var(--gradient-sunset);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
@@ -59,12 +59,12 @@
 }
 
 .crumb-item:hover {
-    background: var(--brand-primary);
+    background: var(--brand-orange);
     color: #fff;
 }
 
 .crumb-item-current {
-    background: var(--brand-primary);
+    background: var(--brand-orange);
     color: #fff;
 }
 
@@ -110,9 +110,9 @@
 }
 
 .btn-categories-toggle:hover {
-    border-color: var(--brand-primary);
-    background: #FFF0E6;
-    color: var(--brand-primary);
+    border-color: var(--brand-orange);
+    background: var(--brand-orange-light);
+    color: var(--brand-orange);
     transform: translateY(-1px);
 }
 
@@ -148,7 +148,7 @@
 }
 
 .catalog-search:focus-within {
-    border-color: var(--brand-primary);
+    border-color: var(--brand-orange);
     box-shadow: 0 0 0 4px rgba(255, 107, 53, 0.15);
 }
 
@@ -189,7 +189,7 @@
 
 .catalog-search .search-clear:hover {
     background: var(--bg-surface);
-    color: var(--brand-primary);
+    color: var(--brand-orange);
 }
 
 .catalog-search .search-clear svg {
@@ -218,9 +218,9 @@
 }
 
 .btn-filters-toggle:hover {
-    border-color: var(--brand-primary);
-    color: var(--brand-primary);
-    background: #FFF0E6;
+    border-color: var(--brand-orange);
+    color: var(--brand-orange);
+    background: var(--brand-orange-light);
     transform: translateY(-1px);
 }
 
@@ -234,7 +234,7 @@
     width: 10px;
     height: 10px;
     border-radius: 50%;
-    background: var(--brand-accent);
+    background: var(--brand-red);
     position: absolute;
     top: 6px;
     right: 6px;
@@ -272,7 +272,7 @@
 }
 
 .sort-select:focus {
-    border-color: var(--brand-primary);
+    border-color: var(--brand-orange);
     box-shadow: 0 0 0 3px rgba(255, 107, 53, 0.12);
 }
 
@@ -450,7 +450,7 @@
 }
 
 .price-field input:focus {
-    border-color: var(--brand-primary);
+    border-color: var(--brand-orange);
     box-shadow: 0 0 0 3px rgba(255, 107, 53, 0.12);
 }
 
@@ -488,7 +488,7 @@
     width: 24px;
     height: 24px;
     border-radius: 50%;
-    background: var(--brand-primary);
+    background: var(--brand-orange);
     border: 4px solid #fff;
     box-shadow: 0 2px 8px rgba(0,0,0,0.25);
     cursor: pointer;
@@ -504,7 +504,7 @@
     width: 24px;
     height: 24px;
     border-radius: 50%;
-    background: var(--brand-primary);
+    background: var(--brand-orange);
     border: 4px solid #fff;
     box-shadow: 0 2px 8px rgba(0,0,0,0.25);
     cursor: pointer;
@@ -547,7 +547,7 @@
 }
 
 .filter-radio input[type="radio"] {
-    accent-color: var(--brand-primary);
+    accent-color: var(--brand-orange);
     width: 20px;
     height: 20px;
     flex-shrink: 0;
@@ -563,7 +563,7 @@
 .filter-apply-btn {
     width: 100%;
     padding: 14px;
-    background: linear-gradient(135deg, var(--brand-primary), #FF8F5E);
+    background: var(--gradient-orange);
     color: #fff;
     border: none;
     border-radius: var(--radius-md);
@@ -572,12 +572,11 @@
     cursor: pointer;
     transition: all 0.2s;
     margin-top: 8px;
-    box-shadow: 0 4px 15px rgba(255, 107, 53, 0.3);
+    box-shadow: var(--shadow-orange);
     min-height: var(--touch-target);
 }
 
 .filter-apply-btn:hover {
-    background: linear-gradient(135deg, var(--brand-primary-hover), #FF7A45);
     transform: translateY(-2px);
     box-shadow: 0 6px 20px rgba(255, 107, 53, 0.4);
 }
@@ -594,7 +593,7 @@
 }
 
 .filter-reset-link:hover {
-    color: var(--brand-accent);
+    color: var(--brand-red);
 }
 
 /* -----------------------------------------
@@ -617,7 +616,7 @@
     border: 2px solid var(--border-color-bright);
     border-radius: var(--radius-full);
     font-size: 0.9rem;
-    color: var(--brand-primary);
+    color: var(--brand-orange);
     font-weight: 700;
 }
 
@@ -638,7 +637,7 @@
 }
 
 .chip-remove:hover {
-    background: var(--brand-primary);
+    background: var(--brand-orange);
     color: #fff;
     transform: scale(1.1);
 }
@@ -653,7 +652,7 @@
 }
 
 .filter-chip-clear:hover {
-    color: var(--brand-accent);
+    color: var(--brand-red);
 }
 
 /* -----------------------------------------
@@ -681,16 +680,16 @@
 }
 
 .view-btn:hover {
-    border-color: var(--brand-primary);
-    color: var(--brand-primary);
-    background: #FFF0E6;
+    border-color: var(--brand-orange);
+    color: var(--brand-orange);
+    background: var(--brand-orange-light);
 }
 
 .view-btn.active {
-    background: linear-gradient(135deg, var(--brand-primary), #FF8F5E);
-    border-color: var(--brand-primary);
+    background: var(--gradient-orange);
+    border-color: var(--brand-orange);
     color: #fff;
-    box-shadow: 0 4px 12px rgba(255, 107, 53, 0.3);
+    box-shadow: var(--shadow-orange);
 }
 
 .view-btn svg {
@@ -700,7 +699,7 @@
 
 /* =========================================
    СЕТКА (GRID) ТОВАРОВ — АДАПТИВНАЯ
-   ДЛЯ ПЛАНШЕТА НА КАССЕ: 2-3 КОЛОНКИ
+   ДЛЯ ПЛАНШЕТА НА КАССЕ: 2 КОЛОНКИ
    ========================================= */
 .products-grid {
     display: grid;
@@ -715,18 +714,18 @@
 .products-container[data-view="list"] .products-grid { display: none; }
 .products-container[data-view="list"] .products-list { display: flex; }
 
-/* Планшет (основной сценарий — касса): 2 колонки, крупные карточки */
+/* Мобильные и планшеты (основной сценарий — касса): 2 колонки */
 @media (max-width: 900px) {
     .products-grid {
         grid-template-columns: repeat(2, 1fr);
-        gap: 16px;
+        gap: 14px;
     }
 }
 
 @media (min-width: 901px) and (max-width: 1300px) {
     .products-grid {
         grid-template-columns: repeat(3, 1fr);
-        gap: 20px;
+        gap: 18px;
     }
 }
 
@@ -754,12 +753,12 @@
 }
 
 .product-card:hover {
-    border-color: var(--brand-primary);
+    border-color: var(--brand-orange);
     box-shadow: var(--shadow-colorful);
     transform: translateY(-4px);
 }
 
-/* Разноцветные рамки для карточек (через nth-child) */
+/* Разноцветные рамки для карточек */
 .product-card:nth-child(6n+1) { border-color: #FFD6B8; }
 .product-card:nth-child(6n+2) { border-color: #B8E8FF; }
 .product-card:nth-child(6n+3) { border-color: #FFD6E8; }
@@ -767,12 +766,12 @@
 .product-card:nth-child(6n+5) { border-color: #FFF3C8; }
 .product-card:nth-child(6n+6) { border-color: #E8D6FF; }
 
-.product-card:nth-child(6n+1):hover { border-color: var(--brand-primary); }
-.product-card:nth-child(6n+2):hover { border-color: var(--brand-secondary); }
-.product-card:nth-child(6n+3):hover { border-color: var(--brand-accent); }
+.product-card:nth-child(6n+1):hover { border-color: var(--brand-orange); }
+.product-card:nth-child(6n+2):hover { border-color: var(--brand-blue); }
+.product-card:nth-child(6n+3):hover { border-color: var(--brand-red); }
 .product-card:nth-child(6n+4):hover { border-color: var(--brand-green); }
 .product-card:nth-child(6n+5):hover { border-color: var(--brand-yellow); }
-.product-card:nth-child(6n+6):hover { border-color: #9B59B6; }
+.product-card:nth-child(6n+6):hover { border-color: var(--brand-purple); }
 
 /* Кнопка избранного */
 .card-favorite-btn {
@@ -812,8 +811,8 @@
 }
 
 .card-favorite-btn.favorite-active svg {
-    fill: var(--brand-accent);
-    stroke: var(--brand-accent);
+    fill: var(--brand-red);
+    stroke: var(--brand-red);
 }
 
 /* Изображение товара */
@@ -863,7 +862,7 @@
     position: absolute;
     top: 12px;
     left: 12px;
-    background: linear-gradient(135deg, var(--brand-accent), #FF4D8F);
+    background: var(--gradient-pink);
     color: #fff;
     padding: 6px 14px;
     border-radius: var(--radius-full);
@@ -911,7 +910,7 @@
 }
 
 .product-title-link:hover .product-title {
-    color: var(--brand-primary);
+    color: var(--brand-orange);
 }
 
 /* Цена */
@@ -923,7 +922,7 @@
 .price {
     font-size: 1.4rem;
     font-weight: 900;
-    color: var(--brand-primary);
+    color: var(--brand-orange);
     display: block;
 }
 
@@ -951,7 +950,7 @@
     width: 100%;
     padding: 16px;
     min-height: 56px;
-    background: linear-gradient(135deg, var(--brand-primary), #FF8F5E);
+    background: var(--gradient-orange);
     color: #fff;
     border: none;
     border-radius: var(--radius-md);
@@ -959,7 +958,7 @@
     font-weight: 800;
     font-size: 1.15rem;
     transition: all 0.25s;
-    box-shadow: 0 4px 15px rgba(255, 107, 53, 0.3);
+    box-shadow: var(--shadow-orange);
     letter-spacing: 0.5px;
     display: flex;
     align-items: center;
@@ -968,7 +967,6 @@
 }
 
 .btn-cart:hover {
-    background: linear-gradient(135deg, var(--brand-primary-hover), #FF7A45);
     transform: translateY(-2px);
     box-shadow: 0 6px 25px rgba(255, 107, 53, 0.4);
 }
@@ -979,12 +977,11 @@
 }
 
 .btn-cart.in-cart {
-    background: linear-gradient(135deg, var(--brand-green), #06D6A0);
-    box-shadow: 0 4px 15px rgba(6, 214, 160, 0.35);
+    background: var(--gradient-forest);
+    box-shadow: var(--shadow-green);
 }
 
 .btn-cart.in-cart:hover {
-    background: linear-gradient(135deg, var(--brand-green-hover), #05B88A);
     box-shadow: 0 6px 25px rgba(6, 214, 160, 0.45);
 }
 
@@ -1021,7 +1018,7 @@
 }
 
 .list-item:hover {
-    border-color: var(--brand-primary);
+    border-color: var(--brand-orange);
     box-shadow: var(--shadow-sm);
 }
 
@@ -1059,7 +1056,7 @@
 }
 
 .list-title a:hover {
-    color: var(--brand-primary);
+    color: var(--brand-orange);
 }
 
 .list-sku {
@@ -1078,7 +1075,7 @@
 .list-price {
     font-size: 1.3rem;
     font-weight: 900;
-    color: var(--brand-primary);
+    color: var(--brand-orange);
 }
 
 .list-actions {
@@ -1089,7 +1086,7 @@
 .list-btn-cart {
     padding: 14px 28px;
     min-height: 52px;
-    background: linear-gradient(135deg, var(--brand-primary), #FF8F5E);
+    background: var(--gradient-orange);
     color: #fff;
     border: none;
     border-radius: var(--radius-md);
@@ -1098,21 +1095,20 @@
     font-size: 1.1rem;
     transition: all 0.25s;
     white-space: nowrap;
-    box-shadow: 0 4px 15px rgba(255, 107, 53, 0.3);
+    box-shadow: var(--shadow-orange);
     display: flex;
     align-items: center;
     gap: 8px;
 }
 
 .list-btn-cart:hover {
-    background: linear-gradient(135deg, var(--brand-primary-hover), #FF7A45);
     transform: translateY(-2px);
     box-shadow: 0 6px 25px rgba(255, 107, 53, 0.4);
 }
 
 .list-btn-cart.in-cart {
-    background: linear-gradient(135deg, var(--brand-green), #06D6A0);
-    box-shadow: 0 4px 15px rgba(6, 214, 160, 0.35);
+    background: var(--gradient-forest);
+    box-shadow: var(--shadow-green);
 }
 
 .list-btn-cart::before {
@@ -1155,18 +1151,18 @@
 }
 
 .pagination-link:hover {
-    border-color: var(--brand-primary);
-    color: var(--brand-primary);
+    border-color: var(--brand-orange);
+    color: var(--brand-orange);
     background: var(--bg-surface);
     transform: translateY(-1px);
 }
 
 .pagination-link.pagination-current {
-    background: linear-gradient(135deg, var(--brand-primary), #FF8F5E);
-    border-color: var(--brand-primary);
+    background: var(--gradient-orange);
+    border-color: var(--brand-orange);
     color: #fff;
     cursor: default;
-    box-shadow: 0 4px 12px rgba(255, 107, 53, 0.3);
+    box-shadow: var(--shadow-orange);
 }
 
 .pagination-link.pagination-prev,
@@ -1325,7 +1321,7 @@
 
 .cat-toggle-wrapper:hover {
     background: var(--bg-surface);
-    color: var(--brand-primary);
+    color: var(--brand-orange);
 }
 
 .cat-toggle-icon {
@@ -1351,7 +1347,7 @@
 }
 
 .current-category {
-    color: var(--brand-primary) !important;
+    color: var(--brand-orange) !important;
     font-weight: 800 !important;
 }
 
@@ -1472,7 +1468,7 @@
 
 @media (max-width: 480px) {
     .products-grid {
-        gap: 12px;
+        gap: 10px;
     }
     
     .product-title {
