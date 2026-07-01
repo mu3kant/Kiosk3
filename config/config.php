@@ -353,6 +353,7 @@ try {
         'customer_ip'   => "varchar(45) DEFAULT NULL",
         'customer_agent'=> "text DEFAULT NULL",
         'notes'         => "text DEFAULT NULL",
+        'phone'         => "varchar(20) DEFAULT NULL COMMENT 'Телефон покупателя из киоска'",
         'created_at'    => "datetime NOT NULL DEFAULT CURRENT_TIMESTAMP",
         'updated_at'    => "datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP",
     ]);

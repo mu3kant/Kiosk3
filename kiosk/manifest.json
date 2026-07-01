@@ -1,0 +1,22 @@
+{
+  "name": "Киоск — Город Детства",
+  "short_name": "Киоск ГД",
+  "description": "Киоск для заказа товаров в розничном магазине",
+  "start_url": "/kiosk/index.php",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#FFF8F0",
+  "theme_color": "#FF6B35",
+  "icons": [
+    {
+      "src": "/img/logo.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/img/logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

@@ -3,6 +3,7 @@
 session_start();
 
 $type = $_GET['type'] ?? '';
+$orderParam = $_GET['order'] ?? '';
 
 if (!in_array($type, ['cart', 'favorites'])) {
     die('Неверный тип');
@@ -14,6 +15,9 @@ $title = $type === 'cart' ? 'Заказ' : 'Избранное';
 $items = [];
 $totalSum = 0;
 $totalCount = 0;
+$orderNumber = '';
+$orderSaved = false;
+$customerPhone = '';
 
 /**
  * Загружает товары из указанной таблицы по ID
@@ -56,7 +60,37 @@ function getSourceLabel(string $source): string {
     return $labels[$source] ?? 'Товары';
 }
 
-if ($type === 'cart' && !empty($_SESSION['cart'])) {
+// =========================================
+// Если передан параметр order — загружаем заказ из БД
+// =========================================
+if ($orderParam !== '') {
+    try {
+        $stmt = $pdo->prepare("SELECT * FROM admin_orders WHERE order_number = ?");
+        $stmt->execute([$orderParam]);
+        $order = $stmt->fetch(PDO::FETCH_ASSOC);
+        
+        if ($order) {
+            $orderNumber = $order['order_number'];
+            $totalSum = (float)$order['total_sum'];
+            $totalCount = (int)$order['total_items'];
+            $customerPhone = $order['phone'] ?? '';
+            $orderSaved = true;
+            
+            $itemsData = json_decode($order['items_json'], true);
+            if ($itemsData && isset($itemsData['items'])) {
+                $items = $itemsData['items'];
+            } elseif ($itemsData && isset($itemsData['groups'])) {
+                foreach ($itemsData['groups'] as $g) {
+                    foreach ($g['items'] as $item) {
+                        $items[] = $item;
+                    }
+                }
+            }
+        }
+    } catch (Exception $e) {
+        error_log('Ошибка загрузки заказа: ' . $e->getMessage());
+    }
+} elseif ($type === 'cart' && !empty($_SESSION['cart'])) {
     // Группируем ID по источникам
     $sourceIds = [];
     $sourceQtys = [];
@@ -142,12 +176,9 @@ if ($type === 'favorites' && !empty($_SESSION['favorites'])) {
 }
 
 // =========================================
-// ГЕНЕРАЦИЯ НОМЕРА ЗАКАЗА И СОХРАНЕНИЕ В БД
+// ГЕНЕРАЦИЯ НОМЕРА ЗАКАЗА И СОХРАНЕНИЕ В БД (только если нет orderParam)
 // =========================================
-$orderNumber = '';
-$orderSaved = false;
-
-if ($type === 'cart' && !empty($items)) {
+if ($orderParam === '' && $type === 'cart' && !empty($items) && empty($orderNumber)) {
     try {
         $datePart = date('Ymd');
         $randomPart = str_pad(random_int(1, 9999), 4, '0', STR_PAD_LEFT);
@@ -234,6 +265,10 @@ td.qty-cell { text-align: center; }
         <div class="success-badge">✅ Заказ сохранён</div>
     <?php endif; ?>
     
+    <?php if ($customerPhone): ?>
+        <div class="success-badge" style="background:#fff0e6;color:#e67e22;">📞 Телефон: <?= htmlspecialchars($customerPhone) ?></div>
+    <?php endif; ?>
+    
     <div class="date">Сформировано: <?= $date ?></div>
 
     <?php if (empty($items)): ?>
@@ -245,6 +280,7 @@ td.qty-cell { text-align: center; }
             <strong>📋 Номер заказа:</strong> <?= htmlspecialchars($orderNumber) ?><br>
             <strong>📅 Дата:</strong> <?= $date ?><br>
             <strong>📦 Статус:</strong> Новый
+            <?php if ($customerPhone): ?><br><strong>📞 Телефон:</strong> <?= htmlspecialchars($customerPhone) ?><?php endif; ?>
         </div>
         <?php endif; ?>
     
