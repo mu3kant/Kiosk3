@@ -2,8 +2,8 @@
 session_start();
 
 // =========================================
-// АДМИН-ПАНЕЛЬ — Город Детства v2.0
-// Заказы, графики, статистика
+// АДМИН-ПАНЕЛЬ — Город Детства v3.0
+// Заказы, графики, статистика, управление товарами
 // =========================================
 
 // Простая аутентификация по паролю
@@ -17,7 +17,7 @@ if (isset($_POST['password'])) {
         $_SESSION['admin_auth'] = true;
         $isAuthorized = true;
     } else {
-        $error = 'Неверный пароль';
+        $error = 'Неверный пар��ль';
     }
 }
 
@@ -263,30 +263,62 @@ if (!empty($visitsByDay)) {
         .login-error { color: #e53935; font-size: 14px; margin-bottom: 12px; font-weight: 600; }
         .login-hint { font-size: 12px; color: #999; margin-top: 16px; }
 
-        /* Навигация по вкладкам */
+        /* Навигация по вкладкам — группированная */
         .admin-tabs {
             display: flex;
-            gap: 8px;
+            gap: 4px;
             margin-bottom: 24px;
             flex-wrap: wrap;
+            align-items: stretch;
+        }
+        .tab-group {
+            display: flex;
+            gap: 4px;
+            align-items: stretch;
+            background: #fff;
+            border-radius: 12px;
+            padding: 4px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+        }
+        .tab-group-label {
+            display: flex;
+            align-items: center;
+            padding: 6px 10px 6px 14px;
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #999;
+            border-right: 1px solid #eee;
+            white-space: nowrap;
         }
         .admin-tab {
-            padding: 10px 20px;
-            border-radius: 12px;
-            background: #fff;
-            border: 2px solid #e0e0e0;
+            padding: 8px 14px;
+            border-radius: 8px;
+            background: transparent;
+            border: none;
             cursor: pointer;
             font-weight: 700;
-            font-size: 14px;
+            font-size: 13px;
             color: #666;
             transition: all 0.2s;
             text-decoration: none;
             display: inline-flex;
             align-items: center;
-            gap: 8px;
+            gap: 6px;
+            white-space: nowrap;
         }
-        .admin-tab:hover { border-color: #FF6B35; color: #FF6B35; }
-        .admin-tab.active { background: linear-gradient(135deg, #FF6B35, #FF8F5E); border-color: #FF6B35; color: #fff; box-shadow: 0 4px 12px rgba(255,107,53,0.2); }
+        .admin-tab:hover { background: #f5f5f5; color: #FF6B35; }
+        .admin-tab.active { background: linear-gradient(135deg, #FF6B35, #FF8F5E); color: #fff; box-shadow: 0 4px 12px rgba(255,107,53,0.2); }
+        .admin-tab .badge {
+            background: #FF006E;
+            color: #fff;
+            padding: 1px 8px;
+            border-radius: 10px;
+            font-size: 10px;
+            font-weight: 800;
+        }
+        .admin-tab.active .badge { background: rgba(255,255,255,0.3); }
 
         /* Карточки статистики */
         .stats-grid {
@@ -457,10 +489,153 @@ if (!empty($visitsByDay)) {
         .order-info-item .value { font-size: 15px; font-weight: 700; color: #2c3e50; margin-top: 4px; }
         .status-select { padding: 8px 14px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; outline: none; font-family: inherit; }
         .status-select:focus { border-color: #FF6B35; }
-        .btn-back { padding: 8px 16px; background: #f5f5f5; border: 1px solid #ddd; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none; color: #333; font-family: inherit; }
+        .btn-back { padding: 8px 16px; background: #f5f5f5; border: 1px solid #ddd; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none; color: #333; font-family: inherit; display:inline-flex;align-items:center;gap:6px; }
         .btn-back:hover { background: #eee; }
+        .btn-primary {
+            padding: 8px 18px;
+            background: linear-gradient(135deg, #FF6B35, #FF8F5E);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            text-decoration: none;
+            font-family: inherit;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s;
+        }
+        .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(255,107,53,0.3); }
+        .btn-danger { padding: 8px 16px; background: #FF006E; color: #fff; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; }
+        .btn-danger:hover { background: #d0005a; }
 
         .empty-state-icon { font-size: 3rem; margin-bottom: 12px; }
+
+        /* Фильтр по категориям */
+        .filter-bar {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .filter-bar select {
+            padding: 8px 14px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 13px;
+            outline: none;
+            font-family: inherit;
+            background: #fff;
+            cursor: pointer;
+        }
+        .filter-bar select:focus { border-color: #FF6B35; }
+
+        /* Модальное окно редактирования */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal {
+            background: #fff;
+            border-radius: 16px;
+            max-width: 700px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 28px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+        }
+        .modal h2 { font-size: 18px; font-weight: 800; margin-bottom: 20px; display: flex; align-items: center; gap: 8px; }
+        .modal .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+        .modal .form-row.full { grid-template-columns: 1fr; }
+        .modal label { display: block; font-size: 12px; font-weight: 700; color: #666; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.3px; }
+        .modal input, .modal textarea, .modal select {
+            width: 100%;
+            padding: 10px 14px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            outline: none;
+            font-family: inherit;
+            transition: border-color 0.2s;
+        }
+        .modal input:focus, .modal textarea:focus, .modal select:focus { border-color: #FF6B35; }
+        .modal textarea { min-height: 80px; resize: vertical; }
+        .modal .modal-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 20px;
+            padding-top: 16px;
+            border-top: 1px solid #f0f0f0;
+        }
+        .modal .btn-cancel { padding: 10px 20px; background: #f5f5f5; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit; }
+        .modal .btn-cancel:hover { background: #eee; }
+        .modal .btn-save { padding: 10px 24px; background: linear-gradient(135deg, #FF6B35, #FF8F5E); color: #fff; border: none; border-radius: 8px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit; }
+        .modal .btn-save:hover { box-shadow: 0 4px 12px rgba(255,107,53,0.3); }
+
+        /* Пагинация */
+        .pagination {
+            display: flex;
+            gap: 6px;
+            justify-content: center;
+            padding: 16px;
+            flex-wrap: wrap;
+        }
+        .pagination a, .pagination span {
+            padding: 6px 14px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            text-decoration: none;
+            color: #666;
+            background: #f5f5f5;
+        }
+        .pagination a:hover { background: #FF6B35; color: #fff; }
+        .pagination .current { background: #FF6B35; color: #fff; }
+
+        /* Импорт */
+        .import-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            padding: 20px;
+        }
+        .import-card {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 24px;
+            text-align: center;
+        }
+        .import-card h3 { font-size: 16px; font-weight: 800; margin-bottom: 8px; }
+        .import-card .import-stat { font-size: 13px; color: #666; margin-bottom: 16px; }
+        .import-card .import-result {
+            background: #fff;
+            border-radius: 8px;
+            padding: 12px;
+            margin-top: 12px;
+            font-size: 12px;
+            text-align: left;
+            max-height: 200px;
+            overflow-y: auto;
+            font-family: monospace;
+            white-space: pre-wrap;
+            border: 1px solid #eee;
+        }
 
         @media (max-width: 768px) {
             .admin-header { padding: 12px 16px; flex-direction: column; gap: 8px; }
@@ -475,6 +650,10 @@ if (!empty($visitsByDay)) {
             .td-ua { max-width: 80px; }
             .search-box input { width: 140px; }
             .order-detail-header { flex-direction: column; }
+            .tab-group { flex-wrap: wrap; }
+            .tab-group-label { display: none; }
+            .import-grid { grid-template-columns: 1fr; }
+            .modal .form-row { grid-template-columns: 1fr; }
         }
     </style>
 </head>
@@ -511,7 +690,7 @@ if (!empty($visitsByDay)) {
     <!-- ========================================= -->
     <!-- ДЕТАЛИ ЗАКАЗА -->
     <!-- ========================================= -->
-    <a href="admin.php?tab=orders" class="btn-back" style="margin-bottom:16px;display:inline-flex;">← Назад к заказам</a>
+    <a href="admin.php?tab=orders" class="btn-back" style="margin-bottom:16px;">← Назад к заказам</a>
     
     <div class="section">
         <div class="order-detail">
@@ -618,16 +797,42 @@ if (!empty($visitsByDay)) {
         <div class="db-error">⚠️ <?= htmlspecialchars($dbError) ?></div>
     <?php endif; ?>
 
-    <!-- Вкладки -->
+    <!-- Вкладки — сгруппированные -->
     <?php
     $activeTab = $_GET['tab'] ?? 'dashboard';
     ?>
     <div class="admin-tabs">
-        <a href="?tab=dashboard" class="admin-tab <?= $activeTab === 'dashboard' ? 'active' : '' ?>">📊 Дашборд</a>
-        <a href="?tab=orders" class="admin-tab <?= $activeTab === 'orders' ? 'active' : '' ?>">📦 Заказы <?php if (($stats['new_orders'] ?? 0) > 0): ?><span class="badge badge-new"><?= $stats['new_orders'] ?></span><?php endif; ?></a>
-        <a href="?tab=visits" class="admin-tab <?= $activeTab === 'visits' ? 'active' : '' ?>">👁️ Посещения</a>
-        <a href="?tab=cart" class="admin-tab <?= $activeTab === 'cart' ? 'active' : '' ?>">🛒 Корзина</a>
-        <a href="?tab=pages" class="admin-tab <?= $activeTab === 'pages' ? 'active' : '' ?>">📄 Страницы</a>
+        <!-- Группа: Главное -->
+        <div class="tab-group">
+            <span class="tab-group-label">Главное</span>
+            <a href="?tab=dashboard" class="admin-tab <?= $activeTab === 'dashboard' ? 'active' : '' ?>">📊 Дашборд</a>
+            <a href="?tab=orders" class="admin-tab <?= $activeTab === 'orders' ? 'active' : '' ?>">📦 Заказы <?php if (($stats['new_orders'] ?? 0) > 0): ?><span class="badge"><?= $stats['new_orders'] ?></span><?php endif; ?></a>
+        </div>
+        
+        <!-- Группа: Товары -->
+        <div class="tab-group">
+            <span class="tab-group-label">Товары</span>
+            <a href="?tab=products" class="admin-tab <?= $activeTab === 'products' ? 'active' : '' ?>">📦 Под заказ</a>
+            <a href="?tab=products_instock" class="admin-tab <?= $activeTab === 'products_instock' ? 'active' : '' ?>">📦 В наличии</a>
+            <a href="?tab=products_digital" class="admin-tab <?= $activeTab === 'products_digital' ? 'active' : '' ?>">💻 Цифровые</a>
+        </div>
+        
+        <!-- Группа: Категории -->
+        <div class="tab-group">
+            <span class="tab-group-label">Категории</span>
+            <a href="?tab=categories" class="admin-tab <?= $activeTab === 'categories' ? 'active' : '' ?>">📁 Под заказ</a>
+            <a href="?tab=categories_instock" class="admin-tab <?= $activeTab === 'categories_instock' ? 'active' : '' ?>">📁 В наличии</a>
+            <a href="?tab=categories_digital" class="admin-tab <?= $activeTab === 'categories_digital' ? 'active' : '' ?>">💻 Цифровые</a>
+        </div>
+        
+        <!-- Группа: Система -->
+        <div class="tab-group">
+            <span class="tab-group-label">Система</span>
+            <a href="?tab=import" class="admin-tab <?= $activeTab === 'import' ? 'active' : '' ?>">📥 Импорт</a>
+            <a href="?tab=visits" class="admin-tab <?= $activeTab === 'visits' ? 'active' : '' ?>">👁️ Посещения</a>
+            <a href="?tab=cart" class="admin-tab <?= $activeTab === 'cart' ? 'active' : '' ?>">🛒 Корзина</a>
+            <a href="?tab=pages" class="admin-tab <?= $activeTab === 'pages' ? 'active' : '' ?>">📄 Страницы</a>
+        </div>
     </div>
 
     <!-- ========================================= -->
@@ -806,6 +1011,214 @@ if (!empty($visitsByDay)) {
     </div>
     <?php endif; ?>
     
+    <?php endif; ?>
+
+    <!-- ========================================= -->
+    <!-- ТОВАРЫ ПОД ЗАКАЗ (Урал Тойз) -->
+    <!-- ========================================= -->
+    <?php if ($activeTab === 'products'): ?>
+    <div class="section">
+        <div class="section-header">
+            <h2>📦 Товары под заказ (Урал Тойз)</h2>
+            <div class="filter-bar">
+                <select id="productCatFilter" onchange="loadProducts()">
+                    <option value="0">🏷️ Все категории</option>
+                </select>
+                <input type="text" id="productSearch" placeholder="🔍 Поиск..." style="padding:8px 14px;border:2px solid #e0e0e0;border-radius:8px;font-size:13px;outline:none;font-family:inherit;width:180px;">
+                <button class="btn-primary" onclick="openProductModal()">➕ Добавить</button>
+            </div>
+        </div>
+        <div class="section-body">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Артикул</th>
+                        <th>Название</th>
+                        <th>Цена</th>
+                        <th>Остаток</th>
+                        <th>Категория</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody id="productTableBody"></tbody>
+            </table>
+            <div id="productPagination" class="pagination"></div>
+        </div>
+    </div>
+    <?php endif; ?>
+
+    <!-- ========================================= -->
+    <!-- ТОВАРЫ В НАЛИЧИИ (МойСклад) -->
+    <!-- ========================================= -->
+    <?php if ($activeTab === 'products_instock'): ?>
+    <div class="section">
+        <div class="section-header">
+            <h2>📦 Товары в наличии (МойСклад)</h2>
+            <div class="filter-bar">
+                <select id="instockCatFilter" onchange="loadInstockProducts()">
+                    <option value="0">🏷️ Все категории</option>
+                </select>
+                <input type="text" id="instockSearch" placeholder="🔍 Поиск..." style="padding:8px 14px;border:2px solid #e0e0e0;border-radius:8px;font-size:13px;outline:none;font-family:inherit;width:180px;">
+                <button class="btn-primary" onclick="openInstockModal()">➕ Добавить</button>
+            </div>
+        </div>
+        <div class="section-body">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Артикул</th>
+                        <th>Название</th>
+                        <th>Цена</th>
+                        <th>Кол-во</th>
+                        <th>Категория</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody id="instockTableBody"></tbody>
+            </table>
+            <div id="instockPagination" class="pagination"></div>
+        </div>
+    </div>
+    <?php endif; ?>
+
+    <!-- ========================================= -->
+    <!-- ЦИФРОВЫЕ ТОВАРЫ -->
+    <!-- ========================================= -->
+    <?php if ($activeTab === 'products_digital'): ?>
+    <div class="section">
+        <div class="section-header">
+            <h2>💻 Цифровые товары</h2>
+            <div class="filter-bar">
+                <select id="digitalCatFilter" onchange="loadDigitalProducts()">
+                    <option value="0">🏷️ Все категории</option>
+                </select>
+                <input type="text" id="digitalSearch" placeholder="🔍 Поиск..." style="padding:8px 14px;border:2px solid #e0e0e0;border-radius:8px;font-size:13px;outline:none;font-family:inherit;width:180px;">
+                <button class="btn-primary" onclick="openDigitalModal()">➕ Добавить</button>
+            </div>
+        </div>
+        <div class="section-body">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Название</th>
+                        <th>Цена</th>
+                        <th>Старая цена</th>
+                        <th>Категория</th>
+                        <th>Активен</th>
+                        <th>Сортировка</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody id="digitalTableBody"></tbody>
+            </table>
+            <div id="digitalPagination" class="pagination"></div>
+        </div>
+    </div>
+    <?php endif; ?>
+
+    <!-- ========================================= -->
+    <!-- КАТЕГОРИИ (Урал Тойз) -->
+    <!-- ========================================= -->
+    <?php if ($activeTab === 'categories'): ?>
+    <div class="section">
+        <div class="section-header">
+            <h2>📁 Категории (Урал Тойз)</h2>
+            <button class="btn-primary" onclick="openCategoryModal()">➕ Добавить</button>
+        </div>
+        <div class="section-body">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Название</th>
+                        <th>Родитель</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody id="categoryTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+    <?php endif; ?>
+
+    <!-- ========================================= -->
+    <!-- КАТЕГОРИИ (МойСклад) -->
+    <!-- ========================================= -->
+    <?php if ($activeTab === 'categories_instock'): ?>
+    <div class="section">
+        <div class="section-header">
+            <h2>📁 Категории (МойСклад)</h2>
+            <button class="btn-primary" onclick="openCategoryInstockModal()">➕ Добавить</button>
+        </div>
+        <div class="section-body">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Название</th>
+                        <th>Родитель</th>
+                        <th>External ID</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody id="categoryInstockTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+    <?php endif; ?>
+
+    <!-- ========================================= -->
+    <!-- КАТЕГОРИИ ЦИФРОВЫХ ТОВАРОВ -->
+    <!-- ========================================= -->
+    <?php if ($activeTab === 'categories_digital'): ?>
+    <div class="section">
+        <div class="section-header">
+            <h2>💻 Категории цифровых товаров</h2>
+            <button class="btn-primary" onclick="openDigitalCategoryModal()">➕ Добавить</button>
+        </div>
+        <div class="section-body">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Название</th>
+                        <th>Родитель</th>
+                        <th>Сортировка</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody id="digitalCategoryTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+    <?php endif; ?>
+
+    <!-- ========================================= -->
+    <!-- ИМПОРТ -->
+    <!-- ========================================= -->
+    <?php if ($activeTab === 'import'): ?>
+    <div class="section">
+        <div class="section-header">
+            <h2>📥 Импорт товаров</h2>
+        </div>
+        <div class="import-grid">
+            <div class="import-card">
+                <h3>📦 Урал Тойз</h3>
+                <div class="import-stat" id="uralStats">Загрузка...</div>
+                <button class="btn-primary" onclick="runImport('ural')">🚀 Запустить импорт</button>
+                <div class="import-result" id="uralResult"></div>
+            </div>
+            <div class="import-card">
+                <h3>📦 МойСклад</h3>
+                <div class="import-stat" id="moyskladStats">Загрузка...</div>
+                <button class="btn-primary" onclick="runImport('moysklad')">🔗 Инструкция</button>
+                <div class="import-result" id="moyskladResult"></div>
+            </div>
+        </div>
+    </div>
     <?php endif; ?>
 
     <!-- ========================================= -->
@@ -998,6 +1411,1104 @@ if (!empty($visitsByDay)) {
 
 <?php endif; ?>
 </div>
+
+<!-- ========================================= -->
+<!-- МОДАЛЬНЫЕ ОКНА -->
+<!-- ========================================= -->
+
+<!-- Модалка: товар (Урал Тойз) -->
+<div class="modal-overlay" id="productModal">
+    <div class="modal">
+        <h2 id="productModalTitle">✏️ Редактировать товар</h2>
+        <form id="productForm" onsubmit="return saveProduct(event)">
+            <input type="hidden" name="id" id="productId" value="0">
+            <div class="form-row">
+                <div>
+                    <label>Название *</label>
+                    <input type="text" name="title" id="p_title" required>
+                </div>
+                <div>
+                    <label>Артикул (article)</label>
+                    <input type="text" name="article" id="p_article">
+                </div>
+            </div>
+            <div class="form-row">
+                <div>
+                    <label>Арт (art)</label>
+                    <input type="text" name="art" id="p_art">
+                </div>
+                <div>
+                    <label>Арт полный</label>
+                    <input type="text" name="art_full" id="p_art_full">
+                </div>
+            </div>
+            <div class="form-row">
+                <div>
+                    <label>Цена *</label>
+                    <input type="number" step="0.01" name="price" id="p_price" required>
+                </div>
+                <div>
+                    <label>Закупочная цена</label>
+                    <input type="number" step="0.01" name="zakup" id="p_zakup">
+                </div>
+            </div>
+            <div class="form-row">
+                <div>
+                    <label>Остаток</label>
+                    <input type="number" name="count" id="p_count">
+                </div>
+                <div>
+                    <label>Категория</label>
+                    <select name="category_id" id="p_category_id">
+                        <option value="">Без категории</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-row">
+                <div>
+                    <label>Бренд</label>
+                    <input type="text" name="brand_name" id="p_brand_name">
+                </div>
+                <div>
+                    <label>Страна</label>
+                    <input type="text" name="country_name" id="p_country_name">
+                </div>
+            </div>
+            <div class="form-row">
+                <div>
+                    <label>Длина</label>
+                    <input type="text" name="dlina" id="p_dlina">
+                </div>
+                <div>
+                    <label>Ширина</label>
+                    <input type="text" name="shirina" id="p_shirina">
+                </div>
+            </div>
+            <div class="form-row">
+                <div>
+                    <label>Высота</label>
+                    <input type="text" name="vysota" id="p_vysota">
+                </div>
+                <div>
+                    <label>Мороз</label>
+                    <input type="number" name="moroz" id="p_moroz">
+                </div>
+            </div>
+            <div class="form-row full">
+                <label>Описание</label>
+                <textarea name="description" id="p_description"></textarea>
+            </div>
+            <div class="form-row full">
+                <label>Изображения (URL, по одному на строку)</label>
+                <textarea name="imgs" id="p_imgs" placeholder="img_1&#10;img_2&#10;img_3&#10;..."></textarea>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn-cancel" onclick="closeModal('productModal')">Отмена</button>
+                <button type="submit" class="btn-save">💾 Сохранить</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Модалка: товар в наличии (МойСклад) -->
+<div class="modal-overlay" id="instockModal">
+    <div class="modal">
+        <h2 id="instockModalTitle">✏️ Редактировать товар в наличии</h2>
+        <form id="instockForm" onsubmit="return saveInstockProduct(event)">
+            <input type="hidden" name="id" id="instockId" value="0">
+            <div class="form-row">
+                <div>
+                    <label>Название *</label>
+                    <input type="text" name="title" id="is_title" required>
+                </div>
+                <div>
+                    <label>Артикул (article)</label>
+                    <input type="text" name="article" id="is_article">
+                </div>
+            </div>
+            <div class="form-row">
+                <div>
+                    <label>Арт (art)</label>
+                    <input type="text" name="art" id="is_art">
+                </div>
+                <div>
+                    <label>Арт полный</label>
+                    <input type="text" name="art_full" id="is_art_full">
+                </div>
+            </div>
+            <div class="form-row">
+                <div>
+                    <label>Цена *</label>
+                    <input type="number" step="0.01" name="price" id="is_price" required>
+                </div>
+                <div>
+                    <label>Закупочная цена</label>
+                    <input type="number" step="0.01" name="zakup" id="is_zakup">
+                </div>
+            </div>
+            <div class="form-row">
+                <div>
+                    <label>Количество</label>
+                    <input type="number" step="0.01" name="quantity" id="is_quantity">
+                </div>
+                <div>
+                    <label>Категория</label>
+                    <select name="category_id" id="is_category_id">
+                        <option value="">Без категории</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-row">
+                <div>
+                    <label>Бренд</label>
+                    <input type="text" name="brand_name" id="is_brand_name">
+                </div>
+                <div>
+                    <label>Страна</label>
+                    <input type="text" name="country_name" id="is_country_name">
+                </div>
+            </div>
+            <div class="form-row">
+                <div>
+                    <label>Длина</label>
+                    <input type="text" name="dlina" id="is_dlina">
+                </div>
+                <div>
+                    <label>Ширина</label>
+                    <input type="text" name="shirina" id="is_shirina">
+                </div>
+            </div>
+            <div class="form-row">
+                <div>
+                    <label>Высота</label>
+                    <input type="text" name="vysota" id="is_vysota">
+                </div>
+                <div>
+                    <label>Мороз</label>
+                    <input type="number" name="moroz" id="is_moroz">
+                </div>
+            </div>
+            <div class="form-row full">
+                <label>Описание</label>
+                <textarea name="description" id="is_description"></textarea>
+            </div>
+            <div class="form-row full">
+                <label>Изображения (URL, по одному на строку)</label>
+                <textarea name="imgs" id="is_imgs" placeholder="img_1&#10;img_2&#10;..."></textarea>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn-cancel" onclick="closeModal('instockModal')">Отмена</button>
+                <button type="submit" class="btn-save">💾 Сохранить</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Модалка: цифровой товар -->
+<div class="modal-overlay" id="digitalModal">
+    <div class="modal">
+        <h2 id="digitalModalTitle">✏️ Редактировать цифровой товар</h2>
+        <form id="digitalForm" onsubmit="return saveDigitalProduct(event)">
+            <input type="hidden" name="id" id="digitalId" value="0">
+            <div class="form-row">
+                <div>
+                    <label>Название *</label>
+                    <input type="text" name="title" id="d_title" required>
+                </div>
+                <div>
+                    <label>Категория</label>
+                    <select name="category_id" id="d_category_id">
+                        <option value="">Без категории</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-row">
+                <div>
+                    <label>Цена *</label>
+                    <input type="number" step="0.01" name="price" id="d_price" required>
+                </div>
+                <div>
+                    <label>Старая цена (скидка)</label>
+                    <input type="number" step="0.01" name="old_price" id="d_old_price">
+                </div>
+            </div>
+            <div class="form-row">
+                <div>
+                    <label>Ссылка на файл</label>
+                    <input type="text" name="file_url" id="d_file_url" placeholder="https://...">
+                </div>
+                <div>
+                    <label>Изображение (URL)</label>
+                    <input type="text" name="img" id="d_img" placeholder="https://...">
+                </div>
+            </div>
+            <div class="form-row">
+                <div>
+                    <label>Сортировка</label>
+                    <input type="number" name="sort_order" id="d_sort_order" value="0">
+                </div>
+                <div>
+                    <label>Активен</label>
+                    <select name="is_active" id="d_is_active">
+                        <option value="1">✅ Да</option>
+                        <option value="0">❌ Нет</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-row full">
+                <label>Описание</label>
+                <textarea name="description" id="d_description" placeholder="Описание цифрового товара"></textarea>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn-cancel" onclick="closeModal('digitalModal')">Отмена</button>
+                <button type="submit" class="btn-save">💾 Сохранить</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Модалка: категория (Урал Тойз) -->
+<div class="modal-overlay" id="categoryModal">
+    <div class="modal" style="max-width:450px;">
+        <h2 id="categoryModalTitle">✏️ Редактировать категорию</h2>
+        <form id="categoryForm" onsubmit="return saveCategory(event)">
+            <input type="hidden" name="id" id="catId" value="0">
+            <div class="form-row full">
+                <label>Название *</label>
+                <input type="text" name="name" id="catName" required>
+            </div>
+            <div class="form-row full">
+                <label>Родительская категория</label>
+                <select name="parent_id" id="catParentId">
+                    <option value="">Нет (корневая)</option>
+                </select>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn-cancel" onclick="closeModal('categoryModal')">Отмена</button>
+                <button type="submit" class="btn-save">💾 Сохранить</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Модалка: категория (МойСклад) -->
+<div class="modal-overlay" id="categoryInstockModal">
+    <div class="modal" style="max-width:450px;">
+        <h2 id="categoryInstockModalTitle">✏️ Редактировать категорию (МойСклад)</h2>
+        <form id="categoryInstockForm" onsubmit="return saveCategoryInstock(event)">
+            <input type="hidden" name="id" id="catInstockId" value="0">
+            <div class="form-row full">
+                <label>Название *</label>
+                <input type="text" name="name" id="catInstockName" required>
+            </div>
+            <div class="form-row full">
+                <label>Родительская категория</label>
+                <select name="parent_id" id="catInstockParentId">
+                    <option value="">Нет (корневая)</option>
+                </select>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn-cancel" onclick="closeModal('categoryInstockModal')">Отмена</button>
+                <button type="submit" class="btn-save">💾 Сохранить</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Модалка: категория цифровых товаров -->
+<div class="modal-overlay" id="digitalCategoryModal">
+    <div class="modal" style="max-width:450px;">
+        <h2 id="digitalCategoryModalTitle">✏️ Редактировать категорию цифровых товаров</h2>
+        <form id="digitalCategoryForm" onsubmit="return saveDigitalCategory(event)">
+            <input type="hidden" name="id" id="dcatId" value="0">
+            <div class="form-row full">
+                <label>Название *</label>
+                <input type="text" name="name" id="dcatName" required>
+            </div>
+            <div class="form-row">
+                <div>
+                    <label>Родительская категория</label>
+                    <select name="parent_id" id="dcatParentId">
+                        <option value="">Нет (корневая)</option>
+                    </select>
+                </div>
+                <div>
+                    <label>Сортировка</label>
+                    <input type="number" name="sort_order" id="dcatSortOrder" value="0">
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn-cancel" onclick="closeModal('digitalCategoryModal')">Отмена</button>
+                <button type="submit" class="btn-save">💾 Сохранить</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ========================================= -->
+<!-- СКРИПТЫ -->
+<!-- ========================================= -->
+
+<script>
+// =========================================
+// ВСПОМОГАТЕЛЬНЫЕ
+// =========================================
+function closeModal(id) {
+    document.getElementById(id).classList.remove('active');
+}
+
+function openModal(id) {
+    document.getElementById(id).classList.add('active');
+}
+
+// =========================================
+// ТОВАРЫ (Урал Тойз)
+// =========================================
+let productPage = 1;
+
+function loadProducts() {
+    const search = document.getElementById('productSearch').value;
+    const catId = document.getElementById('productCatFilter').value;
+    const url = `php/admin-handlers.php?action=get_products&page=${productPage}&search=${encodeURIComponent(search)}&cat_id=${catId}`;
+    
+    fetch(url)
+        .then(r => r.json())
+        .then(data => {
+            if (!data.success) return;
+            const tbody = document.getElementById('productTableBody');
+            tbody.innerHTML = '';
+            data.items.forEach(item => {
+                tbody.innerHTML += `<tr>
+                    <td>${item.id}</td>
+                    <td>${item.art || item.article || '—'}</td>
+                    <td><strong>${esc(item.title)}</strong></td>
+                    <td style="font-weight:700;color:#FF6B35;">${Number(item.price).toLocaleString()} ₽</td>
+                    <td>${item.count}</td>
+                    <td>${item.category_id || '—'}</td>
+                    <td>
+                        <button class="btn-back" onclick="editProduct(${item.id})" style="padding:4px 10px;font-size:12px;">✏️</button>
+                        <button class="btn-danger" onclick="deleteProduct(${item.id})" style="padding:4px 10px;font-size:12px;">🗑️</button>
+                    </td>
+                </tr>`;
+            });
+            // Пагинация
+            const pag = document.getElementById('productPagination');
+            pag.innerHTML = '';
+            for (let i = 1; i <= data.pages; i++) {
+                pag.innerHTML += i === data.page
+                    ? `<span class="current">${i}</span>`
+                    : `<a href="#" onclick="productPage=${i};loadProducts();return false;">${i}</a>`;
+            }
+        });
+}
+
+function editProduct(id) {
+    fetch(`php/admin-handlers.php?action=get_product&id=${id}`)
+        .then(r => r.json())
+        .then(data => {
+            if (!data.success) return;
+            const p = data.item;
+            document.getElementById('productId').value = p.id;
+            document.getElementById('p_title').value = p.title || '';
+            document.getElementById('p_article').value = p.article || '';
+            document.getElementById('p_art').value = p.art || '';
+            document.getElementById('p_art_full').value = p.art_full || '';
+            document.getElementById('p_price').value = p.price || 0;
+            document.getElementById('p_zakup').value = p.zakup || 0;
+            document.getElementById('p_count').value = p.count || 0;
+            document.getElementById('p_category_id').value = p.category_id || '';
+            document.getElementById('p_brand_name').value = p.brand_name || '';
+            document.getElementById('p_country_name').value = p.country_name || '';
+            document.getElementById('p_dlina').value = p.dlina || '';
+            document.getElementById('p_shirina').value = p.shirina || '';
+            document.getElementById('p_vysota').value = p.vysota || '';
+            document.getElementById('p_moroz').value = p.moroz || 0;
+            document.getElementById('p_description').value = p.description || '';
+            // Изображения
+            let imgs = '';
+            for (let i = 1; i <= 8; i++) {
+                if (p['img_' + i]) imgs += p['img_' + i] + '\n';
+            }
+            document.getElementById('p_imgs').value = imgs.trim();
+            document.getElementById('productModalTitle').textContent = '✏️ Редактировать товар #' + p.id;
+            openModal('productModal');
+        });
+}
+
+function openProductModal() {
+    document.getElementById('productForm').reset();
+    document.getElementById('productId').value = 0;
+    document.getElementById('productModalTitle').textContent = '➕ Новый товар';
+    openModal('productModal');
+}
+
+function saveProduct(event) {
+    event.preventDefault();
+    const form = document.getElementById('productForm');
+    const fd = new FormData();
+    fd.append('action', 'save_product');
+    fd.append('id', document.getElementById('productId').value);
+    fd.append('title', document.getElementById('p_title').value);
+    fd.append('article', document.getElementById('p_article').value);
+    fd.append('art', document.getElementById('p_art').value);
+    fd.append('art_full', document.getElementById('p_art_full').value);
+    fd.append('price', document.getElementById('p_price').value);
+    fd.append('zakup', document.getElementById('p_zakup').value);
+    fd.append('count', document.getElementById('p_count').value);
+    fd.append('category_id', document.getElementById('p_category_id').value);
+    fd.append('brand_name', document.getElementById('p_brand_name').value);
+    fd.append('country_name', document.getElementById('p_country_name').value);
+    fd.append('dlina', document.getElementById('p_dlina').value);
+    fd.append('shirina', document.getElementById('p_shirina').value);
+    fd.append('vysota', document.getElementById('p_vysota').value);
+    fd.append('moroz', document.getElementById('p_moroz').value);
+    fd.append('description', document.getElementById('p_description').value);
+    // Изображения
+    const imgs = document.getElementById('p_imgs').value.split('\n').filter(s => s.trim());
+    for (let i = 0; i < 8; i++) {
+        fd.append('img_' + (i+1), imgs[i] || '');
+    }
+    
+    fetch('php/admin-handlers.php', { method: 'POST', body: fd })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                closeModal('productModal');
+                loadProducts();
+            } else {
+                alert('Ошибка: ' + data.message);
+            }
+        });
+    return false;
+}
+
+function deleteProduct(id) {
+    if (!confirm('Удалить товар #' + id + '?')) return;
+    const fd = new FormData();
+    fd.append('action', 'delete_product');
+    fd.append('id', id);
+    fetch('php/admin-handlers.php', { method: 'POST', body: fd })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) loadProducts();
+        });
+}
+
+// =========================================
+// ТОВАРЫ В НАЛИЧИИ (МойСклад)
+// =========================================
+let instockPage = 1;
+
+function loadInstockProducts() {
+    const search = document.getElementById('instockSearch').value;
+    const catId = document.getElementById('instockCatFilter').value;
+    const url = `php/admin-handlers.php?action=get_products_instock&page=${instockPage}&search=${encodeURIComponent(search)}&cat_id=${catId}`;
+    
+    fetch(url)
+        .then(r => r.json())
+        .then(data => {
+            if (!data.success) return;
+            const tbody = document.getElementById('instockTableBody');
+            tbody.innerHTML = '';
+            data.items.forEach(item => {
+                tbody.innerHTML += `<tr>
+                    <td>${item.id}</td>
+                    <td>${item.art || item.article || '—'}</td>
+                    <td><strong>${esc(item.title)}</strong></td>
+                    <td style="font-weight:700;color:#FF6B35;">${Number(item.price).toLocaleString()} ₽</td>
+                    <td>${item.quantity || item.count || 0}</td>
+                    <td>${item.category_id || '—'}</td>
+                    <td>
+                        <button class="btn-back" onclick="editInstockProduct(${item.id})" style="padding:4px 10px;font-size:12px;">✏️</button>
+                        <button class="btn-danger" onclick="deleteInstockProduct(${item.id})" style="padding:4px 10px;font-size:12px;">🗑️</button>
+                    </td>
+                </tr>`;
+            });
+            const pag = document.getElementById('instockPagination');
+            pag.innerHTML = '';
+            for (let i = 1; i <= data.pages; i++) {
+                pag.innerHTML += i === data.page
+                    ? `<span class="current">${i}</span>`
+                    : `<a href="#" onclick="instockPage=${i};loadInstockProducts();return false;">${i}</a>`;
+            }
+        });
+}
+
+function editInstockProduct(id) {
+    fetch(`php/admin-handlers.php?action=get_product_instock&id=${id}`)
+        .then(r => r.json())
+        .then(data => {
+            if (!data.success) return;
+            const p = data.item;
+            document.getElementById('instockId').value = p.id;
+            document.getElementById('is_title').value = p.title || '';
+            document.getElementById('is_article').value = p.article || '';
+            document.getElementById('is_art').value = p.art || '';
+            document.getElementById('is_art_full').value = p.art_full || '';
+            document.getElementById('is_price').value = p.price || 0;
+            document.getElementById('is_zakup').value = p.zakup || 0;
+            document.getElementById('is_quantity').value = p.quantity || 0;
+            document.getElementById('is_category_id').value = p.category_id || '';
+            document.getElementById('is_brand_name').value = p.brand_name || '';
+            document.getElementById('is_country_name').value = p.country_name || '';
+            document.getElementById('is_dlina').value = p.dlina || '';
+            document.getElementById('is_shirina').value = p.shirina || '';
+            document.getElementById('is_vysota').value = p.vysota || '';
+            document.getElementById('is_moroz').value = p.moroz || 0;
+            document.getElementById('is_description').value = p.description || '';
+            let imgs = '';
+            for (let i = 1; i <= 8; i++) {
+                if (p['img_' + i]) imgs += p['img_' + i] + '\n';
+            }
+            document.getElementById('is_imgs').value = imgs.trim();
+            document.getElementById('instockModalTitle').textContent = '✏️ Редактировать товар #' + p.id;
+            openModal('instockModal');
+        });
+}
+
+function openInstockModal() {
+    document.getElementById('instockForm').reset();
+    document.getElementById('instockId').value = 0;
+    document.getElementById('instockModalTitle').textContent = '➕ Новый товар в наличии';
+    openModal('instockModal');
+}
+
+function saveInstockProduct(event) {
+    event.preventDefault();
+    const fd = new FormData();
+    fd.append('action', 'save_product_instock');
+    fd.append('id', document.getElementById('instockId').value);
+    fd.append('title', document.getElementById('is_title').value);
+    fd.append('article', document.getElementById('is_article').value);
+    fd.append('art', document.getElementById('is_art').value);
+    fd.append('art_full', document.getElementById('is_art_full').value);
+    fd.append('price', document.getElementById('is_price').value);
+    fd.append('zakup', document.getElementById('is_zakup').value);
+    fd.append('quantity', document.getElementById('is_quantity').value);
+    fd.append('category_id', document.getElementById('is_category_id').value);
+    fd.append('brand_name', document.getElementById('is_brand_name').value);
+    fd.append('country_name', document.getElementById('is_country_name').value);
+    fd.append('dlina', document.getElementById('is_dlina').value);
+    fd.append('shirina', document.getElementById('is_shirina').value);
+    fd.append('vysota', document.getElementById('is_vysota').value);
+    fd.append('moroz', document.getElementById('is_moroz').value);
+    fd.append('description', document.getElementById('is_description').value);
+    const imgs = document.getElementById('is_imgs').value.split('\n').filter(s => s.trim());
+    for (let i = 0; i < 8; i++) {
+        fd.append('img_' + (i+1), imgs[i] || '');
+    }
+    
+    fetch('php/admin-handlers.php', { method: 'POST', body: fd })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                closeModal('instockModal');
+                loadInstockProducts();
+            } else {
+                alert('Ошибка: ' + data.message);
+            }
+        });
+    return false;
+}
+
+function deleteInstockProduct(id) {
+    if (!confirm('Удалить товар #' + id + '?')) return;
+    const fd = new FormData();
+    fd.append('action', 'delete_product_instock');
+    fd.append('id', id);
+    fetch('php/admin-handlers.php', { method: 'POST', body: fd })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) loadInstockProducts();
+        });
+}
+
+// =========================================
+// ЦИФРОВЫЕ ТОВАРЫ
+// =========================================
+let digitalPage = 1;
+
+function loadDigitalProducts() {
+    const search = document.getElementById('digitalSearch').value;
+    const catId = document.getElementById('digitalCatFilter').value;
+    const url = `php/admin-handlers.php?action=get_products_digital&page=${digitalPage}&search=${encodeURIComponent(search)}&cat_id=${catId}`;
+    
+    fetch(url)
+        .then(r => r.json())
+        .then(data => {
+            if (!data.success) return;
+            const tbody = document.getElementById('digitalTableBody');
+            tbody.innerHTML = '';
+            data.items.forEach(item => {
+                tbody.innerHTML += `<tr>
+                    <td>${item.id}</td>
+                    <td><strong>${esc(item.title)}</strong></td>
+                    <td style="font-weight:700;color:#FF6B35;">${Number(item.price).toLocaleString()} ₽</td>
+                    <td>${item.old_price ? Number(item.old_price).toLocaleString() + ' ₽' : '—'}</td>
+                    <td>${item.category_id || '—'}</td>
+                    <td>${item.is_active == 1 ? '✅' : '❌'}</td>
+                    <td>${item.sort_order}</td>
+                    <td>
+                        <button class="btn-back" onclick="editDigitalProduct(${item.id})" style="padding:4px 10px;font-size:12px;">✏️</button>
+                        <button class="btn-danger" onclick="deleteDigitalProduct(${item.id})" style="padding:4px 10px;font-size:12px;">🗑️</button>
+                    </td>
+                </tr>`;
+            });
+            const pag = document.getElementById('digitalPagination');
+            pag.innerHTML = '';
+            for (let i = 1; i <= data.pages; i++) {
+                pag.innerHTML += i === data.page
+                    ? `<span class="current">${i}</span>`
+                    : `<a href="#" onclick="digitalPage=${i};loadDigitalProducts();return false;">${i}</a>`;
+            }
+        });
+}
+
+function editDigitalProduct(id) {
+    fetch(`php/admin-handlers.php?action=get_product_digital&id=${id}`)
+        .then(r => r.json())
+        .then(data => {
+            if (!data.success) return;
+            const p = data.item;
+            document.getElementById('digitalId').value = p.id;
+            document.getElementById('d_title').value = p.title || '';
+            document.getElementById('d_price').value = p.price || 0;
+            document.getElementById('d_old_price').value = p.old_price || '';
+            document.getElementById('d_category_id').value = p.category_id || '';
+            document.getElementById('d_file_url').value = p.file_url || '';
+            document.getElementById('d_img').value = p.img || '';
+            document.getElementById('d_sort_order').value = p.sort_order || 0;
+            document.getElementById('d_is_active').value = p.is_active || 1;
+            document.getElementById('d_description').value = p.description || '';
+            document.getElementById('digitalModalTitle').textContent = '✏️ Редактировать цифровой товар #' + p.id;
+            openModal('digitalModal');
+        });
+}
+
+function openDigitalModal() {
+    document.getElementById('digitalForm').reset();
+    document.getElementById('digitalId').value = 0;
+    document.getElementById('d_sort_order').value = 0;
+    document.getElementById('d_is_active').value = 1;
+    document.getElementById('digitalModalTitle').textContent = '➕ Новый цифровой товар';
+    openModal('digitalModal');
+}
+
+function saveDigitalProduct(event) {
+    event.preventDefault();
+    const fd = new FormData();
+    fd.append('action', 'save_product_digital');
+    fd.append('id', document.getElementById('digitalId').value);
+    fd.append('title', document.getElementById('d_title').value);
+    fd.append('price', document.getElementById('d_price').value);
+    fd.append('old_price', document.getElementById('d_old_price').value || '');
+    fd.append('category_id', document.getElementById('d_category_id').value);
+    fd.append('file_url', document.getElementById('d_file_url').value);
+    fd.append('img', document.getElementById('d_img').value);
+    fd.append('sort_order', document.getElementById('d_sort_order').value);
+    fd.append('is_active', document.getElementById('d_is_active').value);
+    fd.append('description', document.getElementById('d_description').value);
+    
+    fetch('php/admin-handlers.php', { method: 'POST', body: fd })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                closeModal('digitalModal');
+                loadDigitalProducts();
+            } else {
+                alert('Ошибка: ' + data.message);
+            }
+        });
+    return false;
+}
+
+function deleteDigitalProduct(id) {
+    if (!confirm('Удалить цифровой товар #' + id + '?')) return;
+    const fd = new FormData();
+    fd.append('action', 'delete_product_digital');
+    fd.append('id', id);
+    fetch('php/admin-handlers.php', { method: 'POST', body: fd })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) loadDigitalProducts();
+        });
+}
+
+// =========================================
+// КАТЕГОРИИ (Урал Тойз)
+// =========================================
+function loadCategories() {
+    fetch('php/admin-handlers.php?action=get_categories')
+        .then(r => r.json())
+        .then(data => {
+            if (!data.success) return;
+            const tbody = document.getElementById('categoryTableBody');
+            tbody.innerHTML = '';
+            data.items.forEach(cat => {
+                tbody.innerHTML += `<tr>
+                    <td>${cat.id}</td>
+                    <td><strong>${esc(cat.name)}</strong></td>
+                    <td>${cat.parent_id || '—'}</td>
+                    <td>
+                        <button class="btn-back" onclick="editCategory(${cat.id})" style="padding:4px 10px;font-size:12px;">✏️</button>
+                        <button class="btn-danger" onclick="deleteCategory(${cat.id})" style="padding:4px 10px;font-size:12px;">🗑️</button>
+                    </td>
+                </tr>`;
+            });
+            // Обновляем селекты
+            fillCategorySelect('catParentId', data.items);
+            fillCategorySelect('p_category_id', data.items);
+        });
+}
+
+function fillCategorySelect(selectId, items) {
+    const sel = document.getElementById(selectId);
+    if (!sel) return;
+    const val = sel.value;
+    sel.innerHTML = '<option value="">Без категории</option>';
+    items.forEach(cat => {
+        sel.innerHTML += `<option value="${cat.id}">${esc(cat.name)}</option>`;
+    });
+    sel.value = val;
+}
+
+function editCategory(id) {
+    fetch(`php/admin-handlers.php?action=get_categories`)
+        .then(r => r.json())
+        .then(data => {
+            if (!data.success) return;
+            const cat = data.items.find(c => c.id == id);
+            if (!cat) return;
+            document.getElementById('catId').value = cat.id;
+            document.getElementById('catName').value = cat.name;
+            document.getElementById('catParentId').value = cat.parent_id || '';
+            document.getElementById('categoryModalTitle').textContent = '✏️ Редактировать категорию #' + cat.id;
+            // Заполняем селект
+            fillCategorySelect('catParentId', data.items.filter(c => c.id != id));
+            openModal('categoryModal');
+        });
+}
+
+function openCategoryModal() {
+    document.getElementById('categoryForm').reset();
+    document.getElementById('catId').value = 0;
+    document.getElementById('categoryModalTitle').textContent = '➕ Новая категория';
+    fetch('php/admin-handlers.php?action=get_categories')
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) fillCategorySelect('catParentId', data.items);
+        });
+    openModal('categoryModal');
+}
+
+function saveCategory(event) {
+    event.preventDefault();
+    const fd = new FormData();
+    fd.append('action', 'save_category');
+    fd.append('id', document.getElementById('catId').value);
+    fd.append('name', document.getElementById('catName').value);
+    fd.append('parent_id', document.getElementById('catParentId').value);
+    
+    fetch('php/admin-handlers.php', { method: 'POST', body: fd })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                closeModal('categoryModal');
+                loadCategories();
+            } else {
+                alert('Ошибка: ' + data.message);
+            }
+        });
+    return false;
+}
+
+function deleteCategory(id) {
+    if (!confirm('Удалить категорию #' + id + '?')) return;
+    const fd = new FormData();
+    fd.append('action', 'delete_category');
+    fd.append('id', id);
+    fetch('php/admin-handlers.php', { method: 'POST', body: fd })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) loadCategories();
+        });
+}
+
+// =========================================
+// КАТЕГОРИИ (МойСклад)
+// =========================================
+function loadCategoriesInstock() {
+    fetch('php/admin-handlers.php?action=get_categories_instock')
+        .then(r => r.json())
+        .then(data => {
+            if (!data.success) return;
+            const tbody = document.getElementById('categoryInstockTableBody');
+            tbody.innerHTML = '';
+            data.items.forEach(cat => {
+                tbody.innerHTML += `<tr>
+                    <td>${cat.id}</td>
+                    <td><strong>${esc(cat.name)}</strong></td>
+                    <td>${cat.parent_id || '—'}</td>
+                    <td style="font-size:11px;color:#999;">${cat.external_id || '—'}</td>
+                    <td>
+                        <button class="btn-back" onclick="editCategoryInstock(${cat.id})" style="padding:4px 10px;font-size:12px;">✏️</button>
+                        <button class="btn-danger" onclick="deleteCategoryInstock(${cat.id})" style="padding:4px 10px;font-size:12px;">🗑️</button>
+                    </td>
+                </tr>`;
+            });
+            fillCategorySelect('catInstockParentId', data.items);
+            fillCategorySelect('is_category_id', data.items);
+        });
+}
+
+function editCategoryInstock(id) {
+    fetch(`php/admin-handlers.php?action=get_categories_instock`)
+        .then(r => r.json())
+        .then(data => {
+            if (!data.success) return;
+            const cat = data.items.find(c => c.id == id);
+            if (!cat) return;
+            document.getElementById('catInstockId').value = cat.id;
+            document.getElementById('catInstockName').value = cat.name;
+            document.getElementById('catInstockParentId').value = cat.parent_id || '';
+            document.getElementById('categoryInstockModalTitle').textContent = '✏️ Редактировать категорию #' + cat.id;
+            fillCategorySelect('catInstockParentId', data.items.filter(c => c.id != id));
+            openModal('categoryInstockModal');
+        });
+}
+
+function openCategoryInstockModal() {
+    document.getElementById('categoryInstockForm').reset();
+    document.getElementById('catInstockId').value = 0;
+    document.getElementById('categoryInstockModalTitle').textContent = '➕ Новая категория (МойСклад)';
+    fetch('php/admin-handlers.php?action=get_categories_instock')
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) fillCategorySelect('catInstockParentId', data.items);
+        });
+    openModal('categoryInstockModal');
+}
+
+function saveCategoryInstock(event) {
+    event.preventDefault();
+    const fd = new FormData();
+    fd.append('action', 'save_category_instock');
+    fd.append('id', document.getElementById('catInstockId').value);
+    fd.append('name', document.getElementById('catInstockName').value);
+    fd.append('parent_id', document.getElementById('catInstockParentId').value);
+    
+    fetch('php/admin-handlers.php', { method: 'POST', body: fd })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                closeModal('categoryInstockModal');
+                loadCategoriesInstock();
+            } else {
+                alert('Ошибка: ' + data.message);
+            }
+        });
+    return false;
+}
+
+function deleteCategoryInstock(id) {
+    if (!confirm('Удалить категорию #' + id + '?')) return;
+    const fd = new FormData();
+    fd.append('action', 'delete_category_instock');
+    fd.append('id', id);
+    fetch('php/admin-handlers.php', { method: 'POST', body: fd })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) loadCategoriesInstock();
+        });
+}
+
+// =========================================
+// КАТЕГОРИИ ЦИФРОВЫХ ТОВАРОВ
+// =========================================
+function loadDigitalCategories() {
+    fetch('php/admin-handlers.php?action=get_categories_digital')
+        .then(r => r.json())
+        .then(data => {
+            if (!data.success) return;
+            const tbody = document.getElementById('digitalCategoryTableBody');
+            tbody.innerHTML = '';
+            data.items.forEach(cat => {
+                tbody.innerHTML += `<tr>
+                    <td>${cat.id}</td>
+                    <td><strong>${esc(cat.name)}</strong></td>
+                    <td>${cat.parent_id || '—'}</td>
+                    <td>${cat.sort_order}</td>
+                    <td>
+                        <button class="btn-back" onclick="editDigitalCategory(${cat.id})" style="padding:4px 10px;font-size:12px;">✏️</button>
+                        <button class="btn-danger" onclick="deleteDigitalCategory(${cat.id})" style="padding:4px 10px;font-size:12px;">🗑️</button>
+                    </td>
+                </tr>`;
+            });
+            fillCategorySelect('dcatParentId', data.items);
+            fillCategorySelect('d_category_id', data.items);
+        });
+}
+
+function editDigitalCategory(id) {
+    fetch(`php/admin-handlers.php?action=get_categories_digital`)
+        .then(r => r.json())
+        .then(data => {
+            if (!data.success) return;
+            const cat = data.items.find(c => c.id == id);
+            if (!cat) return;
+            document.getElementById('dcatId').value = cat.id;
+            document.getElementById('dcatName').value = cat.name;
+            document.getElementById('dcatParentId').value = cat.parent_id || '';
+            document.getElementById('dcatSortOrder').value = cat.sort_order || 0;
+            document.getElementById('digitalCategoryModalTitle').textContent = '✏️ Редактировать категорию #' + cat.id;
+            fillCategorySelect('dcatParentId', data.items.filter(c => c.id != id));
+            openModal('digitalCategoryModal');
+        });
+}
+
+function openDigitalCategoryModal() {
+    document.getElementById('digitalCategoryForm').reset();
+    document.getElementById('dcatId').value = 0;
+    document.getElementById('dcatSortOrder').value = 0;
+    document.getElementById('digitalCategoryModalTitle').textContent = '➕ Новая категория цифровых товаров';
+    fetch('php/admin-handlers.php?action=get_categories_digital')
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) fillCategorySelect('dcatParentId', data.items);
+        });
+    openModal('digitalCategoryModal');
+}
+
+function saveDigitalCategory(event) {
+    event.preventDefault();
+    const fd = new FormData();
+    fd.append('action', 'save_category_digital');
+    fd.append('id', document.getElementById('dcatId').value);
+    fd.append('name', document.getElementById('dcatName').value);
+    fd.append('parent_id', document.getElementById('dcatParentId').value);
+    fd.append('sort_order', document.getElementById('dcatSortOrder').value);
+    
+    fetch('php/admin-handlers.php', { method: 'POST', body: fd })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                closeModal('digitalCategoryModal');
+                loadDigitalCategories();
+            } else {
+                alert('Ошибка: ' + data.message);
+            }
+        });
+    return false;
+}
+
+function deleteDigitalCategory(id) {
+    if (!confirm('Удалить категорию #' + id + '?')) return;
+    const fd = new FormData();
+    fd.append('action', 'delete_category_digital');
+    fd.append('id', id);
+    fetch('php/admin-handlers.php', { method: 'POST', body: fd })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) loadDigitalCategories();
+        });
+}
+
+// =========================================
+// ИМПОРТ
+// =========================================
+function loadImportStats() {
+    fetch('php/admin-handlers.php?action=get_import_stats')
+        .then(r => r.json())
+        .then(data => {
+            if (!data.success) return;
+            const s = data.stats;
+            document.getElementById('uralStats').innerHTML = `
+                📦 Товаров: <strong>${s.ural_products}</strong> | 📁 Категорий: <strong>${s.ural_categories}</strong><br>
+                Последний импорт: ${s.ural_last_import ? new Date(s.ural_last_import).toLocaleString() : 'не было'}
+            `;
+            document.getElementById('moyskladStats').innerHTML = `
+                📦 Товаров: <strong>${s.moysklad_products}</strong> | 📁 Категорий: <strong>${s.moysklad_categories}</strong><br>
+                Последний импорт: ${s.moysklad_last_import ? new Date(s.moysklad_last_import).toLocaleString() : 'не было'}
+            `;
+        });
+}
+
+function runImport(type) {
+    const resultDiv = document.getElementById(type + 'Result');
+    resultDiv.textContent = '⏳ Запуск...';
+    
+    const fd = new FormData();
+    fd.append('action', 'run_import_' + type);
+    
+    fetch('php/admin-handlers.php', { method: 'POST', body: fd })
+        .then(r => r.json())
+        .then(data => {
+            if (type === 'moysklad') {
+                resultDiv.textContent = data.message + '\n\nURL: ' + (data.url || '');
+                return;
+            }
+            resultDiv.textContent = data.output || (data.success ? '✅ Импорт выполнен' : '❌ Ошибка');
+            loadImportStats();
+        });
+}
+
+// =========================================
+// ESС ДЛЯ БЕЗОПАСНОСТИ
+// =========================================
+function esc(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+}
+
+// =========================================
+// ЗАГРУЗКА ПРИ СТАРТЕ
+// =========================================
+document.addEventListener('DOMContentLoaded', function() {
+    const tab = '<?= $activeTab ?>';
+    
+    if (tab === 'products') {
+        loadCategories();
+        loadProducts();
+    }
+    if (tab === 'products_instock') {
+        loadCategoriesInstock();
+        loadInstockProducts();
+    }
+    if (tab === 'products_digital') {
+        loadDigitalCategories();
+        loadDigitalProducts();
+    }
+    if (tab === 'categories') {
+        loadCategories();
+    }
+    if (tab === 'categories_instock') {
+        loadCategoriesInstock();
+    }
+    if (tab === 'categories_digital') {
+        loadDigitalCategories();
+    }
+    if (tab === 'import') {
+        loadImportStats();
+    }
+    
+    // Поиск с debounce
+    const searchInputs = ['productSearch', 'instockSearch', 'digitalSearch'];
+    searchInputs.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+            el.addEventListener('input', function() {
+                clearTimeout(this._timer);
+                this._timer = setTimeout(() => {
+                    if (id === 'productSearch') { productPage = 1; loadProducts(); }
+                    if (id === 'instockSearch') { instockPage = 1; loadInstockProducts(); }
+                    if (id === 'digitalSearch') { digitalPage = 1; loadDigitalProducts(); }
+                }, 400);
+            });
+        }
+    });
+});
+</script>
 
 <?php if ($isAuthorized && $activeTab === 'dashboard' && !empty($chartLabels)): ?>
 <script>

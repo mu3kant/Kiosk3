@@ -10,7 +10,7 @@ session_start();
     <link rel="stylesheet" href="css/style.css">
     <style>
         .catalog-landing {
-            max-width: 900px;
+            max-width: 1000px;
             margin: 0 auto;
             padding: 60px 20px;
             text-align: center;
@@ -36,9 +36,9 @@ session_start();
 
         .catalog-choices {
             display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 24px;
-            max-width: 700px;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 20px;
+            max-width: 900px;
             margin: 0 auto;
         }
 
@@ -47,14 +47,14 @@ session_start();
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            padding: 48px 28px;
+            padding: 40px 24px;
             border-radius: var(--radius-xl);
             text-decoration: none;
             color: #fff;
             transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
             position: relative;
             overflow: hidden;
-            min-height: 280px;
+            min-height: 260px;
         }
 
         .catalog-choice-card:hover {
@@ -79,6 +79,15 @@ session_start();
             box-shadow: 0 20px 50px rgba(255, 107, 157, 0.5);
         }
 
+        .catalog-choice-card.digital-card {
+            background: linear-gradient(135deg, #00B4D8, #0077B6);
+            box-shadow: 0 8px 30px rgba(0, 180, 216, 0.3);
+        }
+
+        .catalog-choice-card.digital-card:hover {
+            box-shadow: 0 20px 50px rgba(0, 180, 216, 0.5);
+        }
+
         .catalog-choice-card .icon-wrap {
             width: 72px;
             height: 72px;
@@ -101,13 +110,13 @@ session_start();
         }
 
         .catalog-choice-card .card-title {
-            font-size: 1.6rem;
+            font-size: 1.4rem;
             font-weight: 800;
             margin-bottom: 10px;
         }
 
         .catalog-choice-card .card-desc {
-            font-size: 0.95rem;
+            font-size: 0.9rem;
             opacity: 0.85;
             line-height: 1.5;
         }
@@ -121,7 +130,7 @@ session_start();
             font-weight: 700;
         }
 
-        @media (max-width: 600px) {
+        @media (max-width: 768px) {
             .catalog-landing {
                 padding: 40px 16px;
             }
@@ -132,12 +141,12 @@ session_start();
             }
 
             .catalog-choice-card {
-                padding: 36px 20px;
-                min-height: 220px;
+                padding: 32px 20px;
+                min-height: 200px;
             }
 
             .catalog-choice-card .card-title {
-                font-size: 1.3rem;
+                font-size: 1.2rem;
             }
         }
     </style>
@@ -174,6 +183,19 @@ session_start();
                     <span class="card-title">Товары в наличии</span>
                     <span class="card-desc">Товары, доступные для быстрого заказа прямо сейчас</span>
                     <span class="card-badge">Быстрая отправка</span>
+                </a>
+
+                <a href="/digital.php" class="catalog-choice-card digital-card">
+                    <div class="icon-wrap">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+                            <line x1="8" y1="21" x2="16" y2="21"></line>
+                            <line x1="12" y1="17" x2="12" y2="21"></line>
+                        </svg>
+                    </div>
+                    <span class="card-title">Цифровые товары</span>
+                    <span class="card-desc">Обучающие программы, пособия, шаблоны и многое другое</span>
+                    <span class="card-badge">Мгновенное получение</span>
                 </a>
             </div>
         </div>
