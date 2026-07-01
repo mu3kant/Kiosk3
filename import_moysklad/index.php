@@ -291,7 +291,7 @@ switch ($step) {
             cml_log("  -> IMPORT: найдено файлов: " . count($files));
 
             // ============================================================
-            // ПРОХОД 1: Парсинг КАТАЛОГА (категории + товары без цен)
+            // ПРОХОД 1: Парсинг КАТАЛОГА (категории + товары)
             // ============================================================
             foreach ($files as $filePath) {
                 $xmlContent = file_get_contents($filePath);
@@ -308,6 +308,9 @@ switch ($step) {
                 if ($result['success']) {
                     if ($result['has_catalog']) {
                         $hasCatalogData = true;
+                        // Считаем количество обработанных товаров
+                        $productIds = $parser->getProcessedProductIds();
+                        $totalProcessed = count($productIds);
                         foreach ($result['log'] as $logLine) {
                             cml_log("    {$logLine}");
                         }
@@ -341,7 +344,6 @@ switch ($step) {
                 if ($result['success']) {
                     if ($result['has_offers']) {
                         $hasCatalogData = true;
-                        $totalProcessed += count($parser->getProcessedProductIds());
                         foreach ($result['log'] as $logLine) {
                             cml_log("    {$logLine}");
                         }
