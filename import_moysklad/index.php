@@ -9,7 +9,7 @@
  * 
  * МойСклад отправляет HTTP Basic Auth (логин/пароль из config.php).
  * 
- * ВАЖНО: МойСклад может делать два import-запроса подряд:
+ * ВАЖНО: МойСклад делает два import-запроса подряд:
  *   1. import.xml — каталог (товары, категории, свойства, картинки)
  *   2. offers.xml — предложения (цены, остатки)
  * Файлы НЕ удаляются после первого import, чтобы второй мог их обработать.
@@ -18,6 +18,9 @@
  * После обработки CommerceML выполняется дополнительный проход:
  *   - Загрузка изображений через REST API МойСклад для товаров,
  *     у которых нет изображений (если CommerceML их не передал).
+ * 
+ * ВАЖНО: Импорт ТОЛЬКО добавляет и обновляет данные.
+ * Никакие существующие товары/категории НЕ удаляются.
  */
 
 // ============================================================
@@ -112,7 +115,7 @@ function getImportFiles(string $tempDir): array
 {
     $files = glob($tempDir . '/*.xml');
     if (empty($files)) {
-        // Пробуем также .zip архивы
+        // Пробуем также .zip ар��ивы
         $zips = glob($tempDir . '/*.zip');
         foreach ($zips as $zip) {
             $zipObj = new ZipArchive();
@@ -297,12 +300,14 @@ switch ($step) {
             $downloader = new ImageDownloader(INSTOCK_IMG_DIR, INSTOCK_IMG_URL, CML_TEMP_DIR);
 
             $totalProcessed = 0;
-            $hasCatalogData = false;
 
             cml_log("  -> IMPORT: найдено файлов: " . count($files));
 
             // ============================================================
             // ПРОХОД 1: Парсинг КАТАЛОГА (категории + товары)
+            // Из import.xml берём: категории, товары, названия, артикулы,
+            // описания, свойства (материал, возраст, бренд, страна,
+            // габариты, штрихкод), картинки
             // ============================================================
             foreach ($files as $filePath) {
                 $xmlContent = file_get_contents($filePath);
@@ -318,7 +323,6 @@ switch ($step) {
 
                 if ($result['success']) {
                     if ($result['has_catalog']) {
-                        $hasCatalogData = true;
                         // Считаем количество обработанных товаров
                         $productIds = $parser->getProcessedProductIds();
                         $totalProcessed = count($productIds);
@@ -340,6 +344,7 @@ switch ($step) {
 
             // ============================================================
             // ПРОХОД 2: Парсинг ПРЕДЛОЖЕНИЙ (цены + остатки)
+            // Из offers.xml берём только: цену и количество
             // ============================================================
             foreach ($files as $filePath) {
                 $xmlContent = file_get_contents($filePath);
@@ -354,7 +359,6 @@ switch ($step) {
 
                 if ($result['success']) {
                     if ($result['has_offers']) {
-                        $hasCatalogData = true;
                         foreach ($result['log'] as $logLine) {
                             cml_log("    {$logLine}");
                         }
@@ -371,7 +375,9 @@ switch ($step) {
             }
 
             // ============================================================
-            // ПРОХОД 3: Скачивание картинок (товары уже в БД)
+            // ПРОХОД 3: Скачивание картинок из CommerceML
+            // Если МойСкл��д прислал картинки в XML — копируем их
+            // из временной директории
             // ============================================================
             foreach ($files as $filePath) {
                 $xmlContent = file_get_contents($filePath);
@@ -467,20 +473,10 @@ switch ($step) {
                 cml_log("  -> Проход 4 пропущен: не задан CML_API_TOKEN");
             }
 
-            // Если были данные каталога — удаляем товары, которых нет в выгрузке
-            if ($hasCatalogData) {
-                $processedIds = $parser->getProcessedProductIds();
-                if (!empty($processedIds)) {
-                    $db->deleteProductsNotIn($processedIds);
-                    cml_log("  -> Удалены товары не из выгрузки");
-                }
-
-                $processedCatIds = $parser->getProcessedCategoryIds();
-                if (!empty($processedCatIds)) {
-                    $db->deleteCategoriesNotIn($processedCatIds);
-                    cml_log("  -> Удалены категории не из выгрузки");
-                }
-            }
+            // ВАЖНО: НЕ удаляем товары и категории, которых нет в выгрузке.
+            // МойСклад может прислать неполную выгрузку (например, только
+            // изменённые товары), и удаление приведёт к потере данных.
+            // Импорт работает ТОЛЬКО на добавление/обновление.
 
             // НЕ очищаем временные файлы — МойСклад может сделать
             // второй import-запрос с offers.xml. Очистка происходит
