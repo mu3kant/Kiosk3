@@ -167,11 +167,20 @@ switch ($step) {
             cml_log("  -> check-auth: ОТКАЗ (неверные логин/пароль)");
             exit;
         }
-        // Старый формат ожидает: success\ncookie_name\ncookie_value
+        
+        // Старый формат (1С/МойСклад) ожидает:
+        //   success
+        //   cookie_name
+        //   cookie_value
+        // Запускаем сессию, чтобы получить реальные имя и ID
+        session_start();
+        $sessName = session_name();
+        $sessId = session_id();
+        cml_log("  -> check-auth: УСПЕХ, сессия {$sessName}={$sessId}");
+        
         echo "success\n";
-        echo session_name() . "\n";
-        echo session_id() . "\n";
-        cml_log("  -> check-auth: УСПЕХ");
+        echo $sessName . "\n";
+        echo $sessId . "\n";
         break;
 
     // ============================================================
