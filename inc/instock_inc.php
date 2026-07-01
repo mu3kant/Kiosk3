@@ -151,8 +151,6 @@ if ($searchQuery !== '') {
                                 </div>
                                 <div class="card-price-block">
                                     <span class="price"><?= number_format($p['price'], 0, '.', ' ') ?> ₽</span>
-                                    <?php if ($p['dimensionsStr']): ?><div class="dimensions">Габариты: <?= $p['dimensionsStr'] ?></div><?php endif; ?>
-                                    <?php if ($p['brandCountryStr']): ?><div class="brand-country"><?= $p['brandCountryStr'] ?></div><?php endif; ?>
                                 </div>
                             </div>
                             <div class="card-actions">
@@ -185,8 +183,6 @@ if ($searchQuery !== '') {
                                 <?php if (!empty($p['article'])): ?><span class="list-sku">Арт: <?= htmlspecialchars($p['article'], ENT_QUOTES) ?></span><?php endif; ?>
                                 <div class="list-meta-block">
                                     <span class="list-price"><?= number_format($p['price'], 0, '.', ' ') ?> ₽</span>
-                                    <?php if ($p['dimensionsStr']): ?><div class="dimensions"><?= $p['dimensionsStr'] ?></div><?php endif; ?>
-                                    <?php if ($p['brandCountryStr']): ?><div class="list-brand-country"><?= $p['brandCountryStr'] ?></div><?php endif; ?>
                                 </div>
                             </div>
                             <div class="list-actions">
@@ -219,7 +215,7 @@ if ($searchQuery !== '') {
                     for ($i = $start; $i <= $end; $i++):
                         if ($i === $page): ?><span class="pagination-link pagination-current"><?= $i ?></span><?php else: ?><a href="?<?= $baseQuery ?>page=<?= $i ?>" class="pagination-link"><?= $i ?></a><?php endif;
                     endfor;
-                    if ($end < $totalPages) { if ($end < $totalPages - 1) echo '<span class="pagination-ellipsis">…</span>'; echo '<a href="?' . $baseQuery . 'page=' . $totalPages . '\" class="pagination-link">' . $totalPages . '</a>'; } ?>
+                    if ($end < $totalPages) { if ($end < $totalPages - 1) echo '<span class="pagination-ellipsis">…</span>'; echo '<a href="?' . $baseQuery . 'page=' . $totalPages . '" class="pagination-link">' . $totalPages . '</a>'; } ?>
                     <?php if ($page < $totalPages): ?><a href="?<?= $baseQuery ?>page=<?= $page + 1 ?>" class="pagination-link pagination-next" aria-label="Следующая страница"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg></a><?php else: ?><span class="pagination-link pagination-disabled"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg></span><?php endif; ?>
                 </nav>
                 <?php endif; ?>

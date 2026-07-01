@@ -33,7 +33,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (page === 'instock') return 'products_instock';
       if (page === 'digital') return 'products_digital';
     }
-    return 'products'; // по умолчанию — Урал Тойз
+    return 'products';
   }
 
   /**
@@ -45,13 +45,12 @@ document.addEventListener('DOMContentLoaded', () => {
       const parsed = JSON.parse(str);
       return Array.isArray(parsed) ? parsed : [];
     } catch (e) {
-      console.warn('Не удалось распарсить data-images', e);
       return [];
     }
   }
 
   /**
-   * Экранирование HTML-спецсимволов
+   * Экранирование HTML
    */
   function escapeHtml(str) {
     if (!str) return '';
@@ -61,7 +60,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   /**
-   * Форматирование описания: экранируем HTML и заменяем \\n на <br>
+   * Форматирование описания
    */
   function formatDescription(text) {
     if (!text) return '';
@@ -71,25 +70,26 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   /**
-   * Рендер бейджей габаритов
+   * Рендер характеристик
    */
-  function renderDimensions(dlina, shirina, vysota) {
-    dimEl.innerHTML = '';
-    const parts = [];
-    if (dlina) parts.push(`Д: ${dlina}`);
-    if (shirina) parts.push(`Ш: ${shirina}`);
-    if (vysota) parts.push(`В: ${vysota}`);
-
-    if (parts.length === 0) {
-      dimEl.style.display = 'none';
+  function renderChars(container, items) {
+    if (!container) return;
+    container.innerHTML = '';
+    const filtered = items.filter(item => item.value);
+    if (filtered.length === 0) {
+      container.style.display = 'none';
       return;
     }
-
-    dimEl.style.display = 'flex';
-    parts.forEach(text => {
-      const span = document.createElement('span');
-      span.textContent = text;
-      dimEl.appendChild(span);
+    container.style.display = 'flex';
+    filtered.forEach(item => {
+      const label = document.createElement('span');
+      label.className = 'char-label';
+      label.textContent = item.label;
+      const value = document.createElement('span');
+      value.className = 'char-value';
+      value.textContent = item.value;
+      container.appendChild(label);
+      container.appendChild(value);
     });
   }
 
@@ -138,11 +138,10 @@ document.addEventListener('DOMContentLoaded', () => {
    * Открытие попапа
    */
   function openPopup(product) {
-    // Валидация
     if (!product || typeof product !== 'object') return;
     if (typeof product.id !== 'number' || product.id <= 0) return;
 
-    // Сохраняем текущую позицию скролла
+    // Сохраняем позицию скролла
     savedScrollPosition = window.scrollY;
 
     currentProductId = product.id;
@@ -151,7 +150,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Заголовок
     titleEl.textContent = product.title ? String(product.title).trim() : 'Товар';
 
-    // Артикул и код
+    // Артикул
     skuEl.textContent = product.article ? 'Арт: ' + String(product.article).trim() : '';
     artFullEl.textContent = product.art_full ? 'Код: ' + String(product.art_full).trim() : '';
 
@@ -161,25 +160,25 @@ document.addEventListener('DOMContentLoaded', () => {
       ? new Intl.NumberFormat('ru-RU').format(priceValue) + ' ₽'
       : '';
 
-    // Габариты
-    renderDimensions(product.dlina, product.shirina, product.vysota);
+    // Характеристики: габариты
+    const dims = [];
+    if (product.dlina) dims.push({ label: 'Длина:', value: product.dlina });
+    if (product.shirina) dims.push({ label: 'Ширина:', value: product.shirina });
+    if (product.vysota) dims.push({ label: 'Высота:', value: product.vysota });
+    renderChars(dimEl, dims);
 
-    // Бренд и страна
-    let brandCountryText = '';
-    if (product.brand) brandCountryText += product.brand;
-    if (product.country) {
-      if (brandCountryText) brandCountryText += ', ';
-      brandCountryText += product.country;
-    }
-    brandEl.textContent = brandCountryText;
-    brandEl.style.display = brandCountryText ? 'block' : 'none';
+    // Характеристики: бренд и страна
+    const brandItems = [];
+    if (product.brand) brandItems.push({ label: 'Бренд:', value: product.brand });
+    if (product.country) brandItems.push({ label: 'Страна:', value: product.country });
+    renderChars(brandEl, brandItems);
 
     // Морозостойкость
     if (morozBlock) {
       morozBlock.style.display = product.moroz === 1 ? 'flex' : 'none';
     }
 
-    // Описание — теперь через innerHTML с обработкой \\n
+    // Описание
     descEl.innerHTML = formatDescription(product.description);
 
     // Сброс кнопки корзины
@@ -218,22 +217,21 @@ document.addEventListener('DOMContentLoaded', () => {
     const inner = popup.querySelector('.popup-inner');
     if (inner) inner.scrollTop = 0;
 
-    // Открытие — НЕ меняем overflow, чтобы страница не прыгала
+    // Открываем попап — фиксируем body на текущей позиции
     popup.classList.add('active');
     popup.removeAttribute('hidden');
-    // Фиксируем body на текущей позиции, чтобы не скроллилось под попапом
     document.body.style.top = `-${savedScrollPosition}px`;
     document.body.style.position = 'fixed';
     document.body.style.left = '0';
     document.body.style.right = '0';
     document.body.style.width = '100%';
 
-    // Загружаем состояние корзины для этого товара
+    // Загружаем состояние корзины
     loadCartStateForPopup();
   }
 
   /**
-   * Переключение на выбранную миниатюру + автоскролл к активной
+   * Переключение миниатюры
    */
   function setMainImage(index, images) {
     if (!mainImg || index < 0 || index >= images.length) return;
@@ -253,11 +251,11 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   /**
-   * Закрытие попапа — восстанавливаем позицию скролла
+   * Закрытие попапа — восстанавливаем скролл
    */
   function closePopup() {
     popup.classList.remove('active');
-    
+
     // Восстанавливаем скролл
     document.body.style.position = '';
     document.body.style.top = '';
@@ -265,7 +263,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.body.style.right = '';
     document.body.style.width = '';
     window.scrollTo(0, savedScrollPosition);
-    
+
     setTimeout(() => {
       popup.setAttribute('hidden', 'true');
     }, 300);
@@ -281,19 +279,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const source = addToCartBtn.dataset.source || 'products';
     const cartKey = source + '_' + productId;
 
-    // Проверяем, есть ли уже в корзине
     fetch('/php/cart-favorite-handler.php?action=get_cart_map')
       .then(r => r.json())
       .then(data => {
         const map = data.map || {};
         const currentQty = map[cartKey] || 0;
 
-        if (currentQty > 0) {
-          // Уже в корзине — ничего не делаем
-          return;
-        }
+        if (currentQty > 0) return;
 
-        // Добавляем
         return fetch('/php/cart-favorite-handler.php', {
           method: 'POST',
           headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -309,26 +302,19 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!data) return;
         if (data.success) {
           updatePopupCartButton(data.qty || 1);
-
-          // Обновляем счётчик корзины
           if (typeof window.updateCartCount === 'function') {
             window.updateCartCount(data.totalItems || 0);
           }
-
-          // Синхронизируем кнопки в сетке
           document.dispatchEvent(new CustomEvent('cart-updated'));
         }
       })
-      .catch(err => {
-        console.error(err);
-      });
+      .catch(err => console.error(err));
   }
 
   // =========================================
   // СЧЁТЧИК В ПОПАПЕ: +/-
   // =========================================
   addToCartBtn.addEventListener('click', (e) => {
-    // Если клик по кнопкам +/- внутри счётчика
     if (e.target.closest('.cart-qty-btn')) {
       const qtyBtn = e.target.closest('.cart-qty-btn');
       const productId = parseInt(addToCartBtn.dataset.productId, 10);
@@ -337,7 +323,6 @@ document.addEventListener('DOMContentLoaded', () => {
       const source = addToCartBtn.dataset.source || 'products';
       const cartKey = source + '_' + productId;
 
-      // Получаем текущее количество
       fetch('/php/cart-favorite-handler.php?action=get_cart_map')
         .then(r => r.json())
         .then(data => {
@@ -367,7 +352,6 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
-    // Обычный клик по кнопке — добавляем в корзину
     handleAddToCart();
   });
 
@@ -376,7 +360,7 @@ document.addEventListener('DOMContentLoaded', () => {
    */
   document.querySelectorAll('[data-product-id]').forEach(el => {
     el.addEventListener('click', (e) => {
-      // Не открываем попап при клике на кнопки корзины/избранного внутри карточки
+      // Не открываем попап при клике на кнопки корзины/избранного
       if (e.target.closest('.btn-cart, .list-btn-cart, .card-favorite-btn, .cart-qty-btn')) {
         return;
       }
