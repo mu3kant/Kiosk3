@@ -15,7 +15,9 @@ RewriteRule ^ - [L]
 
 # ЧПУ для конкретных страниц
 RewriteRule ^catalog$ catalog-landing.php [L]
+RewriteRule ^catalog/order$ catalog.php [L]
 RewriteRule ^instock$ instock.php [L]
+RewriteRule ^digital$ digital.php [L]
 RewriteRule ^pay$ pay.php [L]
 RewriteRule ^delivery$ delivery.php [L]
 RewriteRule ^game-zone$ game-zone.php [L]
@@ -30,6 +32,10 @@ RewriteRule ^offer$ oferta.php [L]
 RewriteRule ^favorites$ index.php [L]
 RewriteRule ^cart$ index.php [L]
 RewriteRule ^admin$ admin.php [L]
+
+# Общий fallback: если существует .php-файл с таким именем — отдаём его
+RewriteCond %{DOCUMENT_ROOT}/$1.php -f
+RewriteRule ^([a-zA-Z0-9_-]+)$ $1.php [L]
 
 # Главная страница
 RewriteRule ^$ index.php [L]

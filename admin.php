@@ -17,13 +17,13 @@ if (isset($_POST['password'])) {
         $_SESSION['admin_auth'] = true;
         $isAuthorized = true;
     } else {
-        $error = 'Неверный пар��ль';
+        $error = 'Неверный пароль';
     }
 }
 
 if (isset($_GET['logout'])) {
     unset($_SESSION['admin_auth']);
-    header('Location: admin.php');
+    header('Location: /admin');
     exit;
 }
 
@@ -60,7 +60,7 @@ if ($isAuthorized && isset($pdo)) {
         if (in_array($newStatus, $allowedStatuses)) {
             $stmt = $pdo->prepare("UPDATE admin_orders SET status = ? WHERE order_number = ?");
             $stmt->execute([$newStatus, $orderNumber]);
-            header('Location: admin.php?action=view_order&order=' . urlencode($orderNumber));
+            header('Location: /admin?action=view_order&order=' . urlencode($orderNumber));
             exit;
         }
     }
@@ -664,7 +664,7 @@ if (!empty($visitsByDay)) {
     <div class="header-links">
         <a href="/" class="nav-link">🏠 На сайт</a>
         <?php if ($isAuthorized): ?>
-            <a href="?logout=1" class="nav-link" style="color:#FF6B35;">🚪 Выйти</a>
+            <a href="/admin?logout=1" class="nav-link" style="color:#FF6B35;">🚪 Выйти</a>
         <?php endif; ?>
     </div>
 </div>
@@ -690,7 +690,7 @@ if (!empty($visitsByDay)) {
     <!-- ========================================= -->
     <!-- ДЕТАЛИ ЗАКАЗА -->
     <!-- ========================================= -->
-    <a href="admin.php?tab=orders" class="btn-back" style="margin-bottom:16px;">← Назад к заказам</a>
+    <a href="/admin?tab=orders" class="btn-back" style="margin-bottom:16px;">← Назад к заказам</a>
     
     <div class="section">
         <div class="order-detail">
@@ -706,7 +706,7 @@ if (!empty($visitsByDay)) {
                         echo $statusLabels[$orderDetail['status']] ?? $orderDetail['status'];
                         ?>
                     </span>
-                    <select class="status-select" onchange="if(this.value) window.location.href='admin.php?action=update_status&order=<?= urlencode($orderDetail['order_number']) ?>&status='+this.value">
+                    <select class="status-select" onchange="if(this.value) window.location.href='/admin?action=update_status&order=<?= urlencode($orderDetail['order_number']) ?>&status='+this.value">
                         <option value="">✏️ Сменить статус</option>
                         <option value="new">🆕 Новый</option>
                         <option value="confirmed">✅ Подтверждён</option>
@@ -786,7 +786,7 @@ if (!empty($visitsByDay)) {
             <?php endif; ?>
             
             <div style="margin-top:16px;">
-                <a href="admin.php?action=view_order&order=<?= urlencode($orderDetail['order_number']) ?>" class="btn-back" onclick="window.open('/php/generate-pdf.php?type=cart', '_blank'); return false;">📄 Открыть PDF</a>
+                <a href="/admin?action=view_order&order=<?= urlencode($orderDetail['order_number']) ?>" class="btn-back" onclick="window.open('/php/generate-pdf.php?type=cart', '_blank'); return false;">📄 Открыть PDF</a>
             </div>
         </div>
     </div>
@@ -805,33 +805,33 @@ if (!empty($visitsByDay)) {
         <!-- Группа: Главное -->
         <div class="tab-group">
             <span class="tab-group-label">Главное</span>
-            <a href="?tab=dashboard" class="admin-tab <?= $activeTab === 'dashboard' ? 'active' : '' ?>">📊 Дашборд</a>
-            <a href="?tab=orders" class="admin-tab <?= $activeTab === 'orders' ? 'active' : '' ?>">📦 Заказы <?php if (($stats['new_orders'] ?? 0) > 0): ?><span class="badge"><?= $stats['new_orders'] ?></span><?php endif; ?></a>
+            <a href="/admin?tab=dashboard" class="admin-tab <?= $activeTab === 'dashboard' ? 'active' : '' ?>">📊 Дашборд</a>
+            <a href="/admin?tab=orders" class="admin-tab <?= $activeTab === 'orders' ? 'active' : '' ?>">📦 Заказы <?php if (($stats['new_orders'] ?? 0) > 0): ?><span class="badge"><?= $stats['new_orders'] ?></span><?php endif; ?></a>
         </div>
         
         <!-- Группа: Товары -->
         <div class="tab-group">
             <span class="tab-group-label">Товары</span>
-            <a href="?tab=products" class="admin-tab <?= $activeTab === 'products' ? 'active' : '' ?>">📦 Под заказ</a>
-            <a href="?tab=products_instock" class="admin-tab <?= $activeTab === 'products_instock' ? 'active' : '' ?>">📦 В наличии</a>
-            <a href="?tab=products_digital" class="admin-tab <?= $activeTab === 'products_digital' ? 'active' : '' ?>">💻 Цифровые</a>
+            <a href="/admin?tab=products" class="admin-tab <?= $activeTab === 'products' ? 'active' : '' ?>">📦 Под заказ</a>
+            <a href="/admin?tab=products_instock" class="admin-tab <?= $activeTab === 'products_instock' ? 'active' : '' ?>">📦 В наличии</a>
+            <a href="/admin?tab=products_digital" class="admin-tab <?= $activeTab === 'products_digital' ? 'active' : '' ?>">💻 Цифровые</a>
         </div>
         
         <!-- Группа: Категории -->
         <div class="tab-group">
             <span class="tab-group-label">Категории</span>
-            <a href="?tab=categories" class="admin-tab <?= $activeTab === 'categories' ? 'active' : '' ?>">📁 Под заказ</a>
-            <a href="?tab=categories_instock" class="admin-tab <?= $activeTab === 'categories_instock' ? 'active' : '' ?>">📁 В наличии</a>
-            <a href="?tab=categories_digital" class="admin-tab <?= $activeTab === 'categories_digital' ? 'active' : '' ?>">💻 Цифровые</a>
+            <a href="/admin?tab=categories" class="admin-tab <?= $activeTab === 'categories' ? 'active' : '' ?>">📁 Под заказ</a>
+            <a href="/admin?tab=categories_instock" class="admin-tab <?= $activeTab === 'categories_instock' ? 'active' : '' ?>">📁 В наличии</a>
+            <a href="/admin?tab=categories_digital" class="admin-tab <?= $activeTab === 'categories_digital' ? 'active' : '' ?>">💻 Цифровые</a>
         </div>
         
         <!-- Группа: Система -->
         <div class="tab-group">
             <span class="tab-group-label">Система</span>
-            <a href="?tab=import" class="admin-tab <?= $activeTab === 'import' ? 'active' : '' ?>">📥 Импорт</a>
-            <a href="?tab=visits" class="admin-tab <?= $activeTab === 'visits' ? 'active' : '' ?>">👁️ Посещения</a>
-            <a href="?tab=cart" class="admin-tab <?= $activeTab === 'cart' ? 'active' : '' ?>">🛒 Корзина</a>
-            <a href="?tab=pages" class="admin-tab <?= $activeTab === 'pages' ? 'active' : '' ?>">📄 Страницы</a>
+            <a href="/admin?tab=import" class="admin-tab <?= $activeTab === 'import' ? 'active' : '' ?>">📥 Импорт</a>
+            <a href="/admin?tab=visits" class="admin-tab <?= $activeTab === 'visits' ? 'active' : '' ?>">👁️ Посещения</a>
+            <a href="/admin?tab=cart" class="admin-tab <?= $activeTab === 'cart' ? 'active' : '' ?>">🛒 Корзина</a>
+            <a href="/admin?tab=pages" class="admin-tab <?= $activeTab === 'pages' ? 'active' : '' ?>">📄 Страницы</a>
         </div>
     </div>
 
@@ -894,7 +894,7 @@ if (!empty($visitsByDay)) {
     <div class="section">
         <div class="section-header">
             <h2>📦 Последние заказы</h2>
-            <a href="?tab=orders" style="color:#FF6B35;font-size:13px;font-weight:600;text-decoration:none;">Все заказы →</a>
+            <a href="/admin?tab=orders" style="color:#FF6B35;font-size:13px;font-weight:600;text-decoration:none;">Все заказы →</a>
         </div>
         <div class="section-body">
             <table>
@@ -920,7 +920,7 @@ if (!empty($visitsByDay)) {
                                 <?= $statusLabels[$o['status']] ?? $o['status'] ?>
                             </span>
                         </td>
-                        <td><a href="?action=view_order&order=<?= urlencode($o['order_number']) ?>" style="color:#FF6B35;font-weight:600;font-size:13px;">Подробнее</a></td>
+                        <td><a href="/admin?action=view_order&order=<?= urlencode($o['order_number']) ?>" style="color:#FF6B35;font-weight:600;font-size:13px;">Подробнее</a></td>
                     </tr>
                     <?php endforeach; ?>
                 </tbody>
@@ -945,7 +945,7 @@ if (!empty($visitsByDay)) {
                     <input type="text" name="search_orders" placeholder="Поиск по номеру..." value="<?= htmlspecialchars($searchQuery) ?>">
                     <button type="submit">🔍 Найти</button>
                     <?php if ($searchQuery): ?>
-                        <a href="?tab=orders" style="padding:8px 12px;background:#f5f5f5;border-radius:8px;font-size:13px;color:#666;text-decoration:none;">✕ Сброс</a>
+                        <a href="/admin?tab=orders" style="padding:8px 12px;background:#f5f5f5;border-radius:8px;font-size:13px;color:#666;text-decoration:none;">✕ Сброс</a>
                     <?php endif; ?>
                 </form>
             </div>
@@ -977,7 +977,7 @@ if (!empty($visitsByDay)) {
                             </span>
                         </td>
                         <td class="td-ip"><?= htmlspecialchars($o['customer_ip'] ?? '—') ?></td>
-                        <td><a href="?action=view_order&order=<?= urlencode($o['order_number']) ?>" style="color:#FF6B35;font-weight:600;font-size:13px;">📋 Подробнее</a></td>
+                        <td><a href="/admin?action=view_order&order=<?= urlencode($o['order_number']) ?>" style="color:#FF6B35;font-weight:600;font-size:13px;">📋 Подробнее</a></td>
                     </tr>
                     <?php endforeach; ?>
                 </tbody>
@@ -1715,7 +1715,7 @@ if (!empty($visitsByDay)) {
     </div>
 </div>
 
-<!-- Модалка: категория цифровых товаров -->
+<!-- Мо��алка: категория цифровых товаров -->
 <div class="modal-overlay" id="digitalCategoryModal">
     <div class="modal" style="max-width:450px;">
         <h2 id="digitalCategoryModalTitle">✏️ Редактировать категорию цифровых товаров</h2>

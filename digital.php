@@ -293,14 +293,14 @@ require_once __DIR__ . '/config/config_digital.php';
             }
         ?>
         <div class="digital-categories">
-            <a href="digital.php" class="<?= !$currentCatId ? 'active' : '' ?>">🏠 Все</a>
+            <a href="/digital" class="<?= !$currentCatId ? 'active' : '' ?>">🏠 Все</a>
             <?php foreach ($topCats as $cat): ?>
-                <a href="digital.php?cat=<?= $cat['id'] ?>" class="<?= $currentCatId === (int)$cat['id'] ? 'active' : '' ?>">
+                <a href="/digital?cat=<?= $cat['id'] ?>" class="<?= $currentCatId === (int)$cat['id'] ? 'active' : '' ?>">
                     <?= htmlspecialchars($cat['name']) ?>
                 </a>
                 <?php foreach ($allCategories as $child): 
                     if ((int)$child['parent_id'] === (int)$cat['id']): ?>
-                    <a href="digital.php?cat=<?= $child['id'] ?>" class="<?= $currentCatId === (int)$child['id'] ? 'active' : '' ?>" style="font-size:0.85rem;">
+                    <a href="/digital?cat=<?= $child['id'] ?>" class="<?= $currentCatId === (int)$child['id'] ? 'active' : '' ?>" style="font-size:0.85rem;">
                         ─ <?= htmlspecialchars($child['name']) ?>
                     </a>
                 <?php endif; endforeach; ?>

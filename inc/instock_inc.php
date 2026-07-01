@@ -46,14 +46,14 @@ if ($searchQuery !== '') {
 
 <div data-page="instock" class="catalog-wrapper">
     <nav class="breadcrumbs" aria-label="Хлебные крошки">
-        <a href="instock.php" class="crumb-item"><span class="crumb-text">Товары в наличии</span></a>
+        <a href="/instock" class="crumb-item"><span class="crumb-text">Товары в наличии</span></a>
         <?php if ($searchQuery !== ''): ?>
             <span class="crumb-separator" aria-hidden="true">/</span>
             <span class="crumb-item crumb-item-current"><span class="crumb-text">Поиск: <?= htmlspecialchars($searchQuery) ?></span></span>
         <?php elseif (!empty($categoryPath)): ?>
             <?php foreach ($categoryPath as $cat): ?>
                 <span class="crumb-separator" aria-hidden="true">/</span>
-                <a href="instock.php?cat=<?= htmlspecialchars((string)$cat['id'], ENT_QUOTES) ?>" class="crumb-item"><span class="crumb-text"><?= htmlspecialchars($cat['name'], ENT_QUOTES) ?></span></a>
+                <a href="/instock?cat=<?= htmlspecialchars((string)$cat['id'], ENT_QUOTES) ?>" class="crumb-item"><span class="crumb-text"><?= htmlspecialchars($cat['name'], ENT_QUOTES) ?></span></a>
             <?php endforeach; ?>
         <?php else: ?>
             <span class="crumb-separator" aria-hidden="true">/</span>
@@ -67,7 +67,7 @@ if ($searchQuery !== '') {
                 <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                 <input type="text" id="instockSearchInput" placeholder="Поиск товаров..." value="<?= htmlspecialchars($searchQuery) ?>" autocomplete="off">
                 <?php if ($searchQuery !== ''): ?>
-                    <a href="instock.php" class="search-clear" aria-label="Очистить поиск"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></a>
+                    <a href="/instock" class="search-clear" aria-label="Очистить поиск"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></a>
                 <?php endif; ?>
             </div>
             <button type="button" class="btn-categories-toggle" aria-haspopup="dialog" aria-controls="categories-popup" aria-expanded="false" id="btnCategoriesToggle" title="Показать категории">
@@ -90,7 +90,7 @@ if ($searchQuery !== '') {
             </header>
             <div class="categories-scroll-area" role="region" aria-label="Список категорий">
                 <ul class="categories-tree" role="listbox" aria-label="Дерево категорий">
-                    <li class="cat-node"><a href="instock.php" class="cat-row <?= ($currentCatId == 0 ? 'current-category' : '') ?>" data-id="0"><span class="cat-link">Все товары</span><span class="cat-toggle-wrapper" style="visibility: hidden;"></span></a></li>
+                    <li class="cat-node"><a href="/instock" class="cat-row <?= ($currentCatId == 0 ? 'current-category' : '') ?>" data-id="0"><span class="cat-link">Все товары</span><span class="cat-toggle-wrapper" style="visibility: hidden;"></span></a></li>
                     <?php foreach ($allCategories as $cat):
                         $pid = (int)($cat['parent_id'] ?? 0);
                         if ($pid !== 0) continue;
@@ -101,7 +101,7 @@ if ($searchQuery !== '') {
                     ?>
                         <li class="cat-node <?= $isCurrent ? 'open' : '' ?>">
                             <?php if ($hasChildren): ?>
-                                <a href="instock.php?cat=<?= $catId ?>" class="cat-row" data-id="<?= $catId ?>" aria-expanded="<?= $isCurrent ? 'true' : 'false' ?>" aria-controls="cat-<?= $catId ?>-children">
+                                <a href="/instock?cat=<?= $catId ?>" class="cat-row" data-id="<?= $catId ?>" aria-expanded="<?= $isCurrent ? 'true' : 'false' ?>" aria-controls="cat-<?= $catId ?>-children">
                                     <span class="cat-link <?= $isCurrent ? 'current-category' : '' ?>"><?= htmlspecialchars($cat['name'], ENT_QUOTES) ?></span>
                                     <span class="cat-toggle-wrapper"><svg class="cat-toggle-icon" viewBox="0 0 24 24"><path d="M12 5l-6 6 1.41 1.41L12 7.83l4.59 4.58L18 11z"/></svg></span>
                                 </a>
@@ -112,11 +112,11 @@ if ($searchQuery !== '') {
                                         $subId = (int)$sub['id'];
                                         $subIsCurrent = ($currentCatId === $subId);
                                     ?>
-                                        <li class="cat-node"><a href="instock.php?cat=<?= $subId ?>" class="cat-row <?= $subIsCurrent ? 'current-category' : '' ?>" data-id="<?= $subId ?>"><span class="cat-link"><?= htmlspecialchars($sub['name'], ENT_QUOTES) ?></span><span class="cat-toggle-wrapper" style="visibility: hidden;"></span></a></li>
+                                        <li class="cat-node"><a href="/instock?cat=<?= $subId ?>" class="cat-row <?= $subIsCurrent ? 'current-category' : '' ?>" data-id="<?= $subId ?>"><span class="cat-link"><?= htmlspecialchars($sub['name'], ENT_QUOTES) ?></span><span class="cat-toggle-wrapper" style="visibility: hidden;"></span></a></li>
                                     <?php endforeach; ?>
                                 </ul>
                             <?php else: ?>
-                                <a href="instock.php?cat=<?= $catId ?>" class="cat-row <?= $isCurrent ? 'current-category' : '' ?>" data-id="<?= $catId ?>"><span class="cat-link"><?= htmlspecialchars($cat['name'], ENT_QUOTES) ?></span><span class="cat-toggle-wrapper" style="visibility: hidden;"></span></a>
+                                <a href="/instock?cat=<?= $catId ?>" class="cat-row <?= $isCurrent ? 'current-category' : '' ?>" data-id="<?= $catId ?>"><span class="cat-link"><?= htmlspecialchars($cat['name'], ENT_QUOTES) ?></span><span class="cat-toggle-wrapper" style="visibility: hidden;"></span></a>
                             <?php endif; ?>
                         </li>
                     <?php endforeach; ?>
@@ -217,8 +217,8 @@ document.addEventListener('DOMContentLoaded', function() {
         searchInput.addEventListener('keydown', function(e) {
             if (e.key === 'Enter') {
                 const query = this.value.trim();
-                if (query) { window.location.href = '/instock.php?search=' + encodeURIComponent(query); }
-                else { window.location.href = '/instock.php'; }
+                if (query) { window.location.href = '/instock?search=' + encodeURIComponent(query); }
+                else { window.location.href = '/instock'; }
             }
         });
     }

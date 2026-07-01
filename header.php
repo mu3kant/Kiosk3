@@ -13,9 +13,9 @@ function is_active($path, $current) {
         return ($current === '/' || strpos($current, '/index.php') === 0) ? 'hp-nav--active' : '';
     }
 
-    // Каталог — подсвечиваем также на /catalog (лендинг), /catalog.php, /instock, /instock.php
+    // Каталог — подсвечиваем также на /catalog (лендинг), /catalog/order, /instock, /digital
     if ($path === '/catalog') {
-        if (strpos($current, '/catalog') === 0 || strpos($current, '/instock') === 0) {
+        if (strpos($current, '/catalog') === 0 || strpos($current, '/instock') === 0 || strpos($current, '/digital') === 0) {
             return 'hp-nav--active';
         }
         return '';
@@ -1228,7 +1228,7 @@ body .page-content, body .main, body .wrapper, body .container {
         if (!input) return;
         const query = input.value.trim();
         if (query) {
-            window.location.href = '/catalog.php?search=' + encodeURIComponent(query);
+            window.location.href = '/catalog/order?search=' + encodeURIComponent(query);
         }
     }
 
