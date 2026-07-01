@@ -90,34 +90,39 @@
     border: 1px solid #f0f0f0;
 }
 
-/* Кнопка категорий */
+/* Кнопка категорий — яркая, детская */
 .btn-categories-toggle {
-    background: transparent;
-    border: 1.5px solid #e8e8e8;
-    color: var(--text-main);
-    padding: 10px 18px;
+    background: linear-gradient(135deg, #FF6B35, #FF8F5E);
+    border: none;
+    color: #fff;
+    padding: 10px 20px;
     border-radius: 12px;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
     gap: 8px;
     font-size: 0.9rem;
-    font-weight: 700;
-    transition: all 0.2s;
+    font-weight: 800;
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
     max-width: 100%;
     min-height: 44px;
+    box-shadow: 0 4px 12px rgba(255, 107, 53, 0.3);
 }
 
 .btn-categories-toggle:hover {
-    border-color: var(--brand-orange);
-    background: var(--brand-orange-light);
-    color: var(--brand-orange);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(255, 107, 53, 0.4);
+}
+
+.btn-categories-toggle:active {
+    transform: translateY(0);
 }
 
 .btn-categories-toggle svg {
     width: 20px;
     height: 20px;
     flex-shrink: 0;
+    stroke: #fff;
 }
 
 .btn-categories-toggle .btn-text {
@@ -128,16 +133,16 @@
 }
 
 /* -----------------------------------------
-   ПОИСК В КАТАЛОГЕ
+   ПОИСК В КАТАЛОГЕ — яркий, с цветной обводкой
    ----------------------------------------- */
 .catalog-search {
     display: flex;
     align-items: center;
-    background: #f8f8f8;
+    background: #fff;
     border-radius: 12px;
     padding: 0 14px;
     height: 44px;
-    border: 1.5px solid transparent;
+    border: 2px solid #FFD6B8;
     transition: all 0.25s ease;
     flex: 1;
     min-width: 180px;
@@ -147,14 +152,13 @@
 
 .catalog-search:focus-within {
     border-color: var(--brand-orange);
-    background: #fff;
-    box-shadow: 0 0 0 4px rgba(255, 107, 53, 0.08);
+    box-shadow: 0 0 0 4px rgba(255, 107, 53, 0.12), 0 4px 12px rgba(255, 107, 53, 0.1);
 }
 
 .catalog-search .search-icon {
     width: 20px;
     height: 20px;
-    color: var(--text-light);
+    color: var(--brand-orange);
     flex-shrink: 0;
 }
 
@@ -197,46 +201,56 @@
 }
 
 /* -----------------------------------------
-   КНОПКА ФИЛЬТРОВ
+   КНОПКА ФИЛЬТРОВ — яркая, детская
    ----------------------------------------- */
 .btn-filters-toggle {
-    background: transparent;
-    border: 1.5px solid #e8e8e8;
-    color: var(--text-main);
-    padding: 10px 18px;
+    background: linear-gradient(135deg, #7B2FF7, #9B59F7);
+    border: none;
+    color: #fff;
+    padding: 10px 20px;
     border-radius: 12px;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
     gap: 8px;
     font-size: 0.9rem;
-    font-weight: 700;
-    transition: all 0.2s;
+    font-weight: 800;
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
     position: relative;
     min-height: 44px;
+    box-shadow: 0 4px 12px rgba(123, 47, 247, 0.3);
 }
 
 .btn-filters-toggle:hover {
-    border-color: var(--brand-orange);
-    color: var(--brand-orange);
-    background: var(--brand-orange-light);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(123, 47, 247, 0.4);
+}
+
+.btn-filters-toggle:active {
+    transform: translateY(0);
 }
 
 .btn-filters-toggle svg {
     width: 20px;
     height: 20px;
     flex-shrink: 0;
+    stroke: #fff;
+}
+
+.btn-filters-toggle svg circle {
+    fill: #fff;
 }
 
 .filter-active-dot {
-    width: 8px;
-    height: 8px;
+    width: 10px;
+    height: 10px;
     border-radius: 50%;
-    background: var(--brand-orange);
+    background: #FFD166;
     position: absolute;
-    top: 6px;
-    right: 6px;
-    box-shadow: 0 0 0 2px #fff;
+    top: 4px;
+    right: 4px;
+    box-shadow: 0 0 0 2px #7B2FF7;
+    animation: pulse 1.5s ease-in-out infinite;
 }
 
 /* -----------------------------------------
@@ -257,9 +271,9 @@
 
 .sort-select {
     padding: 8px 14px;
-    border: 1.5px solid #e8e8e8;
+    border: 2px solid #FFD6B8;
     border-radius: 10px;
-    background: #f8f8f8;
+    background: #fff;
     font-size: 0.88rem;
     color: var(--text-main);
     cursor: pointer;
@@ -271,8 +285,7 @@
 
 .sort-select:focus {
     border-color: var(--brand-orange);
-    background: #fff;
-    box-shadow: 0 0 0 3px rgba(255, 107, 53, 0.08);
+    box-shadow: 0 0 0 3px rgba(255, 107, 53, 0.12);
 }
 
 /* -----------------------------------------
@@ -436,7 +449,7 @@
 
 .price-field input {
     padding: 10px 14px;
-    border: 1.5px solid #e8e8e8;
+    border: 2px solid #FFD6B8;
     border-radius: 10px;
     font-size: 0.95rem;
     color: var(--text-main);
@@ -445,13 +458,12 @@
     box-sizing: border-box;
     transition: all 0.2s;
     font-weight: 600;
-    background: #fafafa;
+    background: #fff;
 }
 
 .price-field input:focus {
     border-color: var(--brand-orange);
-    background: #fff;
-    box-shadow: 0 0 0 3px rgba(255, 107, 53, 0.08);
+    box-shadow: 0 0 0 3px rgba(255, 107, 53, 0.12);
 }
 
 .price-sep {
@@ -503,7 +515,7 @@
 .filter-apply-btn {
     width: 100%;
     padding: 14px;
-    background: var(--brand-orange);
+    background: var(--gradient-orange);
     color: #fff;
     border: none;
     border-radius: 12px;
@@ -513,12 +525,12 @@
     transition: all 0.2s;
     margin-top: 8px;
     min-height: 48px;
+    box-shadow: 0 4px 12px rgba(255, 107, 53, 0.3);
 }
 
 .filter-apply-btn:hover {
-    background: var(--brand-orange-hover);
-    transform: translateY(-1px);
-    box-shadow: 0 4px 16px rgba(255, 107, 53, 0.3);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(255, 107, 53, 0.4);
 }
 
 .filter-reset-link {
@@ -596,7 +608,7 @@
 }
 
 /* -----------------------------------------
-   ПЕРЕКЛЮЧАТЕЛЬ ВИДА (плитка / списо��)
+   ПЕРЕКЛЮЧАТЕЛЬ ВИДА (плитка / список)
    ----------------------------------------- */
 .view-switcher {
     display: flex;
@@ -605,7 +617,7 @@
 
 .view-btn {
     background: transparent;
-    border: 1.5px solid #e8e8e8;
+    border: 2px solid #FFD6B8;
     color: var(--text-light);
     padding: 8px 14px;
     border-radius: 10px;
@@ -626,9 +638,10 @@
 }
 
 .view-btn.active {
-    background: var(--brand-orange);
+    background: var(--gradient-orange);
     border-color: var(--brand-orange);
     color: #fff;
+    box-shadow: 0 4px 12px rgba(255, 107, 53, 0.3);
 }
 
 .view-btn svg {
@@ -874,7 +887,7 @@
 }
 
 /* =========================================
-   КНОПКА КОРЗИНЫ
+   КНОПКА КОРЗИНЫ — ПЛАВНАЯ АНИМАЦИЯ
    ========================================= */
 .card-actions {
     padding: 0 16px 14px;
@@ -889,7 +902,7 @@
     border-radius: 12px;
     overflow: hidden;
     border: 1.5px solid var(--brand-orange);
-    transition: all 0.2s;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .cart-btn-group:hover {
@@ -906,7 +919,7 @@
     cursor: pointer;
     font-weight: 800;
     font-size: 0.88rem;
-    transition: all 0.25s;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     letter-spacing: 0.3px;
     display: flex;
     align-items: center;
@@ -928,14 +941,14 @@
     height: 16px;
     flex-shrink: 0;
     display: block;
-    transition: all 0.25s;
+    transition: all 0.3s;
 }
 
 .btn-cart:hover .btn-icon {
     stroke: #fff;
 }
 
-/* Когда товар в корзине */
+/* Когда товар в корзине — плавная анимация */
 .cart-btn-group.in-cart {
     border-color: var(--brand-green);
 }
@@ -947,6 +960,8 @@
     background: var(--brand-green);
     color: #fff;
     border-radius: 0;
+    transform: scale(0.9);
+    transform-origin: left center;
 }
 
 .cart-btn-group.in-cart .btn-cart:hover {
@@ -957,7 +972,7 @@
     stroke: #fff;
 }
 
-/* Счётчик количества */
+/* Счётчик количества — плавное появление */
 .cart-btn-group .cart-qty-control {
     display: none;
 }
@@ -969,6 +984,22 @@
     padding: 12px 10px;
     background: var(--brand-green);
     flex-shrink: 0;
+    animation: qtySlideIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes qtySlideIn {
+    from {
+        opacity: 0;
+        transform: translateX(-10px) scale(0.8);
+        max-width: 0;
+        padding: 12px 0;
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0) scale(1);
+        max-width: 100px;
+        padding: 12px 10px;
+    }
 }
 
 .cart-btn-group .cart-qty-btn {
@@ -1102,6 +1133,7 @@
     border-radius: 10px;
     overflow: hidden;
     border: 1.5px solid var(--brand-orange);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .list-btn-cart {
@@ -1113,7 +1145,7 @@
     cursor: pointer;
     font-weight: 800;
     font-size: 0.88rem;
-    transition: all 0.25s;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     white-space: nowrap;
     display: flex;
     align-items: center;
@@ -1150,6 +1182,8 @@
     background: var(--brand-green);
     color: #fff;
     border-radius: 0;
+    transform: scale(0.9);
+    transform-origin: left center;
 }
 
 .list-actions .cart-btn-group.in-cart .list-btn-cart:hover {
@@ -1163,6 +1197,7 @@
     padding: 10px 10px;
     background: var(--brand-green);
     flex-shrink: 0;
+    animation: qtySlideIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .list-actions .cart-btn-group .cart-qty-btn {
@@ -1428,6 +1463,17 @@
     font-weight: 800 !important;
 }
 
+/* Подсветка текущей подкатегории */
+.current-category .cat-link {
+    position: relative;
+}
+
+.current-category .cat-link::before {
+    content: '→ ';
+    color: var(--brand-orange);
+    font-weight: 800;
+}
+
 /* =========================================
    АДАПТИВНОСТЬ
    ========================================= */
@@ -1501,6 +1547,7 @@
 
     .cart-btn-group.in-cart .btn-cart {
         padding: 10px 12px;
+        transform: scale(0.9);
     }
 
     .cart-btn-group.in-cart .cart-qty-control {
@@ -1547,6 +1594,7 @@
 
     .list-actions .cart-btn-group.in-cart .list-btn-cart {
         padding: 10px 12px;
+        transform: scale(0.9);
     }
 
     .list-actions .cart-btn-group.in-cart .cart-qty-control {
@@ -1586,6 +1634,7 @@
 
     .cart-btn-group.in-cart .btn-cart {
         padding: 8px 10px;
+        transform: scale(0.9);
     }
 
     .cart-btn-group.in-cart .cart-qty-control {

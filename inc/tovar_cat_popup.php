@@ -39,6 +39,8 @@
             <!-- Характеристики -->
             <div class="product-chars">
                 <div id="popupDimensions" class="chars-row"></div>
+                <div id="popupAge" class="chars-row"></div>
+                <div id="popupMaterial" class="chars-row"></div>
                 <div id="popupBrandCountry" class="chars-row"></div>
                 <div id="popupMorozBlock" class="chars-row badge-warning">
                     <svg class="icon-cold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><circle cx="7" cy="17" r="1"/><circle cx="12" cy="18" r="1"/><circle cx="17" cy="17" r="1"/></svg>

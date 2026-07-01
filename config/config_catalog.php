@@ -183,7 +183,7 @@ if (!empty($whereConditions)) {
     $whereSQL = 'WHERE ' . implode(' AND ', $whereConditions);
 }
 
-// Сортиров��а
+// Сортировка
 switch ($sort) {
     case 'price_asc':
         $orderSQL = 'ORDER BY price ASC';
@@ -222,6 +222,7 @@ if ($totalProducts > 0) {
                 dlina, shirina, vysota, 
                 brand_name, country_name, 
                 art_full, moroz, description,
+                age, material,
                 img_1, img_2, img_3, img_4, img_5, img_6, img_7, img_8 
             FROM products 
             $whereSQL

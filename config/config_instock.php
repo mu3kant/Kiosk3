@@ -101,6 +101,7 @@ if ($totalProducts > 0 && !empty($targetCategoryIds)) {
                 dlina, shirina, vysota, 
                 brand_name, country_name, 
                 art_full, moroz, description,
+                age, material,
                 img_1, img_2, img_3, img_4, img_5, img_6, img_7, img_8 
             FROM " . INSTOCK_PRODUCTS_TABLE . " 
             WHERE category_id IN ($placeholders)

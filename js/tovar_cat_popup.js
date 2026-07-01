@@ -12,6 +12,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const artFullEl = document.getElementById('popupArtFull');
   const priceEl = document.getElementById('popupPrice');
   const dimEl = document.getElementById('popupDimensions');
+  const ageEl = document.getElementById('popupAge');
+  const materialEl = document.getElementById('popupMaterial');
   const brandEl = document.getElementById('popupBrandCountry');
   const morozBlock = document.getElementById('popupMorozBlock');
   const descEl = document.getElementById('popupDescription');
@@ -154,6 +156,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Габариты одной строкой
     renderDimensions(product.dlina, product.shirina, product.vysota);
+
+    // Возраст
+    renderChars(ageEl, product.age ? [{ label: 'Возраст:', value: product.age }] : []);
+
+    // Материал
+    renderChars(materialEl, product.material ? [{ label: 'Материал:', value: product.material }] : []);
 
     // Бренд и страна — каждая с новой строки
     const brandItems = [];
@@ -328,6 +336,8 @@ document.addEventListener('DOMContentLoaded', () => {
         vysota: el.dataset.vysota || '',
         brand: el.dataset.brandName || '',
         country: el.dataset.countryName || '',
+        age: el.dataset.age || '',
+        material: el.dataset.material || '',
         moroz: parseInt(el.dataset.moroz, 10) || 0,
         description: el.dataset.description || '',
         images: el.dataset.images || '[]'
