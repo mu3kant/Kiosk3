@@ -6,7 +6,7 @@
  * 
  * Разбирает XML с русскими тегами:
  *   - Классификатор (свойства товаров + категории)
- *   - Ката��ог (товары)
+ *   - Каталог (товары)
  *   - ПакетПредложений (цены + остатки)
  *   - Картинка (изображения)
  * 
@@ -19,6 +19,10 @@
  * 
  * Категории (группы) МойСклад помещает в Классификатор, а не в Каталог.
  * Цены могут быть как внутри товара, так и в ПакетПредложений.
+ * 
+ * В новом формате МойСклад использует base64 URL-safe encoding (22 символа)
+ * для идентификаторов товаров и изображений. Этот класс умеет декодировать
+ * такие идентификаторы в стандартный UUID.
  */
 
 class CmlParser
@@ -43,8 +47,65 @@ class CmlParser
      */
     private function stripNamespaces(string $xmlString): string
     {
-        // Удаляем xmlns="..." и xmlns:префикс="..."
+        // Удаляем xmlns=\"...\" и xmlns:префикс=\"...\"
         return preg_replace('/\s+xmlns[^=]*=\s*["\'][^"\']*["\']/i', '', $xmlString);
+    }
+
+    /**
+     * Декодировать base64 URL-safe в UUID (hex с дефисами).
+     * 
+     * МойСклад в новом формате использует base64 URL-safe encoding (без паддинга '=')
+     * для идентификаторов товаров, изображений и т.д.
+     * Например: bQSvUknbhYLXP06wPyqJa3 -> UUID
+     *
+     * @param string $base64 Base64 URL-safe строка (22 символа)
+     * @return string|null UUID в формате xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx или null
+     */
+    private function base64ToUuid(string $base64): ?string
+    {
+        // Проверяем длину: base64 URL-safe UUID без паддинга = 22 символа
+        if (strlen($base64) !== 22) {
+            return null;
+        }
+
+        // Восстанавливаем паддинг
+        $padded = $base64 . '==';
+
+        // Заменяем URL-safe символы на стандартные base64
+        $standard = strtr($padded, '-_', '+/');
+
+        $decoded = @base64_decode($standard, true);
+        if ($decoded === false || strlen($decoded) !== 16) {
+            return null;
+        }
+
+        // Форматируем как UUID: xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
+        $hex = bin2hex($decoded);
+        return sprintf(
+            '%s-%s-%s-%s-%s',
+            substr($hex, 0, 8),
+            substr($hex, 8, 4),
+            substr($hex, 12, 4),
+            substr($hex, 16, 4),
+            substr($hex, 20, 12)
+        );
+    }
+
+    /**
+     * Преобразовать идентификатор в единый формат для поиска в БД.
+     * Если идентификатор — base64 (22 символа), декодирует в UUID.
+     * Иначе возвращает как есть.
+     */
+    private function normalizeId(string $id): string
+    {
+        // Если это base64 URL-safe (22 символа) — декодируем в UUID
+        if (preg_match('/^[A-Za-z0-9\-_]{22}$/', $id)) {
+            $uuid = $this->base64ToUuid($id);
+            if ($uuid !== null) {
+                return $uuid;
+            }
+        }
+        return $id;
     }
 
     /**
@@ -81,7 +142,7 @@ class CmlParser
             ];
         }
 
-        // Парсим классификатор (свойства + категории)
+        // П��рсим классификатор (свойства + категории)
         $this->parseClassifierFromXml($xml);
 
         // Парсим каталог
@@ -346,7 +407,7 @@ class CmlParser
      * 
      * parent_id назначается исходя из вложенности:
      *   - Верхняя группа: parent_id = null
-     *   - Вложенная группа: parent_id = ID родительской группы в БД
+     *   - Вложенная группа: parent_id = ID родительской категории в БД
      */
     private function parseGroups(array $groups, ?int $parentDbId): void
     {
@@ -435,12 +496,12 @@ class CmlParser
                     $price = (float)str_replace(',', '.', (string)$productPrices[0]);
                 }
             }
-            // Вариант 3: <Цена><Представление> — парсим число из строки вида "540 руб."
+            // Вариант 3: <Цена><Представление> — парсим число из строки вида \"540 руб.\"
             if ($price == 0) {
                 $productPrices = $product->xpath('Цена/Представление');
                 if (!empty($productPrices)) {
                     $priceStr = (string)$productPrices[0];
-                    if (preg_match('/(\d+[\.,]?\d*)/', $priceStr, $m)) {
+                    if (preg_match('/(\d+[\.]?\d*)/', $priceStr, $m)) {
                         $price = (float)str_replace(',', '.', $m[1]);
                     }
                 }
@@ -450,7 +511,7 @@ class CmlParser
                 $productPrices = $product->xpath('Цены/Цена/Представление');
                 if (!empty($productPrices)) {
                     $priceStr = (string)$productPrices[0];
-                    if (preg_match('/(\d+[\.,]?\d*)/', $priceStr, $m)) {
+                    if (preg_match('/(\d+[\.]?\d*)/', $priceStr, $m)) {
                         $price = (float)str_replace(',', '.', $m[1]);
                     }
                 }
@@ -669,6 +730,13 @@ class CmlParser
     // ПАРСИНГ ПАКЕТА ПРЕДЛОЖЕНИЙ (цены + остатки)
     // ============================================================
 
+    /**
+     * Парсинг предложений (цен и остатков) из секции ПакетПредложений.
+     * 
+     * В новом формате МойСклад идентификаторы предложений могут быть
+     * в base64 URL-safe encoding (22 символа). Перед поиском товара в БД
+     * такие идентификаторы декодируются в стандартный UUID.
+     */
     private function parseOffersPackage(SimpleXMLElement $offersPackage): void
     {
         $offers = $offersPackage->xpath('Предложения/Предложение');
@@ -682,6 +750,9 @@ class CmlParser
             if (empty($externalId)) {
                 continue;
             }
+
+            // Нормализуем ID: если это base64 (22 символа) — декодируем в UUID
+            $lookupId = $this->normalizeId($externalId);
 
             // Получаем цену
             $price = 0;
@@ -699,11 +770,11 @@ class CmlParser
             }
 
             // Обновляем только цену и количество (не затрагивая другие поля)
-            $updated = $this->db->updateProductPriceAndQuantity($externalId, $price, $quantity);
+            $updated = $this->db->updateProductPriceAndQuantity($lookupId, $price, $quantity);
             if ($updated) {
-                $this->log[] = "Предложение: {$externalId} — цена {$price} руб., остаток {$quantity}";
+                $this->log[] = "Предложение: {$externalId} -> {$lookupId} — цена {$price} руб., остаток {$quantity}";
             } else {
-                $this->log[] = "Предложение: {$externalId} — товар не найден в каталоге, пропускаем";
+                $this->log[] = "Предложение: {$externalId} -> {$lookupId} — товар не найден в каталоге, пропускаем";
             }
 
             $this->processedProductIds[] = $externalId;
@@ -719,6 +790,9 @@ class CmlParser
      * МойСклад может прислать картинки как в отдельном файле,
      * так и в том же файле, что и каталог (внутри <Товар>).
      * Все картинки сохраняются в img_1 ... img_8.
+     * 
+     * В новом формате идентификаторы товаров и картинок могут быть
+     * в base64 URL-safe encoding — они автоматически декодируются.
      * 
      * @param string $xmlString
      * @param ImageDownloader $downloader
@@ -758,6 +832,9 @@ class CmlParser
                 continue;
             }
 
+            // Нормализуем ID: если это base64 (22 символа) — декодируем в UUID
+            $lookupId = $this->normalizeId($externalId);
+
             // Получаем все ссылки на картинки
             $imageRefs = [];
             $images = $product->xpath('Картинка');
@@ -772,10 +849,10 @@ class CmlParser
                 continue;
             }
 
-            // Находим товар в БД
-            $productData = $this->db->getProductByExternalIdFull($externalId);
+            // Находим товар в БД по нормализованному ID
+            $productData = $this->db->getProductByExternalIdFull($lookupId);
             if (!$productData) {
-                $this->log[] = "Картинка: товар {$externalId} не найден, пропускаем";
+                $this->log[] = "Картинка: товар {$externalId} -> {$lookupId} не найден, пропускаем";
                 continue;
             }
 
@@ -783,13 +860,13 @@ class CmlParser
             $downloadedUrls = [];
             $maxImages = min(count($imageRefs), 8);
             for ($i = 0; $i < $maxImages; $i++) {
-                $result = $downloader->download($imageRefs[$i], $externalId, $i);
+                $result = $downloader->download($imageRefs[$i], $lookupId, $i);
                 if ($result['success']) {
                     $downloadedUrls[] = $result['url'];
-                    $this->log[] = "Картинка {$externalId}[{$i}]: -> {$result['url']}";
+                    $this->log[] = "Картинка {$lookupId}[{$i}]: -> {$result['url']}";
                     $totalDownloaded++;
                 } else {
-                    $this->log[] = "Ошибка картинки {$externalId}[{$i}]: {$result['error']}";
+                    $this->log[] = "Ошибка картинки {$lookupId}[{$i}]: {$result['error']}";
                 }
             }
 

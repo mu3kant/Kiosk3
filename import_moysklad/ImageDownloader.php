@@ -13,8 +13,13 @@
  * 
  * Также поддерживается новый формат, где идентификатор передан
  * в base64 URL-safe encoding (22 символа без паддинга).
- * В этом случае файл изображения уже загружен на шаге file
- * во временную директорию и его нужно скопировать оттуда.
+ * В этом случае файл изображения может быть загружен на шаге file
+ * во временную директорию, и его нужно скопировать оттуда.
+ * 
+ * Поиск во временной директории выполняется по нескольким шаблонам:
+ *   - {uuid}_imageid.*  (старый формат имени файла)
+ *   - {uuid}.*          (UUID как имя файла)
+ *   - {base64}.*        (base64 строка как имя файла)
  */
 
 class ImageDownloader
@@ -76,22 +81,45 @@ class ImageDownloader
     }
 
     /**
-     * Поиск файла изображения во временной директории по UUID.
+     * Поиск файла изображения во временной директории по UUID или base64.
+     * 
+     * МойСклад может загружать файлы изображений на шаге file с разными
+     * именами. Ищем по нескольким шаблонам:
+     *   1. {uuid}_imageid.*  — старый формат
+     *   2. {uuid}.*          — UUID как имя файла
+     *   3. {base64}.*        — base64 строка как имя файла (новый формат)
      *
-     * @param string $uuid UUID изображения
+     * @param string $uuid    UUID изображения
+     * @param string $base64  Исходная base64 строка (для поиска по base64-имени)
      * @return string|null Абсолютный путь к файлу или null
      */
-    private function findInTempDir(string $uuid): ?string
+    private function findInTempDir(string $uuid, string $base64 = ''): ?string
     {
         if (empty($this->tempDir)) {
             return null;
         }
 
-        // Ищем файлы вида {uuid}_imageid.* во временной директории
+        // Шаблон 1: {uuid}_imageid.* (старый формат МойСклад)
         $pattern = $this->tempDir . '/' . $uuid . '_imageid.*';
         $files = glob($pattern);
         if (!empty($files)) {
             return $files[0];
+        }
+
+        // Шаблон 2: {uuid}.* (UUID как имя файла)
+        $pattern = $this->tempDir . '/' . $uuid . '.*';
+        $files = glob($pattern);
+        if (!empty($files)) {
+            return $files[0];
+        }
+
+        // Шаблон 3: {base64}.* (base64 строка как имя файла, новый формат)
+        if (!empty($base64)) {
+            $pattern = $this->tempDir . '/' . $base64 . '.*';
+            $files = glob($pattern);
+            if (!empty($files)) {
+                return $files[0];
+            }
         }
 
         return null;
@@ -127,6 +155,7 @@ class ImageDownloader
 
         // Пробуем найти UUID из разных форматов
         $uuid = null;
+        $base64Input = '';
 
         // Вариант 1: Прямой UUID в имени файла (старый формат)
         // 872f00d0-d1c9-4360-89fa-43c1f59a778c_imageid.jpg
@@ -137,6 +166,7 @@ class ImageDownloader
         // Вариант 2: Base64 URL-safe encoded UUID (новый формат МойСклад)
         // GpLMwswhir6eutHKtAfyt3 (22 символа, без паддинга)
         if ($uuid === null && preg_match('/^[A-Za-z0-9\-_]{22}$/', $imageRef)) {
+            $base64Input = $imageRef;
             $decodedUuid = $this->base64ToUuid($imageRef);
             if ($decodedUuid !== null) {
                 $uuid = $decodedUuid;
@@ -145,7 +175,7 @@ class ImageDownloader
 
         // Если нашли UUID — ищем файл во временной директории
         if ($uuid !== null) {
-            $tempFile = $this->findInTempDir($uuid);
+            $tempFile = $this->findInTempDir($uuid, $base64Input);
             if ($tempFile !== null) {
                 // Копируем из временной директории в целевую
                 $ext = strtolower(pathinfo($tempFile, PATHINFO_EXTENSION));

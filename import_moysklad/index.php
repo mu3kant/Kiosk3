@@ -8,6 +8,12 @@
  *   Старый (1С): ?type=sale&mode=checkauth | mode=init | mode=file | mode=import
  * 
  * МойСклад отправляет HTTP Basic Auth (логин/пароль из config.php).
+ * 
+ * ВАЖНО: МойСклад может делать два import-запроса подряд:
+ *   1. import.xml — каталог (товары, категории, свойства, картинки)
+ *   2. offers.xml — предложения (цены, остатки)
+ * Файлы НЕ удаляются после первого import, чтобы второй мог их обработать.
+ * Очистка временной директории происходит только на шаге init.
  */
 
 // ============================================================
@@ -382,8 +388,8 @@ switch ($step) {
                     }
                 }
 
-                // Удаляем обработанный файл
-                @unlink($filePath);
+                // НЕ удаляем файлы — МойСклад может сделать второй import-запрос
+                // с offers.xml, и файлы должны быть доступны
                 unset($xmlContent);
             }
 
@@ -402,16 +408,9 @@ switch ($step) {
                 }
             }
 
-            // Очищаем временные файлы (кроме import.log)
-            $oldFiles = glob(CML_TEMP_DIR . '/*');
-            if ($oldFiles) {
-                foreach ($oldFiles as $f) {
-                    $bn = basename($f);
-                    if (!in_array($bn, ['import.log', '.gitkeep', '.', '..'])) {
-                        @unlink($f);
-                    }
-                }
-            }
+            // НЕ очищаем временные файлы — МойСклад может сделать
+            // второй import-запрос с offers.xml. Очистка происходит
+            // только на шаге init.
 
             echo "success\nmoysklad\n1\n";
             cml_log("  -> IMPORT OK: {$totalProcessed} товаров");
