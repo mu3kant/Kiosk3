@@ -698,8 +698,7 @@
 }
 
 /* =========================================
-   СЕТКА (GRID) ТОВАРОВ — АДАПТИВНАЯ
-   ДЛЯ ПЛАНШЕТА НА КАССЕ: 2 КОЛОНКИ
+   СЕТКА (GRID) ТОВАРОВ — УЛУЧШЕННАЯ АДАПТИВНОСТЬ
    ========================================= */
 .products-grid {
     display: grid;
@@ -714,24 +713,58 @@
 .products-container[data-view="list"] .products-grid { display: none; }
 .products-container[data-view="list"] .products-list { display: flex; }
 
-/* Мобильные и планшеты (основной сценарий — касса): 2 колонки */
-@media (max-width: 900px) {
+/* Очень маленькие экраны (до 400px) и старые телефоны: 1 колонка */
+@media (max-width: 400px) {
+    .products-grid {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+}
+
+/* Современные телефоны (401px — 600px): 2 колонки */
+@media (min-width: 401px) and (max-width: 600px) {
+    .products-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+    }
+}
+
+/* Большие телефоны / маленькие планшеты (601px — 768px): 2 колонки */
+@media (min-width: 601px) and (max-width: 768px) {
     .products-grid {
         grid-template-columns: repeat(2, 1fr);
         gap: 14px;
     }
 }
 
-@media (min-width: 901px) and (max-width: 1300px) {
+/* Планшеты (769px — 1024px): 3 колонки */
+@media (min-width: 769px) and (max-width: 1024px) {
     .products-grid {
         grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+    }
+}
+
+/* Большие планшеты / маленькие ноутбуки (1025px — 1280px): 4 колонки */
+@media (min-width: 1025px) and (max-width: 1280px) {
+    .products-grid {
+        grid-template-columns: repeat(4, 1fr);
         gap: 18px;
     }
 }
 
-@media (min-width: 1301px) {
+/* Десктопы (1281px — 1600px): 4 колонки */
+@media (min-width: 1281px) and (max-width: 1600px) {
     .products-grid {
         grid-template-columns: repeat(4, 1fr);
+        gap: 20px;
+    }
+}
+
+/* Широкие десктопы (1601px+): 5 колонок */
+@media (min-width: 1601px) {
+    .products-grid {
+        grid-template-columns: repeat(5, 1fr);
         gap: 24px;
     }
 }
