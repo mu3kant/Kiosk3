@@ -124,6 +124,8 @@ class InstockDatabase
             'art_full'    => $data['art_full'] ?? '',
             'shtrih'      => $data['shtrih'] ?? '',
             'moroz'       => (int)($data['moroz'] ?? 0),
+            'material'    => $data['material'] ?? '',
+            'age'         => $data['age'] ?? '',
             'description' => $data['description'] ?? '',
             'category_id' => $data['category_id'] ?? null,
             'quantity'    => (float)($data['quantity'] ?? 0),

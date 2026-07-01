@@ -50,6 +50,8 @@ CREATE TABLE IF NOT EXISTS `products_instock` (
   `cancel` int(11) NOT NULL DEFAULT 0,
   `kratno` int(11) NOT NULL DEFAULT 0,
   `shtrih` varchar(255) DEFAULT NULL,
+  `material` varchar(255) DEFAULT NULL COMMENT 'Материал',
+  `age` varchar(255) DEFAULT NULL COMMENT 'Возраст',
   `img_1` varchar(500) DEFAULT NULL,
   `img_2` varchar(500) DEFAULT NULL,
   `img_3` varchar(500) DEFAULT NULL,

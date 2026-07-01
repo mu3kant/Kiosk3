@@ -48,7 +48,7 @@ class CmlParser
     }
 
     /**
-     * Полный раз��ор XML (каталог + предложения вместе).
+     * Полный разбор XML (каталог + предложения вместе).
      * Используется, когда не важен порядок обработки.
      * 
      * @param string $xmlString Содержимое XML-файла
@@ -245,7 +245,7 @@ class CmlParser
      */
     private function findOffersPackage(SimpleXMLElement $xml): ?SimpleXMLElement
     {
-        $offersNodes = $xml->xpath('//ПакетПредложений');
+        $offersNodes = $xml->xpath('//ПакетП��едложений');
         if (!empty($offersNodes)) {
             return $offersNodes[0];
         }
@@ -385,7 +385,7 @@ class CmlParser
      *       <Ид>uuid</Ид>
      *       <Наименование>Название</Наименование>
      *       <Артикул>артикул</Артикул>
-     *       <Описание>Описание товара</Описание>
+     *       <Описание>Описа��ие товара</Описание>
      *       <Цена>
      *         <ЦенаЗаЕдиницу>100</ЦенаЗаЕдиницу>
      *       </Цена>
@@ -460,6 +460,8 @@ class CmlParser
                 'art_full'    => $properties['art_full'] ?? $article,
                 'shtrih'      => $properties['shtrih'] ?? '',
                 'moroz'       => $properties['moroz'] ?? 0,
+                'material'    => $properties['material'] ?? '',
+                'age'         => $properties['age'] ?? '',
                 'quantity'    => 0,
             ];
 
@@ -493,6 +495,7 @@ class CmlParser
             'purchase_price' => 0,
             'shtrih'         => '',
             'material'       => '',
+            'age'            => '',
             'weight'         => '',
             'dimensions'     => '',
         ];
@@ -573,6 +576,12 @@ class CmlParser
 
                 case 'материал':
                     $result['material'] = $propValue;
+                    break;
+
+                case 'возраст':
+                case 'возраст, лет':
+                case 'рекомендуемый возраст':
+                    $result['age'] = $propValue;
                     break;
 
                 case 'морозостойкость':
