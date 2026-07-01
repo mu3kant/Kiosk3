@@ -20,6 +20,7 @@
         page: 1,
         columns: 3,
         isVertical: false,
+        isDark: true,
         products: [],
         totalPages: 1,
         cartItems: [],
@@ -28,7 +29,6 @@
         currentProduct: null,
         phoneDigits: '',
         orderNumber: '',
-        // Для поиска с разделением
         searchSectionProducts: [],
         searchOtherProducts: [],
         searchTotalSection: 0,
@@ -81,6 +81,97 @@
         dom.searchResults = $('kioskSearchResults');
         dom.searchSection = $('kioskSearchSection');
         dom.searchOther = $('kioskSearchOther');
+        dom.themeToggle = $('kioskThemeToggle');
+    }
+
+    // ===== АВТООРИЕНТАЦИЯ =====
+    function detectOrientation() {
+        const isPortrait = window.matchMedia('(orientation: portrait)').matches;
+        state.isVertical = isPortrait;
+        dom.body.classList.toggle('is-vertical', isPortrait);
+        
+        // Автовыбор колонок
+        state.columns = isPortrait ? 2 : 3;
+        updateColumnControls();
+        
+        if (state.currentSection === 'catalog') {
+            renderProducts(state.products);
+        }
+    }
+
+    function setupOrientationListener() {
+        detectOrientation();
+        
+        // Слушаем изменение ориентации
+        if (screen.orientation) {
+            screen.orientation.addEventListener('change', function() {
+                setTimeout(detectOrientation, 300);
+            });
+        }
+        
+        // Fallback для старых браузеров
+        window.addEventListener('resize', function() {
+            clearTimeout(window._orientTimer);
+            window._orientTimer = setTimeout(detectOrientation, 500);
+        });
+        
+        // Также слушаем matchMedia
+        const mql = window.matchMedia('(orientation: portrait)');
+        if (mql.addEventListener) {
+            mql.addEventListener('change', function() {
+                setTimeout(detectOrientation, 300);
+            });
+        }
+    }
+
+    // ===== ТЕМА =====
+    function toggleTheme() {
+        state.isDark = !state.isDark;
+        dom.body.classList.toggle('kiosk-light', !state.isDark);
+        
+        // Меняем иконку
+        if (dom.themeToggle) {
+            if (state.isDark) {
+                dom.themeToggle.innerHTML = `
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                    </svg>`;
+            } else {
+                dom.themeToggle.innerHTML = `
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="5"/>
+                        <line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+                        <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+                    </svg>`;
+            }
+        }
+        
+        // Сохраняем в localStorage
+        try {
+            localStorage.setItem('kiosk_theme', state.isDark ? 'dark' : 'light');
+        } catch(e) {}
+    }
+
+    function loadTheme() {
+        try {
+            const saved = localStorage.getItem('kiosk_theme');
+            if (saved === 'light') {
+                state.isDark = false;
+                dom.body.classList.add('kiosk-light');
+                if (dom.themeToggle) {
+                    dom.themeToggle.innerHTML = `
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="5"/>
+                            <line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+                            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+                            <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+                            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+                        </svg>`;
+                }
+            }
+        } catch(e) {}
     }
 
     // ===== НАВИГАЦИЯ =====
@@ -172,18 +263,14 @@
         }
 
         if (state.currentSection === 'home') {
-            // С главной — ищем во всех базах, показываем в каталоге products
             goToCatalog('products', '🔍 Результаты поиска');
-            // После загрузки каталога покажем результаты
             return;
         }
 
-        // Мы в каталоге — ищем с разделением
         dom.searchResults.style.display = 'block';
         dom.searchSection.innerHTML = '<div class="kiosk-loading" style="padding:20px;">⏳ Поиск в разделе...</div>';
         dom.searchOther.innerHTML = '<div class="kiosk-loading" style="padding:20px;">⏳ Поиск в других разделах...</div>';
         
-        // Параллельные запросы
         const sectionParams = new URLSearchParams({
             action: 'get_products',
             source: state.currentSource,
@@ -196,7 +283,6 @@
 
         const otherSources = ['products', 'products_instock', 'products_digital'].filter(s => s !== state.currentSource);
         
-        // Запрос в текущем разделе
         fetch(`/kiosk/api.php?${sectionParams}`)
             .then(r => r.json())
             .then(data => {
@@ -208,7 +294,6 @@
             })
             .catch(() => {});
 
-        // Запросы в других разделах
         let otherAll = [];
         let otherTotal = 0;
         let completed = 0;
@@ -251,14 +336,12 @@
                 });
         });
 
-        // Если других источников нет — показываем пусто
         if (otherSources.length === 0) {
             state.searchOtherProducts = [];
             state.searchTotalOther = 0;
             renderSearchOther();
         }
 
-        // Также загружаем основную сетку
         loadProducts();
     }
 
@@ -294,7 +377,7 @@
             <div class="kiosk-search-section">
                 <div class="kiosk-search-section-title">🔍 В разделе «${escapeHtml(sectionName)}»</div>
                 <div class="kiosk-search-section-count">Найдено ${total} товаров</div>
-                <div style="margin-top:6px;font-size:0.9rem;color:var(--text-main);">${itemsHtml}</div>
+                <div style="margin-top:6px;font-size:0.9rem;color:var(--k-text);">${itemsHtml}</div>
             </div>
         `;
     }
@@ -313,7 +396,6 @@
             return;
         }
 
-        // Группируем по источникам
         const grouped = {};
         items.forEach(p => {
             const src = p._source || 'unknown';
@@ -344,11 +426,7 @@
         `;
     }
 
-    // Глобальные функции для onclick
-    window._kioskOpenProduct = function(id) {
-        goToProduct(id);
-    };
-
+    window._kioskOpenProduct = function(id) { goToProduct(id); };
     window._kioskGoToSource = function(source) {
         const names = {
             'products': '📦 Товары для предзаказа',
@@ -358,7 +436,6 @@
         state.searchQuery = dom.searchInput.value.trim();
         goToCatalog(source, names[source] || 'Каталог');
     };
-
     window._kioskSearchAll = function() {
         const query = dom.searchInput.value.trim();
         if (query) {
@@ -404,7 +481,7 @@
 
     function renderProducts(products) {
         if (!products || products.length === 0) {
-            dom.products.innerHTML = '<p style="text-align:center;padding:60px 20px;color:#999;font-weight:700;font-size:1.2rem;">😕 Товары не найдены</p>';
+            dom.products.innerHTML = '<p style="text-align:center;padding:60px 20px;color:var(--k-text-secondary);font-weight:700;font-size:1.2rem;">😕 Товары не найдены</p>';
             return;
         }
 
@@ -438,7 +515,6 @@
 
         html += '</div>';
 
-        // Пагинация
         if (state.totalPages > 1) {
             html += '<div style="display:flex;justify-content:center;gap:8px;padding:16px 0;">';
             for (let i = 1; i <= state.totalPages; i++) {
@@ -494,7 +570,6 @@
             </div>
         `;
 
-        // Переключение миниатюр
         dom.fullContent.querySelectorAll('.kiosk-full-thumb').forEach(el => {
             el.addEventListener('click', function() {
                 const idx = parseInt(this.dataset.index);
@@ -574,7 +649,6 @@
         dom.cartBadge.textContent = count;
         dom.cartSum.textContent = numberFormat(state.cartTotalSum) + ' ₽';
         
-        // Анимация бейджа при изменении
         if (count > 0) {
             dom.cartBadge.style.animation = 'none';
             dom.cartBadge.offsetHeight;
@@ -714,9 +788,9 @@
             <div class="kiosk-filter-section">
                 <div class="kiosk-filter-section-title">💰 Цена</div>
                 <div style="display:flex;gap:8px;align-items:center;">
-                    <input type="number" style="flex:1;font-size:1rem;padding:10px;text-align:center;border:2px solid var(--border-color);border-radius:var(--radius-sm);font-weight:700;outline:none;" name="min_price" placeholder="${data.minPrice}" value="${state.minPrice || ''}" min="0">
-                    <span style="font-weight:800;">—</span>
-                    <input type="number" style="flex:1;font-size:1rem;padding:10px;text-align:center;border:2px solid var(--border-color);border-radius:var(--radius-sm);font-weight:700;outline:none;" name="max_price" placeholder="${data.maxPrice}" value="${state.maxPrice || ''}" min="0">
+                    <input type="number" style="flex:1;font-size:1rem;padding:10px;text-align:center;border:2px solid var(--k-border);border-radius:var(--radius-sm);font-weight:700;outline:none;background:var(--k-input-bg);color:var(--k-text);" name="min_price" placeholder="${data.minPrice}" value="${state.minPrice || ''}" min="0">
+                    <span style="font-weight:800;color:var(--k-text);">—</span>
+                    <input type="number" style="flex:1;font-size:1rem;padding:10px;text-align:center;border:2px solid var(--k-border);border-radius:var(--radius-sm);font-weight:700;outline:none;background:var(--k-input-bg);color:var(--k-text);" name="max_price" placeholder="${data.maxPrice}" value="${state.maxPrice || ''}" min="0">
                 </div>
             </div>
         `;
@@ -907,7 +981,12 @@
             dom.cartBtn.addEventListener('click', goToCart);
         }
 
-        // Переключение ориентации
+        // Переключатель темы
+        if (dom.themeToggle) {
+            dom.themeToggle.addEventListener('click', toggleTheme);
+        }
+
+        // Переключение ориентации (ручное)
         dom.layoutBtn.addEventListener('click', function() {
             state.isVertical = !state.isVertical;
             dom.body.classList.toggle('is-vertical', state.isVertical);
@@ -1087,6 +1166,8 @@
     // ===== ИНИЦИАЛИЗАЦИЯ =====
     function init() {
         initDom();
+        loadTheme();
+        setupOrientationListener();
         setupEventListeners();
         updateCartBadge();
         
