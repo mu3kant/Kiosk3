@@ -163,8 +163,6 @@ try {
         'moroz'       => "int(11) DEFAULT 0",
         'brand_name'  => "varchar(255) DEFAULT NULL",
         'country_name'=> "varchar(255) DEFAULT NULL",
-        'age'         => "varchar(255) DEFAULT NULL COMMENT 'Возраст'",
-        'material'    => "varchar(255) DEFAULT NULL COMMENT 'Материал'",
         'img_1'       => "varchar(500) DEFAULT NULL",
         'img_2'       => "varchar(500) DEFAULT NULL",
         'img_3'       => "varchar(500) DEFAULT NULL",
