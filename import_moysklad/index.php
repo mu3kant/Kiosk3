@@ -259,6 +259,9 @@ switch ($step) {
             exit;
         }
 
+        // Снимаем ограничение времени выполнения (для больших XML)
+        set_time_limit(0);
+
         // Получаем список всех файлов для импорта
         $files = getImportFiles(CML_TEMP_DIR);
 
@@ -268,122 +271,152 @@ switch ($step) {
             exit;
         }
 
-        // Инициализируем классы
-        $db = new InstockDatabase($pdo);
-        $parser = new CmlParser($db);
-        $downloader = new ImageDownloader(INSTOCK_IMG_DIR, INSTOCK_IMG_URL);
-
-        $totalProcessed = 0;
-        $hasCatalogData = false;
-
-        // ============================================================
-        // ПРОХОД 1: Парсинг КАТАЛОГА (категории + товары без цен)
-        // ============================================================
-        foreach ($files as $filePath) {
-            $xmlContent = file_get_contents($filePath);
-            if ($xmlContent === false || empty(trim($xmlContent))) {
-                continue;
+        try {
+            // Проверяем, определена ли переменная $pdo
+            if (!isset($pdo) || !($pdo instanceof PDO)) {
+                throw new Exception('PDO не определён. Проверьте подключение к БД в config/config.php');
             }
 
-            $filename = basename($filePath);
-            cml_log("  -> Проход 1 (каталог): {$filename}");
+            // Инициализируем классы
+            $db = new InstockDatabase($pdo);
+            $parser = new CmlParser($db);
+            $downloader = new ImageDownloader(INSTOCK_IMG_DIR, INSTOCK_IMG_URL);
 
-            $result = $parser->parseCatalogOnly($xmlContent);
+            $totalProcessed = 0;
+            $hasCatalogData = false;
 
-            if ($result['success']) {
-                if ($result['has_catalog']) {
-                    $hasCatalogData = true;
+            cml_log("  -> IMPORT: найдено файлов: " . count($files));
+
+            // ============================================================
+            // ПРОХОД 1: Парсинг КАТАЛОГА (категории + товары без цен)
+            // ============================================================
+            foreach ($files as $filePath) {
+                $xmlContent = file_get_contents($filePath);
+                if ($xmlContent === false || empty(trim($xmlContent))) {
+                    cml_log("  -> ПРОПУЩЕН (пустой): {$filePath}");
+                    continue;
+                }
+
+                $filename = basename($filePath);
+                cml_log("  -> Проход 1 (каталог): {$filename} (" . strlen($xmlContent) . " байт)");
+
+                $result = $parser->parseCatalogOnly($xmlContent);
+
+                if ($result['success']) {
+                    if ($result['has_catalog']) {
+                        $hasCatalogData = true;
+                        foreach ($result['log'] as $logLine) {
+                            cml_log("    {$logLine}");
+                        }
+                    } else {
+                        cml_log("    Нет данных каталога в файле");
+                    }
+                } else {
                     foreach ($result['log'] as $logLine) {
-                        cml_log("    {$logLine}");
+                        cml_log("    ОШИБКА: {$logLine}");
                     }
                 }
-            } else {
-                foreach ($result['log'] as $logLine) {
-                    cml_log("    ОШИБКА: {$logLine}");
+                
+                // Освобождаем память
+                unset($xmlContent);
+            }
+
+            // ============================================================
+            // ПРОХОД 2: Парсинг ПРЕДЛ��ЖЕНИЙ (цены + остатки)
+            // ============================================================
+            foreach ($files as $filePath) {
+                $xmlContent = file_get_contents($filePath);
+                if ($xmlContent === false || empty(trim($xmlContent))) {
+                    continue;
                 }
-            }
-        }
 
-        // ============================================================
-        // ПРОХОД 2: Парсинг ПРЕДЛОЖЕНИЙ (цены + остатки)
-        // ============================================================
-        foreach ($files as $filePath) {
-            $xmlContent = file_get_contents($filePath);
-            if ($xmlContent === false || empty(trim($xmlContent))) {
-                continue;
-            }
+                $filename = basename($filePath);
+                cml_log("  -> Проход 2 (предложения): {$filename}");
 
-            $filename = basename($filePath);
-            cml_log("  -> Проход 2 (предложения): {$filename}");
+                $result = $parser->parseOffersOnly($xmlContent);
 
-            $result = $parser->parseOffersOnly($xmlContent);
-
-            if ($result['success']) {
-                if ($result['has_offers']) {
-                    $hasCatalogData = true;
-                    $totalProcessed += count($parser->getProcessedProductIds());
+                if ($result['success']) {
+                    if ($result['has_offers']) {
+                        $hasCatalogData = true;
+                        $totalProcessed += count($parser->getProcessedProductIds());
+                        foreach ($result['log'] as $logLine) {
+                            cml_log("    {$logLine}");
+                        }
+                    } else {
+                        cml_log("    Нет данных предложений в файле");
+                    }
+                } else {
                     foreach ($result['log'] as $logLine) {
-                        cml_log("    {$logLine}");
+                        cml_log("    ОШИБКА: {$logLine}");
                     }
                 }
-            } else {
-                foreach ($result['log'] as $logLine) {
-                    cml_log("    ОШИБКА: {$logLine}");
+                
+                unset($xmlContent);
+            }
+
+            // ============================================================
+            // ПРОХОД 3: Скачивание картинок (товары уже в БД)
+            // ============================================================
+            foreach ($files as $filePath) {
+                $xmlContent = file_get_contents($filePath);
+                if ($xmlContent === false || empty(trim($xmlContent))) {
+                    continue;
+                }
+
+                $filename = basename($filePath);
+                cml_log("  -> Проход 3 (картинки): {$filename}");
+
+                $imageResult = $parser->parseAndDownloadImages($xmlContent, $downloader);
+                if ($imageResult['success']) {
+                    foreach ($imageResult['log'] as $logLine) {
+                        cml_log("    {$logLine}");
+                    }
+                } else {
+                    foreach ($imageResult['log'] as $logLine) {
+                        cml_log("    ОШИБКА: {$logLine}");
+                    }
+                }
+
+                // Удаляем обработанный файл
+                @unlink($filePath);
+                unset($xmlContent);
+            }
+
+            // Если были данные каталога — удаляем товары, которых нет в выгрузке
+            if ($hasCatalogData) {
+                $processedIds = $parser->getProcessedProductIds();
+                if (!empty($processedIds)) {
+                    $db->deleteProductsNotIn($processedIds);
+                    cml_log("  -> Удалены товары не из выгрузки");
+                }
+
+                $processedCatIds = $parser->getProcessedCategoryIds();
+                if (!empty($processedCatIds)) {
+                    $db->deleteCategoriesNotIn($processedCatIds);
+                    cml_log("  -> Удалены категории не из выгрузки");
                 }
             }
-        }
 
-        // ============================================================
-        // ПРОХОД 3: Скачивание картинок (товары уже в БД)
-        // ============================================================
-        foreach ($files as $filePath) {
-            $xmlContent = file_get_contents($filePath);
-            if ($xmlContent === false || empty(trim($xmlContent))) {
-                continue;
-            }
-
-            $filename = basename($filePath);
-            cml_log("  -> Проход 3 (картинки): {$filename}");
-
-            $imageResult = $parser->parseAndDownloadImages($xmlContent, $downloader);
-            if ($imageResult['success']) {
-                foreach ($imageResult['log'] as $logLine) {
-                    cml_log("    {$logLine}");
+            // Очищаем временные файлы (кроме import.log)
+            $oldFiles = glob(CML_TEMP_DIR . '/*');
+            if ($oldFiles) {
+                foreach ($oldFiles as $f) {
+                    $bn = basename($f);
+                    if (!in_array($bn, ['import.log', '.gitkeep', '.', '..'])) {
+                        @unlink($f);
+                    }
                 }
             }
 
-            // Удаляем обработанный файл
-            @unlink($filePath);
+            echo "success\nmoysklad\n1\n";
+            cml_log("  -> IMPORT OK: {$totalProcessed} товаров");
+            
+        } catch (Throwable $e) {
+            $errorMsg = 'ОШИБКА: ' . $e->getMessage() . ' в файле ' . $e->getFile() . ':' . $e->getLine();
+            cml_log("  -> IMPORT: {$errorMsg}");
+            cml_log("  -> TRACE: " . $e->getTraceAsString());
+            echo "failure\n{$errorMsg}";
         }
-
-        // Если были данные каталога — удаляем товары, которых нет в выгрузке
-        if ($hasCatalogData) {
-            $processedIds = $parser->getProcessedProductIds();
-            if (!empty($processedIds)) {
-                $db->deleteProductsNotIn($processedIds);
-                cml_log("  -> Удалены товары не из выгрузки");
-            }
-
-            $processedCatIds = $parser->getProcessedCategoryIds();
-            if (!empty($processedCatIds)) {
-                $db->deleteCategoriesNotIn($processedCatIds);
-                cml_log("  -> Удалены категории не из выгрузки");
-            }
-        }
-
-        // Очищаем временные файлы (кроме import.log)
-        $oldFiles = glob(CML_TEMP_DIR . '/*');
-        if ($oldFiles) {
-            foreach ($oldFiles as $f) {
-                $bn = basename($f);
-                if (!in_array($bn, ['import.log', '.gitkeep', '.', '..'])) {
-                    @unlink($f);
-                }
-            }
-        }
-
-        echo "success\nmoysklad\n1\n";
-        cml_log("  -> IMPORT OK: {$totalProcessed} товаров");
         break;
 
     // ============================================================
