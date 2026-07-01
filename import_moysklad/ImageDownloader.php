@@ -102,14 +102,18 @@ class ImageDownloader
      * 
      * Сначала пытается найти уже загруженный файл во временной директории.
      * Если не находит — пытается скачать через API МойСклад.
+     * Сохраняет как {externalId}_{index}.{ext} для поддержки нескольких фото.
      * 
      * @param string $imageRef  Ссылка на изображение (идентификатор из МойСклад или URL)
      * @param string $externalId Внешний код товара (для имени файла)
+     * @param int $index Индекс изображения (0 = первое, 1 = второе и т.д.)
      * @return array ['success' => bool, 'url' => string, 'error' => string]
      */
-    public function download(string $imageRef, string $externalId): array
+    public function download(string $imageRef, string $externalId, int $index = 0): array
     {
-        $filename = $externalId . '.jpg';
+        // Формируем имя файла с учётом индекса
+        $suffix = $index > 0 ? "_{$index}" : '';
+        $filename = $externalId . $suffix . '.jpg';
         $filePath = $this->saveDir . '/' . $filename;
 
         // Если файл уже существует — возвращаем существующий URL
@@ -145,7 +149,7 @@ class ImageDownloader
             if ($tempFile !== null) {
                 // Копируем из временной директории в целевую
                 $ext = strtolower(pathinfo($tempFile, PATHINFO_EXTENSION));
-                $targetFilename = $externalId . '.' . $ext;
+                $targetFilename = $externalId . $suffix . '.' . $ext;
                 $targetPath = $this->saveDir . '/' . $targetFilename;
 
                 if (copy($tempFile, $targetPath)) {
@@ -168,7 +172,7 @@ class ImageDownloader
             $imageContent = $this->downloadUrl($downloadUrl, true);
 
             if ($imageContent !== null) {
-                return $this->saveImageContent($imageContent, $externalId);
+                return $this->saveImageContent($imageContent, $externalId, $index);
             }
         }
 
@@ -176,14 +180,14 @@ class ImageDownloader
         if (preg_match('#^https?://#i', $imageRef)) {
             $imageContent = $this->downloadUrl($imageRef);
             if ($imageContent !== null) {
-                return $this->saveImageContent($imageContent, $externalId);
+                return $this->saveImageContent($imageContent, $externalId, $index);
             }
         }
 
         // Вариант 4: Пробуем как есть (если это относительный путь)
         $imageContent = $this->downloadUrl($imageRef);
         if ($imageContent !== null) {
-            return $this->saveImageContent($imageContent, $externalId);
+            return $this->saveImageContent($imageContent, $externalId, $index);
         }
 
         return [
@@ -198,9 +202,10 @@ class ImageDownloader
      *
      * @param string $imageContent Бинарные данные изображения
      * @param string $externalId Внешний код товара
+     * @param int $index Индекс изображения
      * @return array
      */
-    private function saveImageContent(string $imageContent, string $externalId): array
+    private function saveImageContent(string $imageContent, string $externalId, int $index = 0): array
     {
         // Проверяем, что это действительно изображение
         $finfo = finfo_open(FILEINFO_MIME_TYPE);
@@ -224,7 +229,8 @@ class ImageDownloader
             'image/webp' => '.webp',
         ];
         $ext = $extMap[$mimeType] ?? '.jpg';
-        $filename = $externalId . $ext;
+        $suffix = $index > 0 ? "_{$index}" : '';
+        $filename = $externalId . $suffix . $ext;
         $filePath = $this->saveDir . '/' . $filename;
 
         // Сохраняем
@@ -265,7 +271,7 @@ class ImageDownloader
         // Для API МойСклад добавляем авторизацию
         if ($useMoyskladAuth) {
             $auth = base64_encode(CML_LOGIN . ':' . CML_PASSWORD);
-            $opts['http']['header'] = "Authorization: Basic {$auth}\\r\\n";
+            $opts['http']['header'] = "Authorization: Basic {$auth}\r\n";
         }
 
         $context = stream_context_create($opts);

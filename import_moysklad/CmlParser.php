@@ -245,7 +245,7 @@ class CmlParser
      */
     private function findOffersPackage(SimpleXMLElement $xml): ?SimpleXMLElement
     {
-        $offersNodes = $xml->xpath('//ПакетП��едложений');
+        $offersNodes = $xml->xpath('//ПакетПредложений');
         if (!empty($offersNodes)) {
             return $offersNodes[0];
         }
@@ -385,7 +385,7 @@ class CmlParser
      *       <Ид>uuid</Ид>
      *       <Наименование>Название</Наименование>
      *       <Артикул>артикул</Артикул>
-     *       <Описание>Описа��ие товара</Описание>
+     *       <Описание>Описание товара</Описание>
      *       <Цена>
      *         <ЦенаЗаЕдиницу>100</ЦенаЗаЕдиницу>
      *       </Цена>
@@ -690,6 +690,7 @@ class CmlParser
      * Разобрать XML и извлечь картинки для товаров.
      * МойСклад может прислать картинки как в отдельном файле,
      * так и в том же файле, что и каталог (внутри <Товар>).
+     * Все картинки сохраняются в img_1 ... img_8.
      * 
      * @param string $xmlString
      * @param ImageDownloader $downloader
@@ -722,14 +723,14 @@ class CmlParser
             return ['success' => true, 'log' => $this->log];
         }
 
-        $downloaded = 0;
+        $totalDownloaded = 0;
         foreach ($products as $product) {
             $externalId = (string)$product->Ид;
             if (empty($externalId)) {
                 continue;
             }
 
-            // Получаем ссылки на картинки
+            // Получаем все ссылки на картинки
             $imageRefs = [];
             $images = $product->xpath('Картинка');
             foreach ($images as $img) {
@@ -750,18 +751,27 @@ class CmlParser
                 continue;
             }
 
-            // Скачиваем первую картинку
-            $result = $downloader->download($imageRefs[0], $externalId);
-            if ($result['success']) {
-                $this->db->updateProductImage((int)$productData['id'], $result['url']);
-                $this->log[] = "Картинка: {$externalId} -> {$result['url']}";
-                $downloaded++;
-            } else {
-                $this->log[] = "Ошибка картинки {$externalId}: {$result['error']}";
+            // Скачиваем все картинки (максимум 8)
+            $downloadedUrls = [];
+            $maxImages = min(count($imageRefs), 8);
+            for ($i = 0; $i < $maxImages; $i++) {
+                $result = $downloader->download($imageRefs[$i], $externalId, $i);
+                if ($result['success']) {
+                    $downloadedUrls[] = $result['url'];
+                    $this->log[] = "Картинка {$externalId}[{$i}]: -> {$result['url']}";
+                    $totalDownloaded++;
+                } else {
+                    $this->log[] = "Ошибка картинки {$externalId}[{$i}]: {$result['error']}";
+                }
+            }
+
+            // Сохраняем все скачанные URL в БД (img_1 ... img_N)
+            if (!empty($downloadedUrls)) {
+                $this->db->updateProductImages((int)$productData['id'], $downloadedUrls);
             }
         }
 
-        $this->log[] = "Загружено изображений: {$downloaded}";
+        $this->log[] = "Загружено изображений: {$totalDownloaded}";
         return ['success' => true, 'log' => $this->log];
     }
 }

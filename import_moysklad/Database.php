@@ -178,14 +178,43 @@ class InstockDatabase
     }
 
     /**
+     * Обновить изображения товара (img_1 ... img_8)
+     * 
+     * @param int $productId ID товара
+     * @param array $imageUrls Массив URL изображений (до 8 штук)
+     */
+    public function updateProductImages(int $productId, array $imageUrls): void
+    {
+        $fields = [];
+        for ($i = 0; $i < min(count($imageUrls), 8); $i++) {
+            $col = 'img_' . ($i + 1);
+            $fields[$col] = $imageUrls[$i];
+        }
+
+        if (empty($fields)) {
+            return;
+        }
+
+        $setParts = [];
+        $params = [];
+        foreach ($fields as $col => $url) {
+            $setParts[] = "{$col} = ?";
+            $params[] = $url;
+        }
+        $params[] = $productId;
+
+        $sql = "UPDATE {$this->productsTable} SET " . implode(', ', $setParts) . " WHERE id = ?";
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute($params);
+    }
+
+    /**
      * Обновить изображение товара (поле img_1)
+     * @deprecated Используйте updateProductImages()
      */
     public function updateProductImage(int $productId, string $imageUrl): void
     {
-        $stmt = $this->pdo->prepare(
-            "UPDATE {$this->productsTable} SET img_1 = ? WHERE id = ?"
-        );
-        $stmt->execute([$imageUrl, $productId]);
+        $this->updateProductImages($productId, [$imageUrl]);
     }
 
     /**
