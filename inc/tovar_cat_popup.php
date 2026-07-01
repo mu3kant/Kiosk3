@@ -61,7 +61,7 @@
                 <div id="popupDescription" class="popup-description"></div>
 
                 <div class="popup-actions">
-                    <button type="button" id="popupAddToCart" class="btn-cart-large">В корзину</button>
+                    <button type="button" id="popupAddToCart" class="btn-cart-large" data-source="">В корзину</button>
                 </div>
             </div>
         </div>

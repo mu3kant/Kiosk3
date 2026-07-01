@@ -22,6 +22,19 @@ document.addEventListener('DOMContentLoaded', () => {
   let savedScrollPosition = 0;
 
   /**
+   * Определяет источник (source) по data-page на .catalog-wrapper
+   */
+  function getCurrentSource() {
+    const wrapper = document.querySelector('.catalog-wrapper');
+    if (wrapper) {
+      const page = wrapper.getAttribute('data-page');
+      if (page === 'instock') return 'products_instock';
+      if (page === 'digital') return 'products_digital';
+    }
+    return 'products'; // по умолчанию — Урал Тойз
+  }
+
+  /**
    * Безопасный парсинг JSON из data-атрибута
    */
   function safeJsonParse(str) {
@@ -128,6 +141,10 @@ document.addEventListener('DOMContentLoaded', () => {
     addToCartBtn.classList.remove('in-cart');
     addToCartBtn.disabled = false;
 
+    // Устанавливаем source на кнопке
+    const source = getCurrentSource();
+    addToCartBtn.dataset.source = source;
+
     // Галерея
     const images = safeJsonParse(product.images);
     const mainImage = images[0] || '';
@@ -220,6 +237,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const productId = parseInt(this.dataset.productId, 10);
     if (!productId) return;
 
+    const source = this.dataset.source || 'products';
+
     const btn = this;
     const originalText = btn.textContent;
     btn.textContent = 'Добавляю...';
@@ -228,7 +247,7 @@ document.addEventListener('DOMContentLoaded', () => {
     fetch('/php/cart-favorite-handler.php', {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: `action=add_to_cart&product_id=${productId}`
+      body: `action=add_to_cart&product_id=${productId}&source=${encodeURIComponent(source)}`
     })
       .then(response => {
         if (!response.ok) throw new Error('Ошибка добавления в корзину');
