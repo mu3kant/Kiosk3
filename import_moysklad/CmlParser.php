@@ -5,17 +5,20 @@
  * Парсер CommerceML (версии 2.0x) от МойСклад.
  * 
  * Разбирает XML с русскими тегами:
- *   - Классификатор (свойства товаров)
- *   - Каталог (товары + категории)
+ *   - Классификатор (свойства товаров + категории)
+ *   - Каталог (товары)
  *   - ПакетПредложений (цены + остатки)
  *   - Картинка (изображения)
  * 
  * МойСклад выгружает всё в одном XML-файле:
- *   - Каталог товаров (с категориями, свойствами, значениями свойств)
- *   - Пакет предложений (с ценами и остатками)
+ *   - Классификатор (категории + свойства)
+ *   - Каталог товаров (с ценами, значениями свойств, картинками)
  * 
  * Важно: данные о бренде, стране, габаритах и т.д. находятся
  * в ЗначенияСвойств (properties), а не в ЗначенияРеквизитов (requisites).
+ * 
+ * Категории (группы) МойСклад помещает в Классификатор, а не в Каталог.
+ * Цены могут быть как внутри товара, так и в ПакетПредложений.
  */
 
 class CmlParser
@@ -45,7 +48,7 @@ class CmlParser
     }
 
     /**
-     * Полный разбор XML (каталог + предложения вместе).
+     * Полный раз��ор XML (каталог + предложения вместе).
      * Используется, когда не важен порядок обработки.
      * 
      * @param string $xmlString Содержимое XML-файла
@@ -78,7 +81,7 @@ class CmlParser
             ];
         }
 
-        // Парсим классификатор
+        // Парсим классификатор (свойства + категории)
         $this->parseClassifierFromXml($xml);
 
         // Парсим каталог
@@ -135,7 +138,7 @@ class CmlParser
             ];
         }
 
-        // Парсим классификатор (свойства)
+        // Парсим классификатор (свойства + категории)
         $this->parseClassifierFromXml($xml);
 
         // Парсим каталог
@@ -221,7 +224,7 @@ class CmlParser
     /**
      * Найти секцию Каталог в XML
      */
-    private function findCatalog(\SimpleXMLElement $xml): ?\SimpleXMLElement
+    private function findCatalog(SimpleXMLElement $xml): ?SimpleXMLElement
     {
         $catalogNodes = $xml->xpath('//Каталог');
         if (!empty($catalogNodes)) {
@@ -240,7 +243,7 @@ class CmlParser
     /**
      * Найти секцию ПакетПредложений в XML
      */
-    private function findOffersPackage(\SimpleXMLElement $xml): ?\SimpleXMLElement
+    private function findOffersPackage(SimpleXMLElement $xml): ?SimpleXMLElement
     {
         $offersNodes = $xml->xpath('//ПакетПредложений');
         if (!empty($offersNodes)) {
@@ -257,13 +260,13 @@ class CmlParser
     }
 
     // ============================================================
-    // ПАРСИНГ КЛАССИФИКАТОРА (свойства)
+    // ПАРСИНГ КЛАССИФИКАТОРА (свойства + категории)
     // ============================================================
 
     /**
-     * Извлечь Классификатор из XML и распарсить свойства
+     * Извлечь Классификатор из XML и распарсить свойства и категории
      */
-    private function parseClassifierFromXml(\SimpleXMLElement $xml): void
+    private function parseClassifierFromXml(SimpleXMLElement $xml): void
     {
         $ci = $xml->xpath('//КоммерческаяИнформация');
         if (empty($ci)) {
@@ -273,13 +276,23 @@ class CmlParser
         if (empty($classifierNodes)) {
             return;
         }
-        $this->parseClassifier($classifierNodes[0]);
+        $classifier = $classifierNodes[0];
+
+        // Парсим свойства
+        $this->parseClassifier($classifier);
+
+        // Парсим группы (категории) из Классификатора
+        // МойСклад помещает категории именно сюда, а не в Каталог
+        $groups = $classifier->xpath('Группы/Группа');
+        if (!empty($groups)) {
+            $this->parseGroups($groups, null);
+        }
     }
 
     /**
      * Парсит Классификатор — извлекает названия свойств по их ID
      */
-    private function parseClassifier(\SimpleXMLElement $classifier): void
+    private function parseClassifier(SimpleXMLElement $classifier): void
     {
         $properties = $classifier->xpath('Свойства/Свойство');
         if (empty($properties)) {
@@ -302,9 +315,9 @@ class CmlParser
     // ПАРСИНГ КАТАЛОГА
     // ============================================================
 
-    private function parseCatalog(\SimpleXMLElement $catalog): void
+    private function parseCatalog(SimpleXMLElement $catalog): void
     {
-        // 1. Парсим группы (категории)
+        // 1. Парсим группы (категории) — на случай, если они в Каталоге
         $groups = $catalog->xpath('Группы/Группа');
         if (!empty($groups)) {
             $this->parseGroups($groups, null);
@@ -319,6 +332,21 @@ class CmlParser
 
     /**
      * Рекурсивный парсинг групп (категорий)
+     * 
+     * Стандарт CommerceML 2.04:
+     *   <Группы>
+     *     <Группа>
+     *       <Ид>uuid</Ид>
+     *       <Наименование>Название</Наименование>
+     *       <Группы>
+     *         <Группа>...</Группа>   (дочерние группы)
+     *       </Группы>
+     *     </Группа>
+     *   </Группы>
+     * 
+     * parent_id назначается исходя из вложенности:
+     *   - Верхняя группа: parent_id = null
+     *   - Вложенная группа: parent_id = ID родительской группы в БД
      */
     private function parseGroups(array $groups, ?int $parentDbId): void
     {
@@ -340,6 +368,7 @@ class CmlParser
             $this->log[] = "Категория: {$name} (ID: {$catDbId})";
 
             // Рекурсивно обрабатываем подгруппы
+            // Стандарт CommerceML: <Группы><Группа>...</Группа></Группы>
             $childGroups = $group->xpath('Группы/Группа');
             if (!empty($childGroups)) {
                 $this->parseGroups($childGroups, $catDbId);
@@ -349,6 +378,23 @@ class CmlParser
 
     /**
      * Парсинг товаров из секции Каталог
+     * 
+     * Стандарт CommerceML 2.04:
+     *   <Товары>
+     *     <Товар>
+     *       <Ид>uuid</Ид>
+     *       <Наименование>Название</Наименование>
+     *       <Артикул>артикул</Артикул>
+     *       <Описание>Описание товара</Описание>
+     *       <Цена>
+     *         <ЦенаЗаЕдиницу>100</ЦенаЗаЕдиницу>
+     *       </Цена>
+     *       <Группы><Ид>uuid_группы</Ид></Группы>
+     *       <ЗначенияСвойств>...</ЗначенияСвойств>
+     *       <ЗначенияРеквизитов>...</ЗначенияРеквизитов>
+     *       <Картинка>...</Картинка>
+     *     </Товар>
+     *   </Товары>
      */
     private function parseProducts(array $products): void
     {
@@ -375,6 +421,13 @@ class CmlParser
                 }
             }
 
+            // Парсим цену из товара (CommerceML: <Цена><ЦенаЗаЕдиницу>)
+            $price = 0;
+            $productPrices = $product->xpath('Цена/ЦенаЗаЕдиницу');
+            if (!empty($productPrices)) {
+                $price = (float)str_replace(',', '.', (string)$productPrices[0]);
+            }
+
             // Извлекаем значения свойств (ЗначенияСвойств)
             $properties = $this->parseProperties($product);
 
@@ -397,7 +450,7 @@ class CmlParser
                 'article'     => $article,
                 'description' => $description,
                 'category_id' => $categoryId,
-                'price'       => 0,
+                'price'       => $price,
                 'zakup'       => $properties['purchase_price'] ?? 0,
                 'dlina'       => $properties['dlina'] ?? null,
                 'shirina'     => $properties['shirina'] ?? null,
@@ -412,7 +465,7 @@ class CmlParser
 
             $productDbId = $this->db->upsertProduct($data);
             $this->processedProductIds[] = $externalId;
-            $this->log[] = "Товар: {$name} (арт. {$article}, ID: {$productDbId})";
+            $this->log[] = "Товар: {$name} (арт. {$article}, цена {$price} руб., ID: {$productDbId})";
         }
     }
 
@@ -427,7 +480,7 @@ class CmlParser
      * 
      * Мы используем propertyNames для маппинга ID → название → поле БД
      */
-    private function parseProperties(\SimpleXMLElement $product): array
+    private function parseProperties(SimpleXMLElement $product): array
     {
         $result = [
             'dlina'          => null,
@@ -546,7 +599,7 @@ class CmlParser
      *   - ТипНоменклатуры
      *   - Полное наименование (описание товара)
      */
-    private function parseRequisites(\SimpleXMLElement $product): array
+    private function parseRequisites(SimpleXMLElement $product): array
     {
         $result = [
             'full_name' => '',
@@ -565,6 +618,8 @@ class CmlParser
                 case 'полное наименование':
                 case 'полноенаименование':
                 case 'описание':
+                case 'описаниедляпечати':
+                case 'описание для печати':
                     $result['full_name'] = $reqValue;
                     break;
             }
@@ -577,7 +632,7 @@ class CmlParser
     // ПАРСИНГ ПАКЕТА ПРЕДЛОЖЕНИЙ (цены + остатки)
     // ============================================================
 
-    private function parseOffersPackage(\SimpleXMLElement $offersPackage): void
+    private function parseOffersPackage(SimpleXMLElement $offersPackage): void
     {
         $offers = $offersPackage->xpath('Предложения/Предложение');
         if (empty($offers)) {
