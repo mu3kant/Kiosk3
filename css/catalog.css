@@ -972,15 +972,22 @@
 }
 
 /* =========================================
-   КНОПКА "В КОРЗИНУ" — С СЧЁТЧИКОМ КОЛИЧЕСТВА
+   ГРУППА КНОПКИ КОРЗИНЫ (кнопка + счётчик справа)
    ========================================= */
 .card-actions {
     padding: 0 16px 16px;
     margin-top: auto;
 }
 
-.btn-cart {
+.cart-btn-group {
+    display: flex;
+    align-items: center;
+    gap: 0;
     width: 100%;
+}
+
+.btn-cart {
+    flex: 1;
     padding: 16px;
     min-height: 56px;
     background: var(--gradient-orange);
@@ -1009,42 +1016,47 @@
     box-shadow: 0 2px 10px rgba(255, 107, 53, 0.3);
 }
 
-.btn-cart.in-cart {
-    background: var(--gradient-forest);
-    box-shadow: var(--shadow-green);
-    width: auto;
-    min-width: 0;
-    padding: 16px 12px;
-    gap: 0;
-}
-
-.btn-cart.in-cart:hover {
-    box-shadow: 0 6px 25px rgba(6, 214, 160, 0.45);
-}
-
 /* Иконка корзины в кнопке */
 .btn-cart::before {
     content: '🛒';
     font-size: 1.2rem;
 }
 
-.btn-cart.in-cart::before {
+/* Когда товар в корзине — кнопка сужается, счётчик справа */
+.cart-btn-group.in-cart .btn-cart {
+    flex: 0 1 auto;
+    min-width: 0;
+    padding: 16px 12px;
+    background: var(--gradient-forest);
+    box-shadow: var(--shadow-green);
+    border-radius: var(--radius-md) 0 0 var(--radius-md);
+}
+
+.cart-btn-group.in-cart .btn-cart:hover {
+    box-shadow: 0 6px 25px rgba(6, 214, 160, 0.45);
+}
+
+.cart-btn-group.in-cart .btn-cart::before {
     content: '✅';
 }
 
-/* Счётчик количества внутри кнопки "В корзине" */
-.btn-cart .cart-qty-control {
+/* Счётчик количества — справа от кнопки, как единое целое */
+.cart-btn-group .cart-qty-control {
     display: none;
 }
 
-.btn-cart.in-cart .cart-qty-control {
+.cart-btn-group.in-cart .cart-qty-control {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    margin-left: 8px;
+    padding: 16px 14px;
+    background: var(--gradient-forest);
+    border-radius: 0 var(--radius-md) var(--radius-md) 0;
+    box-shadow: var(--shadow-green);
+    flex-shrink: 0;
 }
 
-.btn-cart .cart-qty-btn {
+.cart-btn-group .cart-qty-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -1062,16 +1074,16 @@
     transition: all 0.15s;
 }
 
-.btn-cart .cart-qty-btn:hover {
+.cart-btn-group .cart-qty-btn:hover {
     background: rgba(255,255,255,0.4);
     transform: scale(1.1);
 }
 
-.btn-cart .cart-qty-btn:active {
+.cart-btn-group .cart-qty-btn:active {
     transform: scale(0.9);
 }
 
-.btn-cart .cart-qty-value {
+.cart-btn-group .cart-qty-value {
     font-size: 1.1rem;
     font-weight: 800;
     min-width: 20px;
@@ -1167,6 +1179,13 @@
     align-items: center;
 }
 
+/* Группа для списка */
+.list-actions .cart-btn-group {
+    display: flex;
+    align-items: center;
+    gap: 0;
+}
+
 .list-btn-cart {
     padding: 14px 28px;
     min-height: 52px;
@@ -1190,35 +1209,35 @@
     box-shadow: 0 6px 25px rgba(255, 107, 53, 0.4);
 }
 
-.list-btn-cart.in-cart {
-    background: var(--gradient-forest);
-    box-shadow: var(--shadow-green);
-    padding: 14px 16px;
-    gap: 0;
-}
-
 .list-btn-cart::before {
     content: '🛒';
     font-size: 1.1rem;
 }
 
-.list-btn-cart.in-cart::before {
+/* Когда товар в корзине — кнопка сужается, счётчик справа */
+.list-actions .cart-btn-group.in-cart .list-btn-cart {
+    padding: 14px 16px;
+    background: var(--gradient-forest);
+    box-shadow: var(--shadow-green);
+    border-radius: var(--radius-md) 0 0 var(--radius-md);
+}
+
+.list-actions .cart-btn-group.in-cart .list-btn-cart::before {
     content: '✅';
 }
 
-/* Счётчик в list-btn-cart */
-.list-btn-cart .cart-qty-control {
-    display: none;
-}
-
-.list-btn-cart.in-cart .cart-qty-control {
+.list-actions .cart-btn-group.in-cart .cart-qty-control {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    margin-left: 8px;
+    padding: 14px 14px;
+    background: var(--gradient-forest);
+    border-radius: 0 var(--radius-md) var(--radius-md) 0;
+    box-shadow: var(--shadow-green);
+    flex-shrink: 0;
 }
 
-.list-btn-cart .cart-qty-btn {
+.list-actions .cart-btn-group .cart-qty-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -1236,16 +1255,16 @@
     transition: all 0.15s;
 }
 
-.list-btn-cart .cart-qty-btn:hover {
+.list-actions .cart-btn-group .cart-qty-btn:hover {
     background: rgba(255,255,255,0.4);
     transform: scale(1.1);
 }
 
-.list-btn-cart .cart-qty-btn:active {
+.list-actions .cart-btn-group .cart-qty-btn:active {
     transform: scale(0.9);
 }
 
-.list-btn-cart .cart-qty-value {
+.list-actions .cart-btn-group .cart-qty-value {
     font-size: 1rem;
     font-weight: 800;
     min-width: 18px;
@@ -1560,17 +1579,21 @@
         min-height: 50px;
     }
     
-    .btn-cart.in-cart {
+    .cart-btn-group.in-cart .btn-cart {
         padding: 14px 10px;
     }
     
-    .btn-cart .cart-qty-btn {
+    .cart-btn-group.in-cart .cart-qty-control {
+        padding: 14px 10px;
+    }
+    
+    .cart-btn-group .cart-qty-btn {
         width: 24px;
         height: 24px;
         font-size: 0.95rem;
     }
     
-    .btn-cart .cart-qty-value {
+    .cart-btn-group .cart-qty-value {
         font-size: 0.95rem;
         min-width: 16px;
     }
@@ -1602,8 +1625,12 @@
         min-height: 48px;
     }
     
-    .list-btn-cart.in-cart {
+    .list-actions .cart-btn-group.in-cart .list-btn-cart {
         padding: 12px 14px;
+    }
+    
+    .list-actions .cart-btn-group.in-cart .cart-qty-control {
+        padding: 12px 10px;
     }
     
     .list-title {
@@ -1637,17 +1664,21 @@
         min-height: 44px;
     }
     
-    .btn-cart.in-cart {
+    .cart-btn-group.in-cart .btn-cart {
         padding: 12px 8px;
     }
     
-    .btn-cart .cart-qty-btn {
+    .cart-btn-group.in-cart .cart-qty-control {
+        padding: 12px 8px;
+    }
+    
+    .cart-btn-group .cart-qty-btn {
         width: 22px;
         height: 22px;
         font-size: 0.85rem;
     }
     
-    .btn-cart .cart-qty-value {
+    .cart-btn-group .cart-qty-value {
         font-size: 0.85rem;
         min-width: 14px;
     }
