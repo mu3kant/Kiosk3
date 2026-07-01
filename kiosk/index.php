@@ -16,6 +16,29 @@ if (!isset($_SESSION['favorites'])) $_SESSION['favorites'] = [];
 </head>
 <body class="kiosk-body">
 <div id="kiosk-app">
+    <!-- ===== АНИМИРОВАННЫЙ ФОН ===== -->
+    <div class="kiosk-bg" id="kioskBg" aria-hidden="true">
+        <div class="kiosk-bg-shape shape-circle" style="top:8%;left:5%;width:80px;height:80px;animation-delay:0s;"></div>
+        <div class="kiosk-bg-shape shape-triangle" style="top:15%;right:8%;animation-delay:0.5s;"></div>
+        <div class="kiosk-bg-shape shape-star" style="bottom:20%;left:10%;animation-delay:1s;"></div>
+        <div class="kiosk-bg-shape shape-circle" style="bottom:10%;right:15%;width:50px;height:50px;animation-delay:1.5s;"></div>
+        <div class="kiosk-bg-shape shape-triangle" style="top:40%;left:3%;animation-delay:2s;"></div>
+        <div class="kiosk-bg-shape shape-star" style="top:30%;right:5%;animation-delay:2.5s;"></div>
+        <div class="kiosk-bg-shape shape-circle" style="top:60%;right:20%;width:35px;height:35px;animation-delay:3s;"></div>
+        <div class="kiosk-bg-shape shape-triangle" style="bottom:35%;left:20%;animation-delay:3.5s;"></div>
+        <div class="kiosk-bg-shape shape-star" style="bottom:5%;left:40%;animation-delay:4s;"></div>
+        <div class="kiosk-bg-shape shape-circle" style="top:5%;left:45%;width:25px;height:25px;animation-delay:4.5s;"></div>
+        <!-- Игрушки-эмодзи -->
+        <div class="kiosk-bg-toy" style="top:12%;left:20%;font-size:2rem;animation-delay:0.2s;">🧸</div>
+        <div class="kiosk-bg-toy" style="top:25%;right:25%;font-size:1.8rem;animation-delay:1.2s;">🎈</div>
+        <div class="kiosk-bg-toy" style="bottom:30%;left:8%;font-size:2.2rem;animation-delay:2.2s;">🎠</div>
+        <div class="kiosk-bg-toy" style="bottom:15%;right:10%;font-size:1.6rem;animation-delay:3.2s;">🎨</div>
+        <div class="kiosk-bg-toy" style="top:50%;left:50%;font-size:2rem;animation-delay:4.2s;">🌈</div>
+        <div class="kiosk-bg-toy" style="top:70%;left:35%;font-size:1.5rem;animation-delay:1.7s;">⭐</div>
+        <div class="kiosk-bg-toy" style="top:10%;right:40%;font-size:1.4rem;animation-delay:3.7s;">🎪</div>
+        <div class="kiosk-bg-toy" style="bottom:40%;right:5%;font-size:1.7rem;animation-delay:0.7s;">🎀</div>
+    </div>
+
     <!-- ===== ВЕРХНЯЯ ПАНЕЛЬ ===== -->
     <header class="kiosk-header" id="kioskHeader">
         <div class="kiosk-header-row">
@@ -26,7 +49,7 @@ if (!isset($_SESSION['favorites'])) $_SESSION['favorites'] = [];
             <div class="kiosk-header-center">
                 <div class="kiosk-search-wrap">
                     <svg class="kiosk-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                    <input type="text" class="kiosk-search-input" id="kioskSearch" placeholder="Поиск товаров во всех базах..." autocomplete="off">
+                    <input type="text" class="kiosk-search-input" id="kioskSearch" placeholder="🔍 Поиск товаров во всех базах..." autocomplete="off">
                     <button class="kiosk-search-clear" id="kioskSearchClear" aria-label="Очистить"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
                 </div>
             </div>
@@ -47,26 +70,31 @@ if (!isset($_SESSION['favorites'])) $_SESSION['favorites'] = [];
     <main class="kiosk-main" id="kioskMain">
         <!-- Главный экран -->
         <div class="kiosk-home" id="kioskHome">
-            <div class="kiosk-home-title">
+            <div class="kiosk-home-title animate-slide-up">
                 <h1>🧸 Добро пожаловать в <span class="title-orange">Город Детства</span></h1>
                 <p>Выберите раздел для просмотра и заказа товаров</p>
             </div>
             <div class="kiosk-home-cards">
-                <button class="kiosk-home-card card-preorder" data-section="preorder">
-                    <div class="kiosk-home-card-icon">📦</div>
+                <button class="kiosk-home-card card-preorder animate-scale-in" data-section="preorder" style="animation-delay:0.1s;">
+                    <div class="kiosk-home-card-icon animate-float">📦</div>
                     <div class="kiosk-home-card-title">Товары для предзаказа</div>
                     <div class="kiosk-home-card-desc">Широкий ассортимент игрушек под заказ</div>
                 </button>
-                <button class="kiosk-home-card card-instock" data-section="instock">
-                    <div class="kiosk-home-card-icon">✅</div>
+                <button class="kiosk-home-card card-instock animate-scale-in" data-section="instock" style="animation-delay:0.2s;">
+                    <div class="kiosk-home-card-icon animate-float" style="animation-delay:0.5s;">✅</div>
                     <div class="kiosk-home-card-title">Товары в наличии</div>
                     <div class="kiosk-home-card-desc">То, что уже есть на складе</div>
                 </button>
-                <button class="kiosk-home-card card-digital" data-section="digital">
-                    <div class="kiosk-home-card-icon">💻</div>
+                <button class="kiosk-home-card card-digital animate-scale-in" data-section="digital" style="animation-delay:0.3s;">
+                    <div class="kiosk-home-card-icon animate-float" style="animation-delay:1s;">💻</div>
                     <div class="kiosk-home-card-title">Цифровые товары</div>
                     <div class="kiosk-home-card-desc">Электронные товары и услуги</div>
                 </button>
+            </div>
+            <div class="kiosk-home-decor">
+                <span class="decor-emoji animate-float" style="animation-delay:0.3s;">🎈</span>
+                <span class="decor-emoji animate-float" style="animation-delay:1.3s;">🌟</span>
+                <span class="decor-emoji animate-float" style="animation-delay:2.3s;">🎪</span>
             </div>
         </div>
 
@@ -95,16 +123,22 @@ if (!isset($_SESSION['favorites'])) $_SESSION['favorites'] = [];
                     Фильтры
                 </button>
                 <select class="kiosk-sort-select" id="kioskSort">
-                    <option value="newest">Новинки</option>
-                    <option value="title_asc">По названию (А-Я)</option>
-                    <option value="price_asc">Сначала дешёвые</option>
-                    <option value="price_desc">Сначала дорогие</option>
+                    <option value="newest">✨ Новинки</option>
+                    <option value="title_asc">🔤 По названию (А-Я)</option>
+                    <option value="price_asc">💰 Сначала дешёвые</option>
+                    <option value="price_desc">💎 Сначала дорогие</option>
                 </select>
+            </div>
+
+            <!-- Результаты поиска с разделением -->
+            <div class="kiosk-search-results" id="kioskSearchResults" style="display:none;">
+                <div class="kiosk-search-section" id="kioskSearchSection"></div>
+                <div class="kiosk-search-other" id="kioskSearchOther"></div>
             </div>
 
             <!-- Сетка товаров -->
             <div class="kiosk-products" id="kioskProducts">
-                <div class="kiosk-loading">Загрузка...</div>
+                <div class="kiosk-loading">🔍 Загрузка товаров...</div>
             </div>
         </div>
 
@@ -127,7 +161,7 @@ if (!isset($_SESSION['favorites'])) $_SESSION['favorites'] = [];
                 <h2 class="kiosk-catalog-title">🛒 Корзина</h2>
             </div>
             <div class="kiosk-cart-items" id="kioskCartItems">
-                <div class="kiosk-loading">Загрузка корзины...</div>
+                <div class="kiosk-loading">🛒 Загрузка корзины...</div>
             </div>
             <div class="kiosk-cart-footer" id="kioskCartFooter" style="display:none;">
                 <div class="kiosk-cart-total">
@@ -142,7 +176,7 @@ if (!isset($_SESSION['favorites'])) $_SESSION['favorites'] = [];
 
         <!-- Экран оформления заказа (телефон) -->
         <div class="kiosk-checkout-screen" id="kioskCheckoutScreen" style="display:none;">
-            <div class="kiosk-checkout-box">
+            <div class="kiosk-checkout-box animate-scale-in">
                 <h2 class="kiosk-checkout-title">📋 Оформление заказа</h2>
                 <p class="kiosk-checkout-subtitle">Введите номер телефона для связи</p>
                 <div class="kiosk-phone-input-wrap">
@@ -171,11 +205,12 @@ if (!isset($_SESSION['favorites'])) $_SESSION['favorites'] = [];
         <!-- Экран "Спасибо за заказ" -->
         <div class="kiosk-thanks-screen" id="kioskThanksScreen" style="display:none;">
             <div class="kiosk-thanks-box">
-                <div class="kiosk-thanks-icon">🎉</div>
+                <div class="kiosk-thanks-icon animate-bounce">🎉</div>
                 <h2 class="kiosk-thanks-title">Спасибо за заказ!</h2>
                 <p class="kiosk-thanks-order" id="kioskThanksOrder">№ GD-000000-0000</p>
                 <p class="kiosk-thanks-text">Ваш заказ принят и передан в обработку.</p>
                 <p class="kiosk-thanks-text">PDF-файл с заказом скачивается...</p>
+                <div class="kiosk-thanks-confetti">🎊🎉✨🎈🌟</div>
                 <button class="kiosk-thanks-btn" id="kioskThanksBtn">
                     🏠 На главный экран
                 </button>
@@ -188,7 +223,7 @@ if (!isset($_SESSION['favorites'])) $_SESSION['favorites'] = [];
         <div class="kiosk-panel-overlay" id="kioskPanelOverlay"></div>
         <aside class="kiosk-panel-sidebar">
             <div class="kiosk-panel-header">
-                <h3>Категории</h3>
+                <h3>📂 Категории</h3>
                 <button class="kiosk-panel-close" id="kioskPanelClose" aria-label="Закрыть">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                 </button>
@@ -202,7 +237,7 @@ if (!isset($_SESSION['favorites'])) $_SESSION['favorites'] = [];
         <div class="kiosk-panel-overlay" id="kioskFiltersOverlay"></div>
         <aside class="kiosk-panel-sidebar kiosk-panel-right">
             <div class="kiosk-panel-header">
-                <h3>Фильтры</h3>
+                <h3>🔧 Фильтры</h3>
                 <button class="kiosk-panel-close" id="kioskFiltersClose" aria-label="Закрыть">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                 </button>

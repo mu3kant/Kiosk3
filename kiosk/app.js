@@ -7,7 +7,7 @@
 
     // ===== СОСТОЯНИЕ =====
     const state = {
-        currentSection: 'home', // home, catalog, product, cart, checkout, thanks
+        currentSection: 'home',
         currentSource: 'products',
         currentCatId: 0,
         currentCatName: 'Все категории',
@@ -28,12 +28,16 @@
         currentProduct: null,
         phoneDigits: '',
         orderNumber: '',
+        // Для поиска с разделением
+        searchSectionProducts: [],
+        searchOtherProducts: [],
+        searchTotalSection: 0,
+        searchTotalOther: 0,
     };
 
     // ===== DOM-ССЫЛКИ =====
     const $ = (id) => document.getElementById(id);
     const $$ = (sel) => document.querySelectorAll(sel);
-    const qs = (sel, ctx) => (ctx || document).querySelector(sel);
 
     const dom = {};
 
@@ -74,6 +78,9 @@
         dom.thanksBtn = $('kioskThanksBtn');
         dom.body = document.body;
         dom.layoutBtn = $('kioskLayoutBtn');
+        dom.searchResults = $('kioskSearchResults');
+        dom.searchSection = $('kioskSearchSection');
+        dom.searchOther = $('kioskSearchOther');
     }
 
     // ===== НАВИГАЦИЯ =====
@@ -89,6 +96,7 @@
         state.searchQuery = '';
         dom.searchInput.value = '';
         dom.searchClear.classList.remove('is-visible');
+        if (dom.searchResults) dom.searchResults.style.display = 'none';
         showScreen(dom.home);
     }
 
@@ -104,6 +112,7 @@
         state.country = '';
         dom.catName.textContent = state.currentCatName;
         dom.catalogTitle.textContent = catName || 'Каталог';
+        if (dom.searchResults) dom.searchResults.style.display = 'none';
         showScreen(dom.catalog);
         loadProducts();
         loadCategories();
@@ -113,7 +122,7 @@
     function goToProduct(productId) {
         state.currentSection = 'product';
         showScreen(dom.productFull);
-        dom.fullContent.innerHTML = '<div class="kiosk-loading">Загрузка...</div>';
+        dom.fullContent.innerHTML = '<div class="kiosk-loading">🔍 Загрузка...</div>';
         
         fetch(`/kiosk/api.php?action=get_product&product_id=${productId}&source=${state.currentSource}`)
             .then(r => r.json())
@@ -150,6 +159,213 @@
         dom.thanksOrder.textContent = '№ ' + orderNumber;
         showScreen(dom.thanksScreen);
     }
+
+    // ===== ПОИСК С РАЗДЕЛЕНИЕМ =====
+    function performSearch(query) {
+        state.searchQuery = query.trim();
+        state.page = 1;
+
+        if (!state.searchQuery) {
+            if (dom.searchResults) dom.searchResults.style.display = 'none';
+            if (state.currentSection === 'catalog') loadProducts();
+            return;
+        }
+
+        if (state.currentSection === 'home') {
+            // С главной — ищем во всех базах, показываем в каталоге products
+            goToCatalog('products', '🔍 Результаты поиска');
+            // После загрузки каталога покажем результаты
+            return;
+        }
+
+        // Мы в каталоге — ищем с разделением
+        dom.searchResults.style.display = 'block';
+        dom.searchSection.innerHTML = '<div class="kiosk-loading" style="padding:20px;">⏳ Поиск в разделе...</div>';
+        dom.searchOther.innerHTML = '<div class="kiosk-loading" style="padding:20px;">⏳ Поиск в других разделах...</div>';
+        
+        // Параллельные запросы
+        const sectionParams = new URLSearchParams({
+            action: 'get_products',
+            source: state.currentSource,
+            page: 1,
+            limit: 10,
+            sort: state.sort,
+            search: state.searchQuery,
+        });
+        if (state.currentCatId > 0) sectionParams.set('cat', state.currentCatId);
+
+        const otherSources = ['products', 'products_instock', 'products_digital'].filter(s => s !== state.currentSource);
+        
+        // Запрос в текущем разделе
+        fetch(`/kiosk/api.php?${sectionParams}`)
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    state.searchSectionProducts = data.products || [];
+                    state.searchTotalSection = data.total || 0;
+                    renderSearchSection();
+                }
+            })
+            .catch(() => {});
+
+        // Запросы в других разделах
+        let otherAll = [];
+        let otherTotal = 0;
+        let completed = 0;
+
+        otherSources.forEach(src => {
+            const otherParams = new URLSearchParams({
+                action: 'get_products',
+                source: src,
+                page: 1,
+                limit: 5,
+                sort: 'newest',
+                search: state.searchQuery,
+            });
+
+            fetch(`/kiosk/api.php?${otherParams}`)
+                .then(r => r.json())
+                .then(data => {
+                    if (data.success && data.products) {
+                        data.products.forEach(p => {
+                            p._source = src;
+                            p._sourceLabel = getSourceLabel(src);
+                        });
+                        otherAll = otherAll.concat(data.products);
+                        otherTotal += data.total || 0;
+                    }
+                    completed++;
+                    if (completed === otherSources.length) {
+                        state.searchOtherProducts = otherAll;
+                        state.searchTotalOther = otherTotal;
+                        renderSearchOther();
+                    }
+                })
+                .catch(() => {
+                    completed++;
+                    if (completed === otherSources.length) {
+                        state.searchOtherProducts = otherAll;
+                        state.searchTotalOther = otherTotal;
+                        renderSearchOther();
+                    }
+                });
+        });
+
+        // Если других источников нет — показываем пусто
+        if (otherSources.length === 0) {
+            state.searchOtherProducts = [];
+            state.searchTotalOther = 0;
+            renderSearchOther();
+        }
+
+        // Также загружаем основную сетку
+        loadProducts();
+    }
+
+    function getSourceLabel(src) {
+        const labels = {
+            'products': '📦 Товары под заказ',
+            'products_instock': '✅ Товары в наличии',
+            'products_digital': '💻 Цифровые товары',
+        };
+        return labels[src] || '📦 Товары';
+    }
+
+    function renderSearchSection() {
+        const items = state.searchSectionProducts;
+        const total = state.searchTotalSection;
+        const sectionName = state.currentCatName || 'текущем разделе';
+
+        if (total === 0) {
+            dom.searchSection.innerHTML = `
+                <div class="kiosk-search-section">
+                    <div class="kiosk-search-section-title">🔍 В разделе «${escapeHtml(sectionName)}»</div>
+                    <div class="kiosk-search-section-count">Ничего не найдено</div>
+                </div>
+            `;
+            return;
+        }
+
+        let itemsHtml = items.slice(0, 5).map(p => 
+            `<span style="font-weight:700;color:var(--brand-orange);cursor:pointer;" onclick="window._kioskOpenProduct(${p.id})">${escapeHtml(p.title)}</span>`
+        ).join(', ');
+
+        dom.searchSection.innerHTML = `
+            <div class="kiosk-search-section">
+                <div class="kiosk-search-section-title">🔍 В разделе «${escapeHtml(sectionName)}»</div>
+                <div class="kiosk-search-section-count">Найдено ${total} товаров</div>
+                <div style="margin-top:6px;font-size:0.9rem;color:var(--text-main);">${itemsHtml}</div>
+            </div>
+        `;
+    }
+
+    function renderSearchOther() {
+        const items = state.searchOtherProducts;
+        const total = state.searchTotalOther;
+
+        if (total === 0) {
+            dom.searchOther.innerHTML = `
+                <div class="kiosk-search-other">
+                    <div class="kiosk-search-other-title">🔍 В других разделах</div>
+                    <div class="kiosk-search-other-count">Ничего не найдено</div>
+                </div>
+            `;
+            return;
+        }
+
+        // Группируем по источникам
+        const grouped = {};
+        items.forEach(p => {
+            const src = p._source || 'unknown';
+            if (!grouped[src]) grouped[src] = [];
+            grouped[src].push(p);
+        });
+
+        let groupsHtml = '';
+        Object.keys(grouped).forEach(src => {
+            const label = getSourceLabel(src);
+            const groupItems = grouped[src].slice(0, 3).map(p =>
+                `<span style="font-weight:700;color:var(--brand-blue);cursor:pointer;" onclick="window._kioskGoToSource('${src}')">${escapeHtml(p.title)}</span>`
+            ).join(', ');
+            groupsHtml += `<div style="margin-top:6px;"><strong>${label}:</strong> ${groupItems}</div>`;
+        });
+
+        dom.searchOther.innerHTML = `
+            <div class="kiosk-search-other">
+                <div class="kiosk-search-other-title">🔍 В других разделах</div>
+                <div class="kiosk-search-other-count">Найдено ${total} товаров</div>
+                ${groupsHtml}
+                <div style="margin-top:8px;">
+                    <button class="kiosk-filter-btn" onclick="window._kioskSearchAll()" style="font-size:0.85rem;padding:6px 12px;">
+                        🔍 Искать во всех разделах
+                    </button>
+                </div>
+            </div>
+        `;
+    }
+
+    // Глобальные функции для onclick
+    window._kioskOpenProduct = function(id) {
+        goToProduct(id);
+    };
+
+    window._kioskGoToSource = function(source) {
+        const names = {
+            'products': '📦 Товары для предзаказа',
+            'products_instock': '✅ Товары в наличии',
+            'products_digital': '💻 Цифровые товары',
+        };
+        state.searchQuery = dom.searchInput.value.trim();
+        goToCatalog(source, names[source] || 'Каталог');
+    };
+
+    window._kioskSearchAll = function() {
+        const query = dom.searchInput.value.trim();
+        if (query) {
+            state.searchQuery = query;
+            goToCatalog('products', '🔍 Результаты поиска по всем разделам');
+        }
+    };
 
     // ===== ЗАГРУЗКА ТОВАРОВ =====
     function loadProducts() {
@@ -195,13 +411,15 @@
         const cols = state.isVertical ? Math.min(state.columns, 3) : state.columns;
         let html = `<div class="kiosk-products-grid" style="grid-template-columns: repeat(${cols}, 1fr);">`;
 
-        products.forEach(p => {
+        products.forEach((p, idx) => {
             const img = p.image 
                 ? `<img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.title)}" class="kiosk-card-img" loading="lazy">`
                 : `<div class="kiosk-card-noimg">📷 Нет фото</div>`;
             
+            const delay = (idx % 20) * 0.03;
+            
             html += `
-                <div class="kiosk-product-card" data-id="${p.id}">
+                <div class="kiosk-product-card" data-id="${p.id}" style="animation-delay:${delay}s">
                     <div class="kiosk-card-img-wrap" data-action="open" data-id="${p.id}">
                         ${img}
                     </div>
@@ -249,12 +467,12 @@
             : '<div style="font-size:3rem;color:#ccc;">📷</div>';
 
         const metaParts = [];
-        if (p.brand_name) metaParts.push(`🏷️ ${escapeHtml(p.brand_name)}`);
-        if (p.country_name) metaParts.push(`🌍 ${escapeHtml(p.country_name)}`);
-        if (p.article) metaParts.push(`📄 Арт: ${escapeHtml(p.article)}`);
+        if (p.brand_name) metaParts.push(`<span>🏷️ ${escapeHtml(p.brand_name)}</span>`);
+        if (p.country_name) metaParts.push(`<span>🌍 ${escapeHtml(p.country_name)}</span>`);
+        if (p.article) metaParts.push(`<span>📄 Арт: ${escapeHtml(p.article)}</span>`);
         if (p.dlina || p.shirina || p.vysota) {
             const dims = [p.dlina, p.shirina, p.vysota].filter(Boolean).join('×');
-            if (dims) metaParts.push(`📏 ${dims}`);
+            if (dims) metaParts.push(`<span>📏 ${dims}</span>`);
         }
 
         dom.fullContent.innerHTML = `
@@ -320,13 +538,13 @@
         }
 
         let html = '';
-        items.forEach(item => {
+        items.forEach((item, idx) => {
             const img = item.image 
                 ? `<img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.title)}">`
                 : '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#ccc;">📷</div>';
 
             html += `
-                <div class="kiosk-cart-item" data-cartkey="${item.cartKey}">
+                <div class="kiosk-cart-item" data-cartkey="${item.cartKey}" style="animation-delay:${idx * 0.05}s">
                     <div class="kiosk-cart-item-img">${img}</div>
                     <div class="kiosk-cart-item-info">
                         <div class="kiosk-cart-item-title">${escapeHtml(item.title)}</div>
@@ -355,6 +573,13 @@
         const count = state.cartTotalCount;
         dom.cartBadge.textContent = count;
         dom.cartSum.textContent = numberFormat(state.cartTotalSum) + ' ₽';
+        
+        // Анимация бейджа при изменении
+        if (count > 0) {
+            dom.cartBadge.style.animation = 'none';
+            dom.cartBadge.offsetHeight;
+            dom.cartBadge.style.animation = 'pulse 2s ease-in-out infinite';
+        }
     }
 
     function addToCart(productId, source) {
@@ -371,7 +596,6 @@
         .then(data => {
             if (data.success) {
                 state.cartTotalCount = data.totalItems;
-                // Пересчитываем сумму
                 fetch('/kiosk/api.php?action=get_cart')
                     .then(r => r.json())
                     .then(cartData => {
@@ -379,7 +603,6 @@
                             state.cartTotalSum = cartData.totalSum || 0;
                             state.cartTotalCount = cartData.totalCount || 0;
                             updateCartBadge();
-                            // Обновляем кнопки
                             document.querySelectorAll(`.kiosk-card-btn[data-id="${productId}"], .kiosk-full-add-btn[data-id="${productId}"]`).forEach(btn => {
                                 btn.classList.add('in-cart');
                                 btn.innerHTML = '✅ В корзине';
@@ -450,7 +673,6 @@
 
         let html = `<div class="kiosk-cat-item ${state.currentCatId === 0 ? 'active' : ''}" data-cat-id="0">📂 Все категории</div>`;
 
-        // Только верхнеуровневые
         const topCats = categories.filter(c => !c.parent_id || parseInt(c.parent_id) === 0);
         
         topCats.forEach(cat => {
@@ -488,19 +710,17 @@
     function renderFilters(data) {
         let html = '<form id="kioskFilterForm">';
 
-        // Цена
         html += `
             <div class="kiosk-filter-section">
                 <div class="kiosk-filter-section-title">💰 Цена</div>
                 <div style="display:flex;gap:8px;align-items:center;">
-                    <input type="number" class="kiosk-phone-input" style="font-size:1rem;padding:10px;text-align:center;" name="min_price" placeholder="${data.minPrice}" value="${state.minPrice || ''}" min="0" style="flex:1;">
+                    <input type="number" style="flex:1;font-size:1rem;padding:10px;text-align:center;border:2px solid var(--border-color);border-radius:var(--radius-sm);font-weight:700;outline:none;" name="min_price" placeholder="${data.minPrice}" value="${state.minPrice || ''}" min="0">
                     <span style="font-weight:800;">—</span>
-                    <input type="number" class="kiosk-phone-input" style="font-size:1rem;padding:10px;text-align:center;" name="max_price" placeholder="${data.maxPrice}" value="${state.maxPrice || ''}" min="0" style="flex:1;">
+                    <input type="number" style="flex:1;font-size:1rem;padding:10px;text-align:center;border:2px solid var(--border-color);border-radius:var(--radius-sm);font-weight:700;outline:none;" name="max_price" placeholder="${data.maxPrice}" value="${state.maxPrice || ''}" min="0">
                 </div>
             </div>
         `;
 
-        // Бренды
         if (data.brands && data.brands.length > 0) {
             html += `<div class="kiosk-filter-section"><div class="kiosk-filter-section-title">🏷️ Бренд</div>`;
             html += `<label class="kiosk-filter-option"><input type="radio" name="brand" value="" ${!state.brand ? 'checked' : ''}><span>Все бренды</span></label>`;
@@ -510,7 +730,6 @@
             html += `</div>`;
         }
 
-        // Страны
         if (data.countries && data.countries.length > 0) {
             html += `<div class="kiosk-filter-section"><div class="kiosk-filter-section-title">🌍 Страна</div>`;
             html += `<label class="kiosk-filter-option"><input type="radio" name="country" value="" ${!state.country ? 'checked' : ''}><span>Все страны</span></label>`;
@@ -527,7 +746,6 @@
 
         dom.filtersContent.innerHTML = html;
 
-        // Обработчик формы
         const form = dom.filtersContent.querySelector('#kioskFilterForm');
         if (form) {
             form.addEventListener('submit', function(e) {
@@ -589,7 +807,6 @@
 
     // ===== ТЕЛЕФОН И NUMPAD =====
     function formatPhone(digits) {
-        // digits только цифры
         let d = digits.replace(/\D/g, '');
         let result = '+7';
         if (d.length > 1) result += ' (' + d.substring(1, 4);
@@ -628,7 +845,6 @@
                 updateCartBadge();
                 goToThanks(data.orderNumber);
                 
-                // Скачиваем PDF
                 if (data.pdfUrl) {
                     const link = document.createElement('a');
                     link.href = data.pdfUrl;
@@ -695,7 +911,6 @@
         dom.layoutBtn.addEventListener('click', function() {
             state.isVertical = !state.isVertical;
             dom.body.classList.toggle('is-vertical', state.isVertical);
-            // Сбрасываем колонки
             state.columns = state.isVertical ? 2 : 3;
             updateColumnControls();
             if (state.currentSection === 'catalog') {
@@ -711,13 +926,7 @@
 
         dom.searchInput.addEventListener('keydown', function(e) {
             if (e.key === 'Enter') {
-                state.searchQuery = this.value.trim();
-                state.page = 1;
-                if (state.currentSection === 'home') {
-                    goToCatalog('products', '🔍 Результаты поиска');
-                } else if (state.currentSection === 'catalog') {
-                    loadProducts();
-                }
+                performSearch(this.value);
             }
         });
 
@@ -725,6 +934,7 @@
             dom.searchInput.value = '';
             dom.searchClear.classList.remove('is-visible');
             state.searchQuery = '';
+            if (dom.searchResults) dom.searchResults.style.display = 'none';
             if (state.currentSection === 'catalog') {
                 state.page = 1;
                 loadProducts();
@@ -796,7 +1006,7 @@
         document.addEventListener('click', function(e) {
             const card = e.target.closest('.kiosk-product-card');
             if (!card) return;
-            if (e.target.closest('[data-action]')) return; // Не перехватываем клики по кнопкам
+            if (e.target.closest('[data-action]')) return;
             const id = card.dataset.id;
             if (id) goToProduct(parseInt(id));
         });
@@ -830,13 +1040,11 @@
             if (num === 'clear') {
                 state.phoneDigits = state.phoneDigits.slice(0, -1);
             } else if (num === 'ok') {
-                // Подтверждение — переносим фокус на кнопку оформить
                 if (!dom.submitOrder.disabled) {
                     placeOrder();
                 }
                 return;
             } else {
-                // Добавляем цифру, максимум 11 цифр (+7 и 10 цифр номера)
                 const digits = state.phoneDigits.replace(/\D/g, '');
                 if (digits.length < 11) {
                     state.phoneDigits += num;
@@ -882,7 +1090,6 @@
         setupEventListeners();
         updateCartBadge();
         
-        // Загружаем корзину для обновления бейджа
         fetch('/kiosk/api.php?action=get_cart')
             .then(r => r.json())
             .then(data => {
