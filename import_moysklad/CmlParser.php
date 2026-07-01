@@ -32,6 +32,15 @@ class CmlParser
     }
 
     /**
+     * Удаляет пространства имён из XML, чтобы xpath работал с русскими тегами
+     */
+    private function stripNamespaces(string $xmlString): string
+    {
+        // Удаляем xmlns="..." и xmlns:префикс="..."
+        return preg_replace('/\s+xmlns[^=]*=\s*["\'][^"\']*["\']/i', '', $xmlString);
+    }
+
+    /**
      * Разобрать XML-файл CommerceML
      * 
      * @param string $xmlString Содержимое XML-файла
@@ -42,6 +51,9 @@ class CmlParser
         $this->log = [];
         $hasCatalog = false;
         $hasOffers = false;
+
+        // Удаляем пространства имён, чтобы xpath работал с русскими тегами
+        $xmlString = $this->stripNamespaces($xmlString);
 
         // Отключаем libxml errors, чтобы ловить ошибки парсинга
         libxml_use_internal_errors(true);
@@ -61,13 +73,6 @@ class CmlParser
                 'has_catalog' => false,
                 'has_offers' => false,
             ];
-        }
-
-        // Регистрируем пространство имён (если есть)
-        $namespaces = $xml->getNamespaces(true);
-        $ns = '';
-        if (isset($namespaces[''])) {
-            $ns = $namespaces[''];
         }
 
         // Определяем, что внутри: Каталог или ПакетПредложений
@@ -370,6 +375,9 @@ class CmlParser
     public function parseAndDownloadImages(string $xmlString, ImageDownloader $downloader): array
     {
         $this->log = [];
+
+        // Удаляем пространства имён, чтобы xpath работал с русскими тегами
+        $xmlString = $this->stripNamespaces($xmlString);
 
         libxml_use_internal_errors(true);
         $xml = simplexml_load_string($xmlString);
