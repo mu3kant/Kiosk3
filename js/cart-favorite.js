@@ -28,17 +28,6 @@ document.addEventListener('DOMContentLoaded', () => {
             const qty = cartMap[cartKey] || 0;
             updateButtonGroupState(group, qty);
         });
-        // Также обновляем попап
-        const popupBtn = document.getElementById('popupAddToCart');
-        if (popupBtn) {
-            const productId = parseInt(popupBtn.dataset.productId, 10);
-            const source = popupBtn.dataset.source || 'products';
-            if (productId) {
-                const cartKey = source + '_' + productId;
-                const qty = cartMap[cartKey] || 0;
-                updateButtonState(popupBtn, qty);
-            }
-        }
     }
 
     /**
@@ -48,7 +37,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!group) return;
         const isInCart = qty > 0;
 
-        const btn = group.querySelector('.btn-cart, .list-btn-cart');
+        const btn = group.querySelector('.btn-cart, .list-btn-cart, .btn-cart-large');
         const qtyControl = group.querySelector('.cart-qty-control');
         const qtyValue = group.querySelector('.cart-qty-value');
         const textSpan = btn ? btn.querySelector('.btn-cart-text') : null;
@@ -65,31 +54,6 @@ document.addEventListener('DOMContentLoaded', () => {
         } else {
             group.classList.remove('in-cart');
             if (btn) btn.classList.remove('in-cart');
-            if (textSpan) textSpan.textContent = 'В корзину';
-            if (qtyControl) qtyControl.style.display = 'none';
-        }
-    }
-
-    /**
-     * Обновляет состояние одной кнопки (для попапа)
-     */
-    function updateButtonState(btn, qty) {
-        if (!btn) return;
-        const isInCart = qty > 0;
-
-        const textSpan = btn.querySelector('.btn-cart-text');
-        const qtyControl = btn.querySelector('.cart-qty-control');
-        const qtyValue = btn.querySelector('.cart-qty-value');
-
-        if (isInCart) {
-            btn.classList.add('in-cart');
-            if (textSpan) textSpan.textContent = 'В корзине';
-            if (qtyControl) {
-                qtyControl.style.display = 'inline-flex';
-                if (qtyValue) qtyValue.textContent = qty;
-            }
-        } else {
-            btn.classList.remove('in-cart');
             if (textSpan) textSpan.textContent = 'В корзину';
             if (qtyControl) qtyControl.style.display = 'none';
         }
@@ -186,10 +150,10 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // =========================================
-    // КОРЗИНА (кнопки .btn-cart, .list-btn-cart внутри .cart-btn-group)
+    // КОРЗИНА (кнопки .btn-cart, .list-btn-cart, .btn-cart-large внутри .cart-btn-group)
     // =========================================
     document.addEventListener('click', (e) => {
-        const btn = e.target.closest('.btn-cart, .list-btn-cart');
+        const btn = e.target.closest('.btn-cart, .list-btn-cart, .btn-cart-large');
         if (!btn) return;
 
         // Если клик по кнопкам +/- внутри счётчика — обрабатываем отдельно
@@ -291,7 +255,7 @@ document.addEventListener('DOMContentLoaded', () => {
     updateCartCount();
     updateFavCount();
 
-    // Слушаем кастомное событие обновления корзины (из попапа)
+    // Слушаем кастомное событие обновления корзины
     document.addEventListener('cart-updated', () => {
         loadCartState();
         updateCartCount();

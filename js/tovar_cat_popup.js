@@ -1,13 +1,12 @@
 document.addEventListener('DOMContentLoaded', () => {
-  const popup = document.getElementById('productPopup');
-  if (!popup) return;
+  const page = document.getElementById('productPage');
+  if (!page) return;
 
-  const overlay = popup.querySelector('.popup-overlay');
-  const closeBtn = popup.querySelector('.popup-close-btn');
+  const closeBtn = page.querySelector('.product-page-close');
   const thumbsContainer = document.getElementById('thumbsContainer');
   const mainImg = document.getElementById('popupMainImg');
 
-  // Поля попапа
+  // Поля страницы
   const titleEl = document.getElementById('popupProductTitle');
   const skuEl = document.getElementById('popupSku');
   const artFullEl = document.getElementById('popupArtFull');
@@ -16,7 +15,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const brandEl = document.getElementById('popupBrandCountry');
   const morozBlock = document.getElementById('popupMorozBlock');
   const descEl = document.getElementById('popupDescription');
+  const cartGroup = document.getElementById('popupCartGroup');
   const addToCartBtn = document.getElementById('popupAddToCart');
+  const addToFavBtn = document.getElementById('popupAddToFav');
 
   // Сохраняем позицию скролла
   let savedScrollPosition = 0;
@@ -94,14 +95,18 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   /**
-   * Обновить состояние кнопки корзины в попапе
+   * Обновить состояние группы корзины (как в каталоге)
    */
-  function updatePopupCartButton(qty) {
-    const textSpan = addToCartBtn.querySelector('.btn-cart-text');
-    const qtyControl = addToCartBtn.querySelector('.cart-qty-control');
-    const qtyValue = addToCartBtn.querySelector('.cart-qty-value');
+  function updateCartButton(qty) {
+    if (!cartGroup) return;
+    const isInCart = qty > 0;
 
-    if (qty > 0) {
+    const textSpan = addToCartBtn.querySelector('.btn-cart-text');
+    const qtyControl = cartGroup.querySelector('.cart-qty-control');
+    const qtyValue = cartGroup.querySelector('.cart-qty-value');
+
+    if (isInCart) {
+      cartGroup.classList.add('in-cart');
       addToCartBtn.classList.add('in-cart');
       if (textSpan) textSpan.textContent = 'В корзине';
       if (qtyControl) {
@@ -109,6 +114,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (qtyValue) qtyValue.textContent = qty;
       }
     } else {
+      cartGroup.classList.remove('in-cart');
       addToCartBtn.classList.remove('in-cart');
       if (textSpan) textSpan.textContent = 'В корзину';
       if (qtyControl) qtyControl.style.display = 'none';
@@ -116,9 +122,23 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   /**
+   * Обновить состояние кнопки избранного
+   */
+  function updateFavButton(isFav) {
+    if (!addToFavBtn) return;
+    if (isFav) {
+      addToFavBtn.classList.add('fav-active');
+      addToFavBtn.querySelector('span').textContent = 'В избранном';
+    } else {
+      addToFavBtn.classList.remove('fav-active');
+      addToFavBtn.querySelector('span').textContent = 'В избранное';
+    }
+  }
+
+  /**
    * Загрузить состояние корзины для текущего товара
    */
-  function loadCartStateForPopup() {
+  function loadCartState() {
     if (!currentProductId) return;
     const cartKey = currentSource + '_' + currentProductId;
 
@@ -128,16 +148,34 @@ document.addEventListener('DOMContentLoaded', () => {
         if (data.success) {
           const map = data.map || {};
           const qty = map[cartKey] || 0;
-          updatePopupCartButton(qty);
+          updateCartButton(qty);
         }
       })
       .catch(() => {});
   }
 
   /**
-   * Открытие попапа
+   * Загрузить состояние избранного для текущего товара
    */
-  function openPopup(product) {
+  function loadFavState() {
+    if (!currentProductId) return;
+
+    fetch('/php/cart-favorite-handler.php?action=get_favorites')
+      .then(r => r.json())
+      .then(data => {
+        if (data.success) {
+          const favs = data.favorites || [];
+          const isFav = favs.includes(currentProductId);
+          updateFavButton(isFav);
+        }
+      })
+      .catch(() => {});
+  }
+
+  /**
+   * Открытие страницы товара
+   */
+  function openPage(product) {
     if (!product || typeof product !== 'object') return;
     if (typeof product.id !== 'number' || product.id <= 0) return;
 
@@ -184,7 +222,18 @@ document.addEventListener('DOMContentLoaded', () => {
     // Сброс кнопки корзины
     addToCartBtn.dataset.productId = String(product.id);
     addToCartBtn.dataset.source = currentSource;
-    updatePopupCartButton(0);
+    if (cartGroup) {
+      cartGroup.dataset.productId = String(product.id);
+      cartGroup.dataset.source = currentSource;
+    }
+    updateCartButton(0);
+
+    // Сброс кнопки избранного
+    if (addToFavBtn) {
+      addToFavBtn.dataset.productId = String(product.id);
+      addToFavBtn.dataset.source = currentSource;
+      updateFavButton(false);
+    }
 
     // Галерея
     const images = safeJsonParse(product.images);
@@ -213,21 +262,20 @@ document.addEventListener('DOMContentLoaded', () => {
       thumbsContainer.appendChild(btn);
     });
 
-    // Сброс скролла внутри попапа
-    const inner = popup.querySelector('.popup-inner');
-    if (inner) inner.scrollTop = 0;
+    // Сброс скролла страницы
+    page.scrollTop = 0;
 
-    // Открываем попап — фиксируем body на текущей позиции
-    popup.classList.add('active');
-    popup.removeAttribute('hidden');
+    // Открываем страницу — фиксируем body
+    page.style.display = 'flex';
     document.body.style.top = `-${savedScrollPosition}px`;
     document.body.style.position = 'fixed';
     document.body.style.left = '0';
     document.body.style.right = '0';
     document.body.style.width = '100%';
 
-    // Загружаем состояние корзины
-    loadCartStateForPopup();
+    // Загружаем состояние корзины и избранного
+    loadCartState();
+    loadFavState();
   }
 
   /**
@@ -251,10 +299,10 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   /**
-   * Закрытие попапа — восстанавливаем скролл
+   * Закрытие страницы — восстанавливаем скролл
    */
-  function closePopup() {
-    popup.classList.remove('active');
+  function closePage() {
+    page.style.display = 'none';
 
     // Восстанавливаем скролл
     document.body.style.position = '';
@@ -263,14 +311,10 @@ document.addEventListener('DOMContentLoaded', () => {
     document.body.style.right = '';
     document.body.style.width = '';
     window.scrollTo(0, savedScrollPosition);
-
-    setTimeout(() => {
-      popup.setAttribute('hidden', 'true');
-    }, 300);
   }
 
   /**
-   * Обработка добавления в корзину из попапа
+   * Обработка добавления в корзину
    */
   function handleAddToCart() {
     const productId = parseInt(addToCartBtn.dataset.productId, 10);
@@ -301,7 +345,7 @@ document.addEventListener('DOMContentLoaded', () => {
       .then(data => {
         if (!data) return;
         if (data.success) {
-          updatePopupCartButton(data.qty || 1);
+          updateCartButton(data.qty || 1);
           if (typeof window.updateCartCount === 'function') {
             window.updateCartCount(data.totalItems || 0);
           }
@@ -311,8 +355,36 @@ document.addEventListener('DOMContentLoaded', () => {
       .catch(err => console.error(err));
   }
 
+  /**
+   * Обработка добавления в избранное
+   */
+  function handleAddToFav() {
+    const productId = parseInt(addToFavBtn.dataset.productId, 10);
+    if (!productId) return;
+
+    const isFav = addToFavBtn.classList.contains('fav-active');
+    const action = isFav ? 'remove_from_favorites' : 'add_to_favorites';
+
+    fetch('/php/cart-favorite-handler.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: `action=${action}&product_id=${productId}`
+    })
+      .then(r => r.json())
+      .then(data => {
+        if (data.success) {
+          updateFavButton(!isFav);
+          if (typeof window.updateFavCount === 'function') {
+            window.updateFavCount(data.totalFavorites || 0);
+          }
+          document.dispatchEvent(new CustomEvent('favorites-updated'));
+        }
+      })
+      .catch(err => console.error(err));
+  }
+
   // =========================================
-  // СЧЁТЧИК В ПОПАПЕ: +/-
+  // СЧЁТЧИК В КОРЗИНЕ: +/-
   // =========================================
   addToCartBtn.addEventListener('click', (e) => {
     if (e.target.closest('.cart-qty-btn')) {
@@ -341,7 +413,7 @@ document.addEventListener('DOMContentLoaded', () => {
         })
         .then(({ newQty, resp }) => {
           if (resp.success) {
-            updatePopupCartButton(Math.max(0, newQty));
+            updateCartButton(Math.max(0, newQty));
             if (typeof window.updateCartCount === 'function') {
               window.updateCartCount(resp.totalItems || 0);
             }
@@ -355,12 +427,17 @@ document.addEventListener('DOMContentLoaded', () => {
     handleAddToCart();
   });
 
+  // Избранное
+  if (addToFavBtn) {
+    addToFavBtn.addEventListener('click', handleAddToFav);
+  }
+
   /**
-   * Поиск карточек товаров и вешаем открытие попапа
+   * Поиск карточек товаров и вешаем открытие страницы
    */
   document.querySelectorAll('[data-product-id]').forEach(el => {
     el.addEventListener('click', (e) => {
-      // Не открываем попап при клике на кнопки корзины/избранного
+      // Не открываем страницу при клике на кнопки корзины/избранного
       if (e.target.closest('.btn-cart, .list-btn-cart, .card-favorite-btn, .cart-qty-btn')) {
         return;
       }
@@ -385,20 +462,17 @@ document.addEventListener('DOMContentLoaded', () => {
         images: el.dataset.images || '[]'
       };
 
-      openPopup(product);
+      openPage(product);
     });
   });
 
-  // Закрытие по оверлею
-  if (overlay) overlay.addEventListener('click', closePopup);
-
   // Закрытие по кнопке
-  if (closeBtn) closeBtn.addEventListener('click', closePopup);
+  if (closeBtn) closeBtn.addEventListener('click', closePage);
 
   // Закрытие по Esc
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && popup.classList.contains('active')) {
-      closePopup();
+    if (e.key === 'Escape' && page.style.display !== 'none') {
+      closePage();
     }
   });
 });
