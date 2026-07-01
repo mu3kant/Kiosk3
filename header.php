@@ -49,15 +49,15 @@ $favCount = get_favorites_count();
 ?>
 
 <style>
-/* === БАЗОВЫЕ ПЕРЕМЕННЫЕ И СБРОС === */
+/* === БАЗОВЫЕ ПЕРЕМЕННЫЕ И СБРОС — ДЕТСКАЯ ТЕМАТИКА === */
 .hp-nav-wrapper {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    --hp-brand: #FF7A45;
-    --hp-text: #1A1A1A;
-    --hp-text2: #737373;
-    --hp-surface: #F7F6F3;
-    --hp-r: 12px;
-    --hp-rs: 8px;
+    font-family: 'Nunito', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --hp-brand: #FF6B35;
+    --hp-text: #2D3436;
+    --hp-text2: #636E72;
+    --hp-surface: #FFF0E6;
+    --hp-r: 18px;
+    --hp-rs: 12px;
     box-sizing: border-box;
 }
 
@@ -85,7 +85,7 @@ body .page-content, body .main, body .wrapper, body .container {
 
 @media (max-width: 960px) {
     body .page-content, body .main, body .wrapper, body .container {
-        padding-bottom: 68px !important;
+        padding-bottom: 76px !important;
     }
 }
 
@@ -97,17 +97,17 @@ body .page-content, body .main, body .wrapper, body .container {
     max-width: 1200px;
     margin: 0 auto;
     padding: 0 20px;
-    height: 56px;
-    background: rgba(255,255,255,0.98);
+    height: 60px;
+    background: rgba(255,255,255,0.97);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
-    border-bottom: 1px solid rgba(0,0,0,0.05);
+    border-bottom: 3px solid var(--hp-surface);
     position: relative;
     z-index: 1000;
 }
 
 .hp-nav-logo img {
-    height: 38px;
+    height: 42px;
     width: auto;
     display: block;
 }
@@ -118,20 +118,20 @@ body .page-content, body .main, body .wrapper, body .container {
 }
 
 .hp-nav-link {
-    padding: 8px 12px;
+    padding: 10px 14px;
     border-radius: var(--hp-rs);
     color: var(--hp-text2);
-    font-weight: 500;
+    font-weight: 700;
     transition: all 0.2s ease;
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 0.80rem;   
+    font-size: 0.85rem;   
 }
 
 .hp-nav-link:hover, .hp-nav-link.hp-nav--active {
     background: var(--hp-surface) !important;
-    color: #FF7A45 !important;
+    color: #FF6B35 !important;
 }
 
 .hp-nav-link.hp-nav--active img,
@@ -150,8 +150,8 @@ body .page-content, body .main, body .wrapper, body .container {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 36px;
-    height: 36px;
+    width: 42px;
+    height: 42px;
     border-radius: 50%;
     background: none;
     border: none;
@@ -162,12 +162,12 @@ body .page-content, body .main, body .wrapper, body .container {
 
 .hp-nav-search-btn:hover {
     background: var(--hp-surface);
-    color: #FF7A45;
+    color: #FF6B35;
 }
 
 .hp-nav-search-btn svg {
-    width: 20px;
-    height: 20px;
+    width: 22px;
+    height: 22px;
 }
 
 /* Выезжающая строка поиска */
@@ -180,16 +180,16 @@ body .page-content, body .main, body .wrapper, body .container {
     display: flex;
     align-items: center;
     background: #fff;
-    border: 1px solid #e0e0e0;
-    border-radius: 10px;
-    padding: 0 12px;
-    height: 40px;
-    width: 280px;
+    border: 2px solid var(--hp-surface);
+    border-radius: var(--hp-rs);
+    padding: 0 14px;
+    height: 46px;
+    width: 300px;
     opacity: 0;
     visibility: hidden;
     transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-    box-shadow: 0 4px 20px rgba(0,0,0,0.1);
-    gap: 8px;
+    box-shadow: 0 4px 25px rgba(0,0,0,0.12);
+    gap: 10px;
 }
 
 .hp-nav-search-bar.is-open {
@@ -199,8 +199,8 @@ body .page-content, body .main, body .wrapper, body .container {
 }
 
 .hp-nav-search-bar svg {
-    width: 18px;
-    height: 18px;
+    width: 20px;
+    height: 20px;
     color: var(--hp-text2);
     flex-shrink: 0;
 }
@@ -209,11 +209,12 @@ body .page-content, body .main, body .wrapper, body .container {
     border: none;
     background: none;
     outline: none;
-    font-size: 14px;
+    font-size: 1rem;
     color: var(--hp-text);
     padding: 0;
     width: 100%;
     min-width: 0;
+    font-weight: 600;
 }
 
 .hp-nav-search-bar input::placeholder {
@@ -224,12 +225,12 @@ body .page-content, body .main, body .wrapper, body .container {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 24px;
-    height: 24px;
+    width: 30px;
+    height: 30px;
     border-radius: 50%;
     border: none;
     background: none;
-    color: #999;
+    color: var(--hp-text2);
     cursor: pointer;
     flex-shrink: 0;
     transition: all 0.2s;
@@ -237,13 +238,13 @@ body .page-content, body .main, body .wrapper, body .container {
 }
 
 .hp-nav-search-bar .search-bar-close:hover {
-    background: #f0f0f0;
-    color: #333;
+    background: var(--hp-surface);
+    color: var(--hp-text);
 }
 
 .hp-nav-search-bar .search-bar-close svg {
-    width: 16px;
-    height: 16px;
+    width: 18px;
+    height: 18px;
 }
 
 /* Затемнение фона при открытом поиске */
@@ -268,15 +269,15 @@ body .page-content, body .main, body .wrapper, body .container {
     border: none;
     color: var(--hp-text2);
     cursor: pointer;
-    padding: 8px 10px;
+    padding: 10px 12px;
     border-radius: var(--hp-rs);
-    font-weight: 500;
+    font-weight: 700;
     font-size: inherit;
     line-height: 1;
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: 0.92rem;    
+    font-size: 0.85rem;    
     transition: color 0.2s ease, background 0.2s ease;
 }
 .hp-nav-more-btn:hover,
@@ -292,16 +293,17 @@ body .page-content, body .main, body .wrapper, body .container {
     top: 100%;
     right: 0;
     margin-top: 12px;
-    min-width: 260px;
+    min-width: 280px;
     background: #fff;
     border-radius: var(--hp-r);
-    box-shadow: 0 10px 30px rgba(0,0,0,0.12);
+    box-shadow: 0 15px 40px rgba(0,0,0,0.15);
     padding: 8px;
     opacity: 0;
     visibility: hidden;
     transform: translateY(10px);
     transition: all 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
     z-index: 999;
+    border: 2px solid var(--hp-surface);
 }
 .hp-nav-more-wrap.is-open .hp-nav-dropdown {
     opacity: 1;
@@ -312,12 +314,13 @@ body .page-content, body .main, body .wrapper, body .container {
 .hp-nav-dd-item {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 10px 14px;
+    gap: 12px;
+    padding: 12px 16px;
     color: var(--hp-text);
     border-radius: var(--hp-rs);
     transition: background 0.2s;
     text-decoration: none;
+    font-weight: 600;
 }
 .hp-nav-dd-item:hover {
     background: var(--hp-surface);
@@ -325,8 +328,8 @@ body .page-content, body .main, body .wrapper, body .container {
 
 .hp-nav-dd-divider {
     height: 1px;
-    background: #eee;
-    margin: 10px 0;
+    background: var(--hp-surface);
+    margin: 8px 0;
     flex-shrink: 0;
 }
 
@@ -334,7 +337,7 @@ body .page-content, body .main, body .wrapper, body .container {
 .hp-nav-right-panel {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
 }
 .hp-nav-icon-btn {
     display: flex;
@@ -344,13 +347,14 @@ body .page-content, body .main, body .wrapper, body .container {
     gap: 4px;
     color: var(--hp-text2);
     text-align: center;
-    font-size: 0.68rem;
+    font-size: 0.7rem;
     cursor: pointer;
     transition: color 0.2s;
     text-decoration: none;
     position: relative;
-    padding: 4px 6px;
+    padding: 6px 10px;
     border-radius: var(--hp-rs);
+    font-weight: 700;
 }
 .hp-nav-icon-btn:hover,
 .hp-nav-icon-btn.hp-nav--active {
@@ -358,8 +362,8 @@ body .page-content, body .main, body .wrapper, body .container {
     background: var(--hp-surface);
 }
 .hp-nav-icon-btn svg {
-    width: 20px;
-    height: 20px;
+    width: 22px;
+    height: 22px;
 }
 
 /* Счётчики */
@@ -367,20 +371,21 @@ body .page-content, body .main, body .wrapper, body .container {
 .fav-count-badge {
     position: absolute;
     top: -2px;
-    right: -4px;
-    background: #ff4d4d;
+    right: -2px;
+    background: #FF006E;
     color: #fff;
-    font-size: 10px;
-    font-weight: 700;
-    min-width: 16px;
-    height: 16px;
-    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 800;
+    min-width: 18px;
+    height: 18px;
+    border-radius: 9px;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 0 4px;
+    padding: 0 5px;
     box-sizing: border-box;
     line-height: 1;
+    box-shadow: 0 2px 6px rgba(255, 0, 110, 0.3);
 }
 .cart-count-badge.hidden,
 .fav-count-badge.hidden {
@@ -405,13 +410,13 @@ body .page-content, body .main, body .wrapper, body .container {
         position: sticky !important;
         top: 0 !important;
         z-index: 1100 !important;
-        height: 56px !important;
-        padding: 0 12px !important;
+        height: 60px !important;
+        padding: 0 14px !important;
         box-sizing: border-box !important;
-        background: rgba(255, 255, 255, 0.92) !important;
+        background: rgba(255, 255, 255, 0.95) !important;
         backdrop-filter: blur(10px) !important;
         -webkit-backdrop-filter: blur(10px) !important;
-        border-bottom: 1px solid rgba(0, 0, 0, 0.08) !important;
+        border-bottom: 3px solid var(--hp-surface) !important;
         display: flex !important;
         align-items: center !important;
         justify-content: space-between !important;
@@ -420,7 +425,7 @@ body .page-content, body .main, body .wrapper, body .container {
 
     .hp-nav-hamburger-wrapper {
         cursor: pointer;
-        padding: 6px;
+        padding: 8px;
         color: var(--hp-text) !important;
         display: inline-flex;
         flex-direction: column !important;
@@ -428,23 +433,23 @@ body .page-content, body .main, body .wrapper, body .container {
         flex-shrink: 0;
     }
     .hp-nav-bar {
-        width: 18px !important;
-        height: 2px !important;
+        width: 22px !important;
+        height: 3px !important;
         background-color: currentColor !important;
         margin: 3px 0 !important;
         transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.35s !important;
-        border-radius: 2px !important;
+        border-radius: 3px !important;
         display: block !important;
         flex-shrink: 0 !important;
     }
     .hp-nav-hamburger-wrapper.change .hp-nav-bar:nth-child(1) {
-        transform: rotate(-45deg) translate(-3px, 3px) !important;
+        transform: rotate(-45deg) translate(-4px, 4px) !important;
     }
     .hp-nav-hamburger-wrapper.change .hp-nav-bar:nth-child(2) {
         opacity: 0 !important;
     }
     .hp-nav-hamburger-wrapper.change .hp-nav-bar:nth-child(3) {
-        transform: rotate(45deg) translate(-3px, -3px) !important;
+        transform: rotate(45deg) translate(-4px, -4px) !important;
     }
 
     .hp-nav-logo-center {
@@ -458,9 +463,9 @@ body .page-content, body .main, body .wrapper, body .container {
         pointer-events: auto !important;
     }
     .hp-nav-logo-center img {
-        height: 42px !important;
+        height: 44px !important;
         width: auto !important;
-        max-width: 150px !important;
+        max-width: 160px !important;
         object-fit: contain !important;
         display: block !important;
     }
@@ -470,8 +475,8 @@ body .page-content, body .main, body .wrapper, body .container {
         display: inline-flex !important;
         align-items: center !important;
         justify-content: center !important;
-        width: 36px !important;
-        height: 36px !important;
+        width: 42px !important;
+        height: 42px !important;
         border-radius: 50% !important;
         border: none !important;
         background: none !important;
@@ -484,12 +489,12 @@ body .page-content, body .main, body .wrapper, body .container {
 
     .hp-nav-mobile-search-btn:hover {
         background: var(--hp-surface) !important;
-        color: #FF7A45 !important;
+        color: #FF6B35 !important;
     }
 
     .hp-nav-mobile-search-btn svg {
-        width: 22px !important;
-        height: 22px !important;
+        width: 24px !important;
+        height: 24px !important;
     }
 
     /* Мобильная строка поиска (выезжает сверху) */
@@ -501,16 +506,16 @@ body .page-content, body .main, body .wrapper, body .container {
         z-index: 1200 !important;
         background: rgba(255,255,255,0.98) !important;
         backdrop-filter: blur(12px) !important;
-        padding: 10px 16px !important;
+        padding: 12px 16px !important;
         display: flex !important;
         align-items: center !important;
         gap: 10px !important;
-        border-bottom: 1px solid rgba(0,0,0,0.08) !important;
+        border-bottom: 3px solid var(--hp-surface) !important;
         transform: translateY(-100%) !important;
         opacity: 0 !important;
         visibility: hidden !important;
         transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
-        box-shadow: 0 4px 20px rgba(0,0,0,0.1) !important;
+        box-shadow: 0 4px 25px rgba(0,0,0,0.12) !important;
     }
 
     .hp-nav-mobile-search-bar.is-open {
@@ -524,22 +529,22 @@ body .page-content, body .main, body .wrapper, body .container {
         display: flex !important;
         align-items: center !important;
         background: var(--hp-surface) !important;
-        border-radius: 10px !important;
-        padding: 0 12px !important;
-        height: 40px !important;
-        gap: 8px !important;
-        border: 1px solid transparent !important;
+        border-radius: var(--hp-rs) !important;
+        padding: 0 14px !important;
+        height: 46px !important;
+        gap: 10px !important;
+        border: 2px solid transparent !important;
         transition: border-color 0.2s !important;
     }
 
     .hp-nav-mobile-search-bar .search-input-wrap:focus-within {
-        border-color: #FF7A45 !important;
+        border-color: #FF6B35 !important;
         background: #fff !important;
     }
 
     .hp-nav-mobile-search-bar .search-input-wrap svg {
-        width: 18px !important;
-        height: 18px !important;
+        width: 20px !important;
+        height: 20px !important;
         color: var(--hp-text2) !important;
         flex-shrink: 0 !important;
     }
@@ -552,6 +557,7 @@ body .page-content, body .main, body .wrapper, body .container {
         color: var(--hp-text) !important;
         width: 100% !important;
         padding: 0 !important;
+        font-weight: 600 !important;
     }
 
     .hp-nav-mobile-search-bar .search-input-wrap input::placeholder {
@@ -562,8 +568,8 @@ body .page-content, body .main, body .wrapper, body .container {
         display: inline-flex !important;
         align-items: center !important;
         justify-content: center !important;
-        width: 36px !important;
-        height: 36px !important;
+        width: 42px !important;
+        height: 42px !important;
         border-radius: 50% !important;
         border: none !important;
         background: none !important;
@@ -580,16 +586,16 @@ body .page-content, body .main, body .wrapper, body .container {
     }
 
     .hp-nav-mobile-search-close svg {
-        width: 20px !important;
-        height: 20px !important;
+        width: 22px !important;
+        height: 22px !important;
     }
 
     .hp-nav-overlay-area {
         position: fixed !important;
-        top: 56px !important;
+        top: 60px !important;
         left: 0 !important;
         right: 0 !important;
-        bottom: 68px !important;
+        bottom: 76px !important;
         background: rgba(0, 0, 0, 0.52) !important;
         z-index: 1050 !important;
         opacity: 0 !important;
@@ -603,10 +609,10 @@ body .page-content, body .main, body .wrapper, body .container {
 
     .hp-nav-drawer {
         position: fixed !important;
-        top: 56px !important;
+        top: 60px !important;
         left: -100% !important;
         width: 100% !important;
-        height: calc(100% - 56px - 68px) !important;
+        height: calc(100% - 60px - 76px) !important;
         background: #fff !important;
         display: flex !important;
         flex-direction: column !important;
@@ -623,8 +629,8 @@ body .page-content, body .main, body .wrapper, body .container {
     }
 
     .hp-nav-drawer-header {
-        padding: 14px 20px !important;
-        border-bottom: 1px solid #F0EEEB !important;
+        padding: 16px 20px !important;
+        border-bottom: 2px solid var(--hp-surface) !important;
         display: flex !important;
         justify-content: space-between !important;
         align-items: center !important;
@@ -635,9 +641,9 @@ body .page-content, body .main, body .wrapper, body .container {
         flex-shrink: 0 !important;
     }
     .hp-nav-drawer-title {
-        font-weight: 700 !important;
+        font-weight: 800 !important;
         color: var(--hp-text) !important;
-        font-size: 1.1rem !important;
+        font-size: 1.2rem !important;
     }
     .hp-nav-drawer-close {
         background: none !important;
@@ -648,6 +654,12 @@ body .page-content, body .main, body .wrapper, body .container {
         display: flex !important;
         align-items: center !important;
         justify-content: center !important;
+        width: 40px !important;
+        height: 40px !important;
+        border-radius: 50% !important;
+    }
+    .hp-nav-drawer-close:hover {
+        background: var(--hp-surface) !important;
     }
 
     .hp-nav-drawer-links {
@@ -658,7 +670,7 @@ body .page-content, body .main, body .wrapper, body .container {
         width: 100% !important;
     }
     .hp-nav-drawer-link {
-        padding: 10px 12px !important;
+        padding: 12px 14px !important;
         color: var(--hp-text) !important;
         border-radius: var(--hp-rs) !important;
         transition: background 0.2s ease, color 0.2s ease !important;
@@ -669,17 +681,18 @@ body .page-content, body .main, body .wrapper, body .container {
         text-decoration: none !important;
         width: 100% !important;
         box-sizing: border-box !important;
-        font-size: 0.95rem !important;
+        font-size: 1rem !important;
+        font-weight: 600 !important;
     }
     .hp-nav-drawer-link:hover,
     .hp-nav-drawer-link.hp-nav--active {
         background: var(--hp-surface) !important;
-        color: #FF7A45 !important;
+        color: #FF6B35 !important;
     }
     
     .hp-nav-drawer-link img {
-        width: 20px !important;
-        height: 20px !important;
+        width: 22px !important;
+        height: 22px !important;
         flex-shrink: 0 !important;
     }
     
@@ -689,8 +702,8 @@ body .page-content, body .main, body .wrapper, body .container {
     }
 
     .hp-nav-divider-mobile {
-        height: 1px !important;
-        background: #eee !important;
+        height: 2px !important;
+        background: var(--hp-surface) !important;
         margin: 8px 0 !important;
         flex-shrink: 0 !important;
     }
@@ -700,11 +713,11 @@ body .page-content, body .main, body .wrapper, body .container {
         bottom: 0 !important;
         left: 0 !important;
         width: 100% !important;
-        height: 68px !important;
-        background: rgba(255, 255, 255, 0.94) !important;
+        height: 76px !important;
+        background: rgba(255, 255, 255, 0.95) !important;
         backdrop-filter: blur(12px) !important;
         -webkit-backdrop-filter: blur(12px) !important;
-        border-top: 1px solid rgba(0, 0, 0, 0.08) !important;
+        border-top: 3px solid var(--hp-surface) !important;
         display: flex !important;
         justify-content: space-around !important;
         align-items: center !important;
@@ -721,8 +734,8 @@ body .page-content, body .main, body .wrapper, body .container {
         gap: 4px !important;
         color: var(--hp-text2) !important;
         text-align: center !important;
-        font-size: 0.65rem !important;
-        font-weight: 500 !important;
+        font-size: 0.7rem !important;
+        font-weight: 700 !important;
         transition: color 0.2s ease !important;
         width: 20% !important;
         cursor: pointer !important;
@@ -736,8 +749,8 @@ body .page-content, body .main, body .wrapper, body .container {
 
     .hp-nav-mob-item img {
         display: block !important;
-        width: 22px !important;
-        height: 22px !important;
+        width: 24px !important;
+        height: 24px !important;
         object-fit: contain !important;
         margin: 0 auto 2px auto !important;
         filter: grayscale(100%) brightness(0) contrast(0);
@@ -746,7 +759,7 @@ body .page-content, body .main, body .wrapper, body .container {
 
     .hp-nav-mob-item.hp-nav--active,
     .hp-nav-mob-item:hover {
-        color: #FF7A45 !important;
+        color: #FF6B35 !important;
     }
 
     .hp-nav-mob-item.hp-nav--active img,
@@ -774,25 +787,25 @@ body .page-content, body .main, body .wrapper, body .container {
 
         <nav class="hp-nav-links">
             <a href="/" class="hp-nav-link <?php echo is_active('/', $current_page); ?>">
-                <img src="/icon/home.svg" alt="" style="width:16px; height:16px;">
+                <img src="/icon/home.svg" alt="" style="width:18px; height:18px;">
                 Главная
             </a>
             <a href="/catalog" class="hp-nav-link <?php echo is_active('/catalog', $current_page); ?>">
-                <img src="/icon/catalog.svg" alt="" style="width:16px; height:16px;">
+                <img src="/icon/catalog.svg" alt="" style="width:18px; height:18px;">
                 Каталог
             </a>
             <a href="/about" class="hp-nav-link <?php echo is_active('/about', $current_page); ?>">
-                <img src="/icon/store.svg" alt="" style="width:16px; height:16px;">
+                <img src="/icon/store.svg" alt="" style="width:18px; height:18px;">
                 О магазине
             </a>
             <a href="/contacts" class="hp-nav-link <?php echo is_active('/contacts', $current_page); ?>">
-                <img src="/icon/contacts.svg" alt="" style="width:16px; height:16px;">
+                <img src="/icon/contacts.svg" alt="" style="width:18px; height:18px;">
                 Контакты
             </a>
 
             <div class="hp-nav-more-wrap" id="hp-more-wrap">
                 <button class="hp-nav-more-btn" id="hp-more-btn">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <circle cx="4" cy="12" r="1"></circle>
                         <circle cx="12" cy="12" r="1"></circle>
                         <circle cx="20" cy="12" r="1"></circle>
@@ -803,19 +816,19 @@ body .page-content, body .main, body .wrapper, body .container {
                 </button>
                 <div class="hp-nav-dropdown">
                     <a href="/game-zone" class="hp-nav-dd-item <?php echo is_active('/game-zone', $current_page); ?>">
-                        <img src="/icon/game.svg" alt="" style="width:16px; height:16px;">
+                        <img src="/icon/game.svg" alt="" style="width:18px; height:18px;">
                         Игровая зона
                     </a>
                     <a href="/delivery" class="hp-nav-dd-item <?php echo is_active('/delivery', $current_page); ?>">
-                        <img src="/icon/deliver.svg" alt="" style="width:16px; height:16px;">
+                        <img src="/icon/deliver.svg" alt="" style="width:18px; height:18px;">
                         Доставка
                     </a>
                     <a href="/pay" class="hp-nav-dd-item <?php echo is_active('/pay', $current_page); ?>">
-                        <img src="/icon/pay.svg" alt="" style="width:16px; height:16px;">
+                        <img src="/icon/pay.svg" alt="" style="width:18px; height:18px;">
                         Оплата
                     </a>
                     <a href="/stock" class="hp-nav-dd-item <?php echo is_active('/stock', $current_page); ?>">
-                        <img src="/icon/akcii.svg" alt="" style="width:16px; height:16px;">
+                        <img src="/icon/akcii.svg" alt="" style="width:18px; height:18px;">
                         Акции
                     </a>
                     <div class="hp-nav-dd-divider"></div>
@@ -855,7 +868,7 @@ body .page-content, body .main, body .wrapper, body .container {
             </div>
 
             <a href="/favorites" class="hp-nav-icon-btn" data-favorites-toggle>
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
                 </svg>
                 Избранное
@@ -867,7 +880,7 @@ body .page-content, body .main, body .wrapper, body .container {
             </a>
 
             <a href="/cart" class="hp-nav-icon-btn" data-cart-toggle>
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <circle cx="9" cy="21" r="1"></circle>
                     <circle cx="20" cy="21" r="1"></circle>
                     <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
@@ -924,7 +937,7 @@ body .page-content, body .main, body .wrapper, body .container {
         <div class="hp-nav-drawer-header">
             <div class="hp-nav-drawer-title">Меню</div>
             <button class="hp-nav-drawer-close" id="hp-drawer-close">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <line x1="18" y1="6" x2="6" y2="18"></line>
                     <line x1="6" y1="6" x2="18" y2="18"></line>
                 </svg>
@@ -969,16 +982,16 @@ body .page-content, body .main, body .wrapper, body .container {
     <!-- MOBILE: Нижняя панель -->
     <div class="hp-nav-bottom-bar">
         <a href="/" class="hp-nav-mob-item <?php echo is_active('/', $current_page); ?>">
-            <img src="/icon/home.svg" alt="" width="22" height="22"> Главная
+            <img src="/icon/home.svg" alt="" width="24" height="24"> Главная
         </a>
         <a href="/about" class="hp-nav-mob-item <?php echo is_active('/about', $current_page); ?>">
-            <img src="/icon/store.svg" alt="" width="22" height="22"> О магазине
+            <img src="/icon/store.svg" alt="" width="24" height="24"> О магазине
         </a>
         <a href="/catalog" class="hp-nav-mob-item <?php echo is_active('/catalog', $current_page); ?>">
-            <img src="/icon/catalog.svg" alt="" width="22" height="22"> Каталог
+            <img src="/icon/catalog.svg" alt="" width="24" height="24"> Каталог
         </a>
         <a href="/favorites" class="hp-nav-mob-item" data-favorites-toggle>
-            <img src="/icon/favorite.svg" alt="" width="22" height="22"> Избранное
+            <img src="/icon/favorite.svg" alt="" width="24" height="24"> Избранное
             <?php if ($favCount > 0): ?>
                 <span class="fav-count-badge"><?php echo $favCount; ?></span>
             <?php else: ?>
@@ -986,7 +999,7 @@ body .page-content, body .main, body .wrapper, body .container {
             <?php endif; ?>
         </a>
         <a href="/cart" class="hp-nav-mob-item" data-cart-toggle>
-            <img src="/icon/ba.svg" alt="" width="22" height="22"> Корзина
+            <img src="/icon/ba.svg" alt="" width="24" height="24"> Корзина
             <?php if ($cartCount > 0): ?>
                 <span class="cart-count-badge"><?php echo $cartCount; ?></span>
             <?php else: ?>
@@ -1124,7 +1137,7 @@ body .page-content, body .main, body .wrapper, body .container {
             if (desktop) {
                 return desktop.offsetHeight;
             }
-            return 56;
+            return 60;
         };
 
         const height = getHeaderHeight();

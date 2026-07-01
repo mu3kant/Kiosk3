@@ -1,47 +1,60 @@
 /* =========================================
    CSS/STYLE.CSS — ГЛОБАЛЬНЫЕ СТИЛИ И ПЕРЕМЕННЫЕ
-   Подключается на всех страницах сайта
+   ДЕТСКАЯ ТЕМАТИКА — ЯРКО, ВЕСЕЛО, КРУПНО
    ========================================= */
 
-/* === ГЛОБАЛЬНЫЕ ПЕРЕМЕННЫЕ (ЦВЕТОВАЯ ПАЛИТРА И РАДИУСЫ) === */
+/* === ДЕТСКИЙ ШРИФТ (подключаем Google Fonts) === */
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap');
+
+/* === ГЛОБАЛЬНЫЕ ПЕРЕМЕННЫЕ (ДЕТСКАЯ ПАЛИТРА) === */
 :root {
-    /* Основной бренд */
-    --brand-primary: #4f46e5;
-    --brand-primary-hover: #4338ca;
+    /* Основной бренд — яркий оранжевый */
+    --brand-primary: #FF6B35;
+    --brand-primary-hover: #E85D2C;
+    --brand-secondary: #00B4D8;
+    --brand-secondary-hover: #0096C7;
+    --brand-accent: #FF006E;
+    --brand-accent-hover: #D9005E;
+    --brand-green: #06D6A0;
+    --brand-green-hover: #05B88A;
+    --brand-yellow: #FFD166;
+    --brand-yellow-hover: #FFC233;
     
     /* Текст */
-    --text-main: #1e293b;
-    --text-secondary: #64748b;
-    --text-light: #94a3b8;
+    --text-main: #2D3436;
+    --text-secondary: #636E72;
+    --text-light: #B2BEC3;
+    --text-white: #FFFFFF;
     
     /* Фон и поверхности */
-    --bg-body: #f8fafc;
-    --bg-card: #ffffff;
-    --bg-surface: #f1f5f9;
+    --bg-body: #FFF8F0;
+    --bg-card: #FFFFFF;
+    --bg-surface: #FFF0E6;
+    --bg-warm: #FFE8D6;
+    --bg-kids-pattern: #FFF8F0;
     
     /* Границы */
-    --border-color: #e2e8f0;
+    --border-color: #FFD6B8;
+    --border-color-bright: #FF9F6E;
     
-    /* Тени */
-    --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
-    --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06);
-    --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05);
+    /* Тени — более игривые */
+    --shadow-sm: 0 2px 8px rgba(255, 107, 53, 0.12);
+    --shadow-md: 0 6px 20px rgba(255, 107, 53, 0.18);
+    --shadow-lg: 0 12px 40px rgba(255, 107, 53, 0.22);
+    --shadow-colorful: 0 8px 32px rgba(0, 180, 216, 0.2), 0 4px 12px rgba(255, 107, 53, 0.15);
     
-    /* Радиусы скруглений */
-    --radius-sm: 8px;
-    --radius-md: 12px;
-    --radius-lg: 16px;
+    /* Радиусы скруглений — более мягкие */
+    --radius-sm: 12px;
+    --radius-md: 18px;
+    --radius-lg: 24px;
+    --radius-xl: 32px;
     --radius-full: 999px;
-}
-
-/* Переопределяем переменные шапки, если они нужны глобально (или оставь их локально в шапке) */
-.hp-nav-wrapper {
-    --hp-brand: #FF7A45;
-    --hp-text: #1A1A1A;
-    --hp-text2: #737373;
-    --hp-surface: #F7F6F3;
-    --hp-r: 12px;
-    --hp-rs: 8px;
+    
+    /* Размеры для планшета/кассы */
+    --btn-height: 52px;
+    --btn-font-size: 1.1rem;
+    --card-min-height: 320px;
+    --touch-target: 48px;
 }
 
 /* === СБРОС И БАЗОВЫЕ НАСТРОЙКИ === */
@@ -56,10 +69,15 @@ html {
 body {
     margin: 0;
     padding: 0;
-    font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+    font-family: 'Nunito', system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
     color: var(--text-main);
     background-color: var(--bg-body);
+    background-image: 
+        radial-gradient(circle at 10% 20%, rgba(255, 107, 53, 0.04) 0%, transparent 50%),
+        radial-gradient(circle at 90% 80%, rgba(0, 180, 216, 0.04) 0%, transparent 50%),
+        radial-gradient(circle at 50% 50%, rgba(255, 209, 102, 0.03) 0%, transparent 50%);
     line-height: 1.5;
+    -webkit-tap-highlight-color: transparent;
 }
 
 a {
@@ -88,6 +106,8 @@ button {
     margin: 0;
     font-family: inherit;
     font-size: inherit;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
 }
 
 input, textarea, select {
@@ -98,7 +118,7 @@ input, textarea, select {
 
 /* === УТИЛИТЫ (ЧАСТО ИСПОЛЬЗУЕМЫЕ КЛАССЫ) === */
 .container {
-    width: 90%;
+    width: 92%;
     max-width: 1440px;
     margin: 0 auto;
 }
@@ -156,8 +176,8 @@ input, textarea, select {
 
 /* Кастомный скроллбар для контейнеров */
 .custom-scrollbar::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
+    width: 10px;
+    height: 10px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-track {
@@ -166,38 +186,60 @@ input, textarea, select {
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
     background: var(--border-color);
-    border-radius: 4px;
+    border-radius: 6px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-    background: var(--text-secondary);
+    background: var(--brand-primary);
 }
 
-/* === ФОРМЫ И КНОПКИ (ГЛОБАЛЬНЫЕ) === */
+/* === ФОРМЫ И КНОПКИ (ГЛОБАЛЬНЫЕ) — КРУПНЫЕ ДЛЯ ПЛАНШЕТА === */
 .btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 12px 24px;
+    padding: 14px 32px;
+    height: var(--btn-height);
     border-radius: var(--radius-md);
-    font-weight: 600;
+    font-weight: 700;
+    font-size: var(--btn-font-size);
     transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
     text-align: center;
+    gap: 8px;
+    letter-spacing: 0.3px;
 }
 
 .btn-primary {
-    background: var(--brand-primary);
+    background: linear-gradient(135deg, var(--brand-primary), #FF8F5E);
     color: #fff;
+    box-shadow: 0 4px 15px rgba(255, 107, 53, 0.35);
 }
 
 .btn-primary:hover {
-    background: var(--brand-primary-hover);
-    transform: translateY(-1px);
-    box-shadow: var(--shadow-md);
+    background: linear-gradient(135deg, var(--brand-primary-hover), #FF7A45);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 25px rgba(255, 107, 53, 0.45);
+}
+
+.btn-primary:active {
+    transform: translateY(0);
+    box-shadow: 0 2px 10px rgba(255, 107, 53, 0.3);
+}
+
+.btn-secondary {
+    background: linear-gradient(135deg, var(--brand-secondary), #48CAE4);
+    color: #fff;
+    box-shadow: 0 4px 15px rgba(0, 180, 216, 0.35);
+}
+
+.btn-secondary:hover {
+    background: linear-gradient(135deg, var(--brand-secondary-hover), #00B4D8);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 25px rgba(0, 180, 216, 0.45);
 }
 
 .btn-outline {
-    border: 1px solid var(--border-color);
+    border: 2px solid var(--border-color);
     background: #fff;
     color: var(--text-main);
 }
@@ -205,7 +247,91 @@ input, textarea, select {
 .btn-outline:hover {
     border-color: var(--brand-primary);
     background: var(--bg-surface);
+    transform: translateY(-1px);
 }
+
+.btn-green {
+    background: linear-gradient(135deg, var(--brand-green), #06D6A0);
+    color: #fff;
+    box-shadow: 0 4px 15px rgba(6, 214, 160, 0.35);
+}
+
+.btn-green:hover {
+    background: linear-gradient(135deg, var(--brand-green-hover), #06D6A0);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 25px rgba(6, 214, 160, 0.45);
+}
+
+/* === ДЕКОРАТИВНЫЕ ЭЛЕМЕНТЫ === */
+.kids-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 16px;
+    border-radius: var(--radius-full);
+    font-size: 0.85rem;
+    font-weight: 700;
+}
+
+.kids-badge-orange {
+    background: var(--bg-surface);
+    color: var(--brand-primary);
+}
+
+.kids-badge-blue {
+    background: #E0F7FA;
+    color: var(--brand-secondary);
+}
+
+.kids-badge-pink {
+    background: #FCE4EC;
+    color: var(--brand-accent);
+}
+
+.kids-badge-green {
+    background: #E0F2F1;
+    color: var(--brand-green);
+}
+
+/* === АНИМАЦИИ === */
+@keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-5px); }
+}
+
+@keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+}
+
+@keyframes wiggle {
+    0%, 100% { transform: rotate(0deg); }
+    25% { transform: rotate(-3deg); }
+    75% { transform: rotate(3deg); }
+}
+
+@keyframes float {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    33% { transform: translateY(-8px) rotate(2deg); }
+    66% { transform: translateY(-4px) rotate(-1deg); }
+}
+
+@keyframes slideUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes scaleIn {
+    from { opacity: 0; transform: scale(0.9); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+.animate-bounce { animation: bounce 2s ease-in-out infinite; }
+.animate-pulse { animation: pulse 2s ease-in-out infinite; }
+.animate-wiggle { animation: wiggle 2s ease-in-out infinite; }
+.animate-float { animation: float 3s ease-in-out infinite; }
+.animate-slide-up { animation: slideUp 0.4s ease-out; }
+.animate-scale-in { animation: scaleIn 0.3s ease-out; }
 
 /* === АДАПТИВНОСТЬ (ОБЩИЕ ПРАВИЛА) === */
 @media (max-width: 768px) {
@@ -213,10 +339,20 @@ input, textarea, select {
         width: 95%;
         padding: 0 12px;
     }
+    
+    :root {
+        --btn-height: 48px;
+        --btn-font-size: 1rem;
+    }
 }
 
 @media (max-width: 480px) {
     html {
-        font-size: 14px;
+        font-size: 15px;
+    }
+    
+    :root {
+        --btn-height: 44px;
+        --btn-font-size: 0.95rem;
     }
 }

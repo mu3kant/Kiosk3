@@ -1,43 +1,62 @@
 <footer class="site-footer">
   <style>
     .site-footer {
-      background: #fffdf5;
-      color: #4a4a4a;
-      padding: 24px 16px 20px;
+      background: linear-gradient(180deg, var(--bg-body) 0%, #FFF0E6 100%);
+      color: var(--text-main);
+      padding: 32px 16px 24px;
       margin: 0 auto 0;
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-      box-shadow: 0 -2px 20px rgba(0,0,0,0.04);
-      border-top: 3px solid #FF7A45;
+      font-family: 'Nunito', system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      box-shadow: 0 -4px 30px rgba(255, 107, 53, 0.08);
+      border-top: 4px solid var(--brand-primary);
+      position: relative;
+      overflow: hidden;
     }
+    
+    /* Декоративные элементы */
+    .site-footer::before {
+      content: '🌟✨🎈';
+      position: absolute;
+      top: -10px;
+      right: 20px;
+      font-size: 2rem;
+      opacity: 0.3;
+      letter-spacing: 10px;
+      pointer-events: none;
+    }
+    
     .footer-inner {
       max-width: 1100px;
       margin: 0 auto;
       display: grid;
       grid-template-columns: 1fr 1fr 1.4fr;
-      gap: 24px;
+      gap: 28px;
+      position: relative;
+      z-index: 1;
     }
     .footer-col-title {
-      margin: 0 0 12px 0;
-      font-size: 0.82rem;
+      margin: 0 0 14px 0;
+      font-size: 0.9rem;
       text-transform: uppercase;
       letter-spacing: 1px;
-      font-weight: 700;
-      color: #FF7A45;
-      padding-bottom: 6px;
-      border-bottom: 2px solid #ffede3;
+      font-weight: 800;
+      color: var(--brand-primary);
+      padding-bottom: 8px;
+      border-bottom: 3px solid var(--border-color);
     }
     .footer-link {
-      color: #555;
+      color: var(--text-secondary);
       text-decoration: none;
-      font-size: 0.88rem;
+      font-size: 0.95rem;
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-      padding: 4px 0;
-      transition: color 0.2s;
+      gap: 10px;
+      padding: 6px 0;
+      transition: all 0.2s;
+      font-weight: 600;
     }
     .footer-link:hover {
-      color: #FF7A45;
+      color: var(--brand-primary);
+      transform: translateX(4px);
     }
     .footer-nav {
       display: flex;
@@ -47,71 +66,74 @@
     .footer-contact-row {
       display: flex;
       align-items: flex-start;
-      gap: 8px;
-      font-size: 0.88rem;
+      gap: 10px;
+      font-size: 0.95rem;
       line-height: 1.5;
-      color: #555;
-      padding: 4px 0;
+      color: var(--text-secondary);
+      padding: 6px 0;
+      font-weight: 600;
     }
     .footer-contact-row strong {
-      color: #2c3e50;
+      color: var(--text-main);
       display: block;
-      font-size: 0.78rem;
+      font-size: 0.8rem;
       text-transform: uppercase;
       letter-spacing: 0.5px;
       opacity: 0.7;
     }
     .footer-icon {
-      width: 18px;
-      height: 18px;
+      width: 20px;
+      height: 20px;
       flex-shrink: 0;
       margin-top: 2px;
       opacity: 0.6;
     }
     .footer-divider {
-      height: 1px;
-      background: linear-gradient(to right, transparent, #ffede3, transparent);
-      margin: 20px auto;
+      height: 2px;
+      background: linear-gradient(to right, transparent, var(--border-color), transparent);
+      margin: 24px auto;
       max-width: 600px;
     }
     .footer-slogan {
       text-align: center;
-      font-size: 0.9rem;
-      color: #FF7A45;
-      font-weight: 600;
+      font-size: 1.1rem;
+      color: var(--brand-primary);
+      font-weight: 800;
       margin: 0 0 4px;
     }
     .footer-slogan-sub {
       text-align: center;
-      font-size: 0.78rem;
-      color: #999;
+      font-size: 0.85rem;
+      color: var(--text-light);
       margin: 0;
+      font-weight: 600;
     }
     .footer-copy {
       text-align: center;
-      font-size: 0.78rem;
-      color: #aaa;
-      margin-top: 14px;
-      padding-top: 14px;
-      border-top: 1px solid #f5f0e8;
+      font-size: 0.8rem;
+      color: var(--text-light);
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 2px solid var(--bg-surface);
+      font-weight: 600;
     }
 
     @media (max-width: 768px) {
       .footer-inner {
         grid-template-columns: 1fr 1fr;
-        gap: 20px;
+        gap: 24px;
       }
       .site-footer {
-        padding: 20px 14px 16px;
+        padding: 24px 14px 20px;
       }
     }
     @media (max-width: 480px) {
       .footer-inner {
         grid-template-columns: 1fr;
-        gap: 18px;
+        gap: 20px;
       }
       .footer-col-title {
-        margin-bottom: 8px;
+        margin-bottom: 10px;
       }
       .footer-nav {
         gap: 0;
@@ -175,7 +197,7 @@
 
   <div class="footer-divider"></div>
 
-  <p class="footer-slogan">✨ Пусть детство будет волшебным!</p>
+  <p class="footer-slogan">✨ Пусть детство будет волшебным! ✨</p>
   <p class="footer-slogan-sub">«Город Детства» — где рождаются счастливые моменты ❤️</p>
 
   <p class="footer-copy">© 2026 ООО «Город Детства». Все права защищены.</p>
