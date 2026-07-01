@@ -10,25 +10,98 @@
  * 
  * Это идентификатор изображения. Реальный URL для скачивания:
  *   https://online.moysklad.ru/app/download/{uuid}?miniature=true
+ * 
+ * Также поддерживается новый формат, где идентификатор передан
+ * в base64 URL-safe encoding (22 символа без паддинга).
+ * В этом случае файл изображения уже загружен на шаге file
+ * во временную директорию и его нужно скопировать оттуда.
  */
 
 class ImageDownloader
 {
     private string $saveDir;
     private string $urlPrefix;
+    private string $tempDir;
 
     /**
      * @param string $saveDir  Абсолютный путь к папке для сохранения (на сервере)
      * @param string $urlPrefix URL-префикс для доступа к изображениям (от корня сайта)
+     * @param string $tempDir   Абсолютный путь к временной директории с загруженными файлами
      */
-    public function __construct(string $saveDir, string $urlPrefix)
+    public function __construct(string $saveDir, string $urlPrefix, string $tempDir = '')
     {
         $this->saveDir   = rtrim($saveDir, '/');
         $this->urlPrefix = rtrim($urlPrefix, '/');
+        $this->tempDir   = $tempDir ? rtrim($tempDir, '/') : '';
+    }
+
+    /**
+     * Декодировать base64 URL-safe в UUID (hex с дефисами).
+     * 
+     * МойСклад в новом формате передаёт идентификаторы изображений
+     * в base64 URL-safe encoding (без паддинга '=').
+     * Например: GpLMwswhir6eutHKtAfyt3 -> 6f3d1e5b-2553-4986-9524-4f79f01468cc
+     *
+     * @param string $base64 Base64 URL-safe строка (22 символа)
+     * @return string|null UUID в формате xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx или null
+     */
+    private function base64ToUuid(string $base64): ?string
+    {
+        // Проверяем длину: base64 URL-safe UUID без паддинга = 22 символа
+        if (strlen($base64) !== 22) {
+            return null;
+        }
+
+        // Восстанавливаем паддинг
+        $padded = $base64 . '==';
+
+        // Заменяем URL-safe символы на стандартные base64
+        $standard = strtr($padded, '-_', '+/');
+
+        $decoded = @base64_decode($standard, true);
+        if ($decoded === false || strlen($decoded) !== 16) {
+            return null;
+        }
+
+        // Форматируем как UUID: xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
+        $hex = bin2hex($decoded);
+        return sprintf(
+            '%s-%s-%s-%s-%s',
+            substr($hex, 0, 8),
+            substr($hex, 8, 4),
+            substr($hex, 12, 4),
+            substr($hex, 16, 4),
+            substr($hex, 20, 12)
+        );
+    }
+
+    /**
+     * Поиск файла изображения во временной директории по UUID.
+     *
+     * @param string $uuid UUID изображения
+     * @return string|null Абсолютный путь к файлу или null
+     */
+    private function findInTempDir(string $uuid): ?string
+    {
+        if (empty($this->tempDir)) {
+            return null;
+        }
+
+        // Ищем файлы вида {uuid}_imageid.* во временной директории
+        $pattern = $this->tempDir . '/' . $uuid . '_imageid.*';
+        $files = glob($pattern);
+        if (!empty($files)) {
+            return $files[0];
+        }
+
+        return null;
     }
 
     /**
      * Скачать изображение по URL и сохранить локально.
+     * 
+     * Сначала пытается найти уже загруженный файл во временной директории.
+     * Если не находит — пытается скачать через API МойСклад.
      * 
      * @param string $imageRef  Ссылка на изображение (идентификатор из МойСклад или URL)
      * @param string $externalId Внешний код товара (для имени файла)
@@ -48,35 +121,87 @@ class ImageDownloader
             ];
         }
 
-        // Пробуем получить изображение
-        $imageContent = null;
+        // Пробуем найти UUID из разных форматов
+        $uuid = null;
 
-        // Вариант 1: Идентификатор МойСклад (UUID_imageid.jpg или UUID_imageid.jpeg)
-        // Формат: 872f00d0-d1c9-4360-89fa-43c1f59a778c_imageid.jpg
+        // Вариант 1: Прямой UUID в имени файла (старый формат)
+        // 872f00d0-d1c9-4360-89fa-43c1f59a778c_imageid.jpg
         if (preg_match('/([a-f0-9\-]{36})_imageid\./i', $imageRef, $m)) {
             $uuid = $m[1];
+        }
+
+        // Вариант 2: Base64 URL-safe encoded UUID (новый формат МойСклад)
+        // GpLMwswhir6eutHKtAfyt3 (22 символа, без паддинга)
+        if ($uuid === null && preg_match('/^[A-Za-z0-9\-_]{22}$/', $imageRef)) {
+            $decodedUuid = $this->base64ToUuid($imageRef);
+            if ($decodedUuid !== null) {
+                $uuid = $decodedUuid;
+            }
+        }
+
+        // Если нашли UUID — ищем файл во временной директории
+        if ($uuid !== null) {
+            $tempFile = $this->findInTempDir($uuid);
+            if ($tempFile !== null) {
+                // Копируем из временной директории в целевую
+                $ext = strtolower(pathinfo($tempFile, PATHINFO_EXTENSION));
+                $targetFilename = $externalId . '.' . $ext;
+                $targetPath = $this->saveDir . '/' . $targetFilename;
+
+                if (copy($tempFile, $targetPath)) {
+                    return [
+                        'success' => true,
+                        'url'     => $this->urlPrefix . '/' . $targetFilename,
+                        'error'   => '',
+                    ];
+                }
+
+                return [
+                    'success' => false,
+                    'url'     => '',
+                    'error'   => "Не удалось скопировать файл из временной директории: {$tempFile}",
+                ];
+            }
+
+            // Файл не найден локально — пробуем скачать через API МойСклад
             $downloadUrl = "https://online.moysklad.ru/app/download/{$uuid}?miniature=true";
             $imageContent = $this->downloadUrl($downloadUrl, true);
+
+            if ($imageContent !== null) {
+                return $this->saveImageContent($imageContent, $externalId);
+            }
         }
 
-        // Вариант 2: Прямая ссылка (полный URL)
-        if ($imageContent === null && preg_match('#^https?://#i', $imageRef)) {
+        // Вариант 3: Прямая ссылка (полный URL)
+        if (preg_match('#^https?://#i', $imageRef)) {
             $imageContent = $this->downloadUrl($imageRef);
+            if ($imageContent !== null) {
+                return $this->saveImageContent($imageContent, $externalId);
+            }
         }
 
-        // Вариант 3: Пробуем как есть (если это относительный путь)
-        if ($imageContent === null) {
-            $imageContent = $this->downloadUrl($imageRef);
+        // Вариант 4: Пробуем как есть (если это относительный путь)
+        $imageContent = $this->downloadUrl($imageRef);
+        if ($imageContent !== null) {
+            return $this->saveImageContent($imageContent, $externalId);
         }
 
-        if ($imageContent === null) {
-            return [
-                'success' => false,
-                'url'     => '',
-                'error'   => "Не удалось скачать: {$imageRef}",
-            ];
-        }
+        return [
+            'success' => false,
+            'url'     => '',
+            'error'   => "Не удалось скачать: {$imageRef}",
+        ];
+    }
 
+    /**
+     * Сохранить содержимое изображения в файл.
+     *
+     * @param string $imageContent Бинарные данные изображения
+     * @param string $externalId Внешний код товара
+     * @return array
+     */
+    private function saveImageContent(string $imageContent, string $externalId): array
+    {
         // Проверяем, что это действительно изображение
         $finfo = finfo_open(FILEINFO_MIME_TYPE);
         $mimeType = finfo_buffer($finfo, $imageContent);
@@ -140,7 +265,7 @@ class ImageDownloader
         // Для API МойСклад добавляем авторизацию
         if ($useMoyskladAuth) {
             $auth = base64_encode(CML_LOGIN . ':' . CML_PASSWORD);
-            $opts['http']['header'] = "Authorization: Basic {$auth}\r\n";
+            $opts['http']['header'] = "Authorization: Basic {$auth}\\r\\n";
         }
 
         $context = stream_context_create($opts);
