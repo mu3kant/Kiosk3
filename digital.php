@@ -3,30 +3,7 @@ session_start();
 /**
  * digital.php — каталог цифровых товаров
  */
-require_once __DIR__ . '/config/config.php';
-
-$categoryId = isset($_GET['cat']) ? (int)$_GET['cat'] : 0;
-
-// Получаем категории
-$categories = [];
-if (isset($pdo)) {
-    $stmt = $pdo->query("SELECT id, parent_id, name FROM categories_digital ORDER BY sort_order ASC, name");
-    $categories = $stmt->fetchAll(PDO::FETCH_ASSOC);
-    
-    // Строим дерево
-    $catTree = [];
-    foreach ($categories as $c) {
-        if (!$c['parent_id']) {
-            $catTree[$c['id']] = $c;
-            $catTree[$c['id']]['children'] = [];
-        }
-    }
-    foreach ($categories as $c) {
-        if ($c['parent_id'] && isset($catTree[$c['parent_id']])) {
-            $catTree[$c['parent_id']]['children'][] = $c;
-        }
-    }
-}
+require_once __DIR__ . '/config/config_digital.php';
 ?><!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -118,7 +95,7 @@ if (isset($pdo)) {
 
         .digital-card-img {
             height: 180px;
-            background: var(--gradient-ocean);
+            background: linear-gradient(135deg, #00B4D8, #0077B6);
             display: flex;
             align-items: center;
             justify-content: center;
@@ -188,6 +165,7 @@ if (isset($pdo)) {
             transition: all 0.25s ease;
             font-family: inherit;
             white-space: nowrap;
+            text-decoration: none;
         }
         .digital-card-footer .btn-buy:hover {
             transform: scale(1.05);
@@ -208,10 +186,92 @@ if (isset($pdo)) {
             font-weight: 600;
         }
 
+        /* Список */
+        .digital-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            padding: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .digital-list-item {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            background: #fff;
+            border-radius: var(--radius-lg);
+            padding: 16px 20px;
+            box-shadow: var(--shadow-sm);
+            transition: all 0.2s;
+        }
+        .digital-list-item:hover {
+            box-shadow: var(--shadow-md);
+        }
+        .digital-list-img {
+            width: 80px;
+            height: 80px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #00B4D8, #0077B6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            flex-shrink: 0;
+            overflow: hidden;
+        }
+        .digital-list-img img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .digital-list-info {
+            flex: 1;
+            min-width: 0;
+        }
+        .digital-list-info h3 {
+            font-size: 1rem;
+            font-weight: 800;
+            margin-bottom: 4px;
+        }
+        .digital-list-info .desc {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .digital-list-price {
+            font-size: 1.2rem;
+            font-weight: 900;
+            color: var(--color-orange);
+            white-space: nowrap;
+        }
+        .digital-list-price .old {
+            font-size: 0.85rem;
+            color: #999;
+            text-decoration: line-through;
+            font-weight: 600;
+            margin-right: 8px;
+        }
+        .digital-list-actions {
+            flex-shrink: 0;
+        }
+
         @media (max-width: 600px) {
             .digital-grid {
                 grid-template-columns: 1fr;
                 padding: 12px;
+            }
+            .digital-list-item {
+                flex-wrap: wrap;
+            }
+            .digital-list-actions {
+                width: 100%;
+            }
+            .digital-list-actions .btn-buy {
+                width: 100%;
+                text-align: center;
             }
         }
     </style>
@@ -226,83 +286,193 @@ if (isset($pdo)) {
         </div>
 
         <!-- Категории -->
-        <?php if (!empty($catTree)): ?>
+        <?php if (!empty($allCategories)): 
+            $topCats = [];
+            foreach ($allCategories as $c) {
+                if (!$c['parent_id']) $topCats[] = $c;
+            }
+        ?>
         <div class="digital-categories">
-            <a href="digital.php" class="<?= !$categoryId ? 'active' : '' ?>">🏠 Все</a>
-            <?php foreach ($catTree as $cat): ?>
-                <a href="digital.php?cat=<?= $cat['id'] ?>" class="<?= $categoryId === (int)$cat['id'] ? 'active' : '' ?>">
+            <a href="digital.php" class="<?= !$currentCatId ? 'active' : '' ?>">🏠 Все</a>
+            <?php foreach ($topCats as $cat): ?>
+                <a href="digital.php?cat=<?= $cat['id'] ?>" class="<?= $currentCatId === (int)$cat['id'] ? 'active' : '' ?>">
                     <?= htmlspecialchars($cat['name']) ?>
                 </a>
-                <?php foreach ($cat['children'] as $child): ?>
-                    <a href="digital.php?cat=<?= $child['id'] ?>" class="<?= $categoryId === (int)$child['id'] ? 'active' : '' ?>" style="margin-left:8px;font-size:0.85rem;">
+                <?php foreach ($allCategories as $child): 
+                    if ((int)$child['parent_id'] === (int)$cat['id']): ?>
+                    <a href="digital.php?cat=<?= $child['id'] ?>" class="<?= $currentCatId === (int)$child['id'] ? 'active' : '' ?>" style="font-size:0.85rem;">
                         ─ <?= htmlspecialchars($child['name']) ?>
                     </a>
-                <?php endforeach; ?>
+                <?php endif; endforeach; ?>
             <?php endforeach; ?>
         </div>
         <?php endif; ?>
 
+        <!-- Счётчик -->
+        <div style="text-align:center;padding:0 20px;color:#999;font-size:14px;font-weight:600;">
+            Товаров: <?= (int)$totalProducts ?>
+        </div>
+
+        <!-- Переключатель вида -->
+        <div style="display:flex;justify-content:center;gap:8px;padding:16px 20px;">
+            <button type="button" class="view-btn active" data-view="grid" onclick="switchDigitalView('grid')">
+                <svg class="icon-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;">
+                    <rect x="3" y="3" width="7" height="7"></rect>
+                    <rect x="14" y="3" width="7" height="7"></rect>
+                    <rect x="3" y="14" width="7" height="7"></rect>
+                    <rect x="14" y="14" width="7" height="7"></rect>
+                </svg>
+                Плитка
+            </button>
+            <button type="button" class="view-btn" data-view="list" onclick="switchDigitalView('list')">
+                <svg class="icon-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;">
+                    <line x1="8" y1="6" x2="21" y2="6"></line>
+                    <line x1="8" y1="12" x2="21" y2="12"></line>
+                    <line x1="8" y1="18" x2="21" y2="18"></line>
+                </svg>
+                Список
+            </button>
+        </div>
+
         <!-- Товары -->
-        <?php if (isset($pdo)): 
-            $where = "WHERE is_active = 1";
-            $params = [];
-            if ($categoryId > 0) {
-                $where .= " AND (category_id = ? OR category_id IN (SELECT id FROM categories_digital WHERE parent_id = ?))";
-                $params[] = $categoryId;
-                $params[] = $categoryId;
-            }
-            
-            $stmt = $pdo->prepare("SELECT * FROM products_digital $where ORDER BY sort_order ASC, id DESC");
-            $stmt->execute($params);
-            $items = $stmt->fetchAll(PDO::FETCH_ASSOC);
-        ?>
-            <?php if (!empty($items)): ?>
-            <div class="digital-grid">
-                <?php foreach ($items as $item): ?>
-                <div class="digital-card">
-                    <div class="digital-card-img">
-                        <?php if ($item['img']): ?>
-                            <img src="<?= htmlspecialchars($item['img']) ?>" alt="<?= htmlspecialchars($item['title']) ?>" loading="lazy">
-                        <?php else: ?>
-                            <div style="font-size:3.5rem;opacity:0.3;filter:brightness(0) invert(1);">💻</div>
-                        <?php endif; ?>
-                    </div>
-                    <div class="digital-card-body">
-                        <h3><?= htmlspecialchars($item['title']) ?></h3>
-                        <?php if ($item['description']): ?>
-                            <div class="desc"><?= nl2br(htmlspecialchars($item['description'])) ?></div>
-                        <?php endif; ?>
-                        <div class="digital-card-footer">
-                            <div class="digital-price">
-                                <?php if ($item['old_price'] > 0): ?>
-                                    <span class="old"><?= number_format($item['old_price'], 0, '.', ' ') ?> ₽</span>
-                                <?php endif; ?>
-                                <?= number_format($item['price'], 0, '.', ' ') ?> ₽
-                            </div>
-                            <?php if ($item['file_url']): ?>
-                                <a href="<?= htmlspecialchars($item['file_url']) ?>" class="btn-buy" target="_blank" rel="noopener">📥 Скачать</a>
-                            <?php else: ?>
-                                <button class="btn-buy" onclick="alert('Способ получения будет доступен скоро')">💳 Купить</button>
+        <?php if (!empty($products)): ?>
+        
+        <!-- Сетка -->
+        <div class="digital-grid" id="digitalGrid">
+            <?php foreach ($products as $item): ?>
+            <div class="digital-card">
+                <div class="digital-card-img">
+                    <?php if ($item['img']): ?>
+                        <img src="<?= htmlspecialchars($item['img']) ?>" alt="<?= htmlspecialchars($item['title']) ?>" loading="lazy">
+                    <?php else: ?>
+                        <div style="font-size:3.5rem;opacity:0.3;filter:brightness(0) invert(1);">💻</div>
+                    <?php endif; ?>
+                </div>
+                <div class="digital-card-body">
+                    <h3><?= htmlspecialchars($item['title']) ?></h3>
+                    <?php if ($item['description']): ?>
+                        <div class="desc"><?= nl2br(htmlspecialchars($item['description'])) ?></div>
+                    <?php endif; ?>
+                    <div class="digital-card-footer">
+                        <div class="digital-price">
+                            <?php if (!empty($item['old_price']) && $item['old_price'] > 0): ?>
+                                <span class="old"><?= number_format($item['old_price'], 0, '.', ' ') ?> ₽</span>
                             <?php endif; ?>
+                            <?= number_format($item['price'], 0, '.', ' ') ?> ₽
                         </div>
+                        <?php if ($item['file_url']): ?>
+                            <a href="<?= htmlspecialchars($item['file_url']) ?>" class="btn-buy" target="_blank" rel="noopener">📥 Скачать</a>
+                        <?php else: ?>
+                            <button class="btn-buy" onclick="alert('Способ получения будет доступен скоро')">💳 Купить</button>
+                        <?php endif; ?>
                     </div>
                 </div>
-                <?php endforeach; ?>
             </div>
+            <?php endforeach; ?>
+        </div>
+
+        <!-- Список -->
+        <div class="digital-list" id="digitalList" style="display:none;">
+            <?php foreach ($products as $item): ?>
+            <div class="digital-list-item">
+                <div class="digital-list-img">
+                    <?php if ($item['img']): ?>
+                        <img src="<?= htmlspecialchars($item['img']) ?>" alt="<?= htmlspecialchars($item['title']) ?>" loading="lazy">
+                    <?php else: ?>
+                        💻
+                    <?php endif; ?>
+                </div>
+                <div class="digital-list-info">
+                    <h3><?= htmlspecialchars($item['title']) ?></h3>
+                    <?php if ($item['description']): ?>
+                        <div class="desc"><?= nl2br(htmlspecialchars($item['description'])) ?></div>
+                    <?php endif; ?>
+                </div>
+                <div class="digital-list-price">
+                    <?php if (!empty($item['old_price']) && $item['old_price'] > 0): ?>
+                        <span class="old"><?= number_format($item['old_price'], 0, '.', ' ') ?> ₽</span>
+                    <?php endif; ?>
+                    <?= number_format($item['price'], 0, '.', ' ') ?> ₽
+                </div>
+                <div class="digital-list-actions">
+                    <?php if ($item['file_url']): ?>
+                        <a href="<?= htmlspecialchars($item['file_url']) ?>" class="btn-buy" target="_blank" rel="noopener">📥 Скачать</a>
+                    <?php else: ?>
+                        <button class="btn-buy" onclick="alert('Способ получения будет доступен скоро')">💳 Купить</button>
+                    <?php endif; ?>
+                </div>
+            </div>
+            <?php endforeach; ?>
+        </div>
+
+        <!-- Пагинация -->
+        <?php if ($totalPages > 1): ?>
+        <nav class="pagination" aria-label="Пагинация" style="justify-content:center;padding:20px;">
+            <?php
+            $queryParams = [];
+            if ($currentCatId > 0) $queryParams[] = 'cat=' . $currentCatId;
+            $baseQuery = !empty($queryParams) ? implode('&', $queryParams) . '&' : '';
+            ?>
+            <?php if ($page > 1): ?>
+                <a href="?<?= $baseQuery ?>page=<?= $page - 1 ?>" class="pagination-link pagination-prev" aria-label="Предыдущая страница">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                </a>
             <?php else: ?>
-            <div class="digital-empty">
-                <div class="empty-icon">💻</div>
-                <p>В этой категории пока нет цифровых товаров</p>
-            </div>
+                <span class="pagination-link pagination-disabled"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg></span>
             <?php endif; ?>
+            <?php
+            $range = 2; $start = max(1, $page - $range); $end = min($totalPages, $page + $range);
+            if ($start > 1) { echo '<a href="?' . $baseQuery . 'page=1" class="pagination-link">1</a>'; if ($start > 2) echo '<span class="pagination-ellipsis">…</span>'; }
+            for ($i = $start; $i <= $end; $i++):
+                if ($i === $page): ?><span class="pagination-link pagination-current"><?= $i ?></span><?php else: ?><a href="?<?= $baseQuery ?>page=<?= $i ?>" class="pagination-link"><?= $i ?></a><?php endif;
+            endfor;
+            if ($end < $totalPages) { if ($end < $totalPages - 1) echo '<span class="pagination-ellipsis">…</span>'; echo '<a href="?' . $baseQuery . 'page=' . $totalPages . '" class="pagination-link">' . $totalPages . '</a>'; }
+            ?>
+            <?php if ($page < $totalPages): ?>
+                <a href="?<?= $baseQuery ?>page=<?= $page + 1 ?>" class="pagination-link pagination-next" aria-label="Следующая страница">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                </a>
+            <?php else: ?>
+                <span class="pagination-link pagination-disabled"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg></span>
+            <?php endif; ?>
+        </nav>
+        <?php endif; ?>
+
         <?php else: ?>
-            <div class="digital-empty">
-                <div class="empty-icon">⚠️</div>
-                <p>База данных недоступна</p>
-            </div>
+        <div class="digital-empty">
+            <div class="empty-icon">💻</div>
+            <p>В этой категории пока нет цифровых товаров</p>
+        </div>
         <?php endif; ?>
     </main>
 
     <?php include 'footer.php'; ?>
+
+    <script>
+    function switchDigitalView(view) {
+        const grid = document.getElementById('digitalGrid');
+        const list = document.getElementById('digitalList');
+        const btns = document.querySelectorAll('[data-view]');
+        
+        btns.forEach(b => b.classList.remove('active'));
+        document.querySelector(`[data-view="${view}"]`).classList.add('active');
+        
+        if (view === 'grid') {
+            grid.style.display = '';
+            list.style.display = 'none';
+        } else {
+            grid.style.display = 'none';
+            list.style.display = '';
+        }
+        
+        localStorage.setItem('digitalView', view);
+    }
+
+    // Восстанавливаем вид
+    document.addEventListener('DOMContentLoaded', function() {
+        const saved = localStorage.getItem('digitalView');
+        if (saved === 'list') switchDigitalView('list');
+    });
+    </script>
 </body>
 </html>

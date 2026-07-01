@@ -1,9 +1,7 @@
-// js/cart-popup.js — логика попапа корзины
+// js/cart-popup.js — логика попапа корзины с группировкой по источникам
 
 document.addEventListener('DOMContentLoaded', () => {
     const popup = document.getElementById('cartPopup');
-    if (!popup) return;
-
     const overlay = document.getElementById('cartOverlay');
     const closeBtn = document.getElementById('cartCloseBtn');
     const cartItems = document.getElementById('cartItems');
@@ -11,10 +9,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const cartTotalPrice = document.getElementById('cartTotalPrice');
     const checkoutBtn = document.getElementById('cartCheckoutBtn');
 
-    // =========================================
-    // 1. ОТКРЫТИЕ / ЗАКРЫТИЕ ПОПАПА
-    // =========================================
+    if (!popup) return;
 
+    // =========================================
+    // ОТКРЫТИЕ / ЗАКРЫТИЕ
+    // =========================================
     function openCart() {
         popup.classList.add('active');
         document.body.style.overflow = 'hidden';
@@ -23,24 +22,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function closeCart() {
         popup.classList.remove('active');
-        setTimeout(() => {
-            document.body.style.overflow = '';
-        }, 300);
+        document.body.style.overflow = '';
     }
 
+    // Открытие по клику на триггер
     document.addEventListener('click', (e) => {
         const cartTrigger = e.target.closest('[data-cart-toggle]');
         if (cartTrigger) {
             e.preventDefault();
             openCart();
-            return;
         }
 
+        // Ссылка /cart
         const cartLink = e.target.closest('a[href="/cart"]');
         if (cartLink && !e.target.closest('.cart-count-badge')) {
             e.preventDefault();
             openCart();
-            return;
         }
     });
 
@@ -48,31 +45,29 @@ document.addEventListener('DOMContentLoaded', () => {
     if (closeBtn) closeBtn.addEventListener('click', closeCart);
 
     document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && popup.classList.contains('active')) {
-            closeCart();
-        }
+        if (e.key === 'Escape' && popup.classList.contains('active')) closeCart();
     });
 
     // =========================================
-    // 2. ЗАГРУЗКА ТОВАРОВ КОРЗИНЫ
+    // ЗАГРУЗКА ТОВАРОВ
     // =========================================
-
     async function loadCartItems() {
         try {
             const response = await fetch('/php/cart-favorite-handler.php?action=get_cart');
+            if (!response.ok) { showEmptyCart(); return; }
+
             const data = await response.json();
+            if (!data.success) { showEmptyCart(); return; }
 
-            if (!data.success) {
+            // Используем groups для группировки, если есть
+            if (data.groups && data.groups.length > 0) {
+                renderCartGroups(data.groups, data.totalSum, data.totalCount);
+            } else if (data.items && data.items.length > 0) {
+                // Обратная совместимость — плоский список
+                renderCartItems(data.items, data.totalSum, data.totalCount);
+            } else {
                 showEmptyCart();
-                return;
             }
-
-            if (!data.items || data.items.length === 0) {
-                showEmptyCart();
-                return;
-            }
-
-            renderCartItems(data.items, data.totalSum, data.totalCount);
         } catch (err) {
             console.error('Ошибка загрузки корзины:', err);
             showEmptyCart();
@@ -89,186 +84,210 @@ document.addEventListener('DOMContentLoaded', () => {
                 </svg>
                 <div class="cart-empty-text">Корзина пуста</div>
                 <div style="font-size: 0.9rem;">Добавьте товары из каталога</div>
-            </div>
-        `;
+            </div>`;
         cartFooter.style.display = 'none';
-        if (typeof window.updateCartCount === 'function') {
-            window.updateCartCount(0);
-        }
+        if (typeof window.updateCartCount === 'function') window.updateCartCount(0);
     }
 
-    function renderCartItems(items, totalSum, totalCount) {
+    // =========================================
+    // ОТОБРАЖЕНИЕ С ГРУППИРОВКОЙ
+    // =========================================
+    function renderCartGroups(groups, totalSum, totalCount) {
         let html = '';
-        items.forEach(item => {
-            const imageHtml = item.image
-                ? `<img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.title)}" loading="lazy">`
-                : '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#f5f5f5;color:#ccc;font-size:12px;">Нет фото</div>';
 
-            html += `
-                <div class="cart-item" data-product-id="${item.id}">
-                    <button type="button" class="cart-item-remove" data-action="remove" data-product-id="${item.id}" aria-label="Удалить">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <polyline points="3 6 5 6 21 6"></polyline>
-                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                        </svg>
-                    </button>
+        groups.forEach(group => {
+            // Заголовок группы
+            html += `<div class="cart-group-header" style="padding:12px 16px 6px;font-weight:800;font-size:14px;color:#2c3e50;border-bottom:1px solid #f0f0f0;background:#fafafa;">${escapeHtml(group.label)}</div>`;
 
-                    <div class="cart-item-img">${imageHtml}</div>
+            group.items.forEach(item => {
+                const imageHtml = item.image
+                    ? `<img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.title)}" loading="lazy">`
+                    : `<div style="width:50px;height:50px;background:#f0f0f0;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.5rem;">📦</div>`;
 
-                    <div class="cart-item-info">
-                        <h4 class="cart-item-title">${escapeHtml(item.title)}</h4>
-                        ${item.article ? `<div class="cart-item-sku">Арт: ${escapeHtml(item.article)}</div>` : ''}
-
-                        <div class="cart-item-bottom">
-                            <span class="cart-item-price">${formatPrice(item.price)} ₽</span>
-
-                            <div class="cart-qty-control">
-                                <button type="button" class="cart-qty-btn" data-action="decrease" data-product-id="${item.id}" ${item.qty <= 1 ? 'disabled' : ''}>−</button>
-                                <span class="cart-qty-value">${item.qty}</span>
-                                <button type="button" class="cart-qty-btn" data-action="increase" data-product-id="${item.id}">+</button>
+                html += `
+                    <div class="cart-item" data-product-id="${item.id}" data-cart-key="${item.cartKey}">
+                        <button type="button" class="cart-item-remove" data-action="remove" data-product-id="${item.id}" data-source="${item.source}" aria-label="Удалить">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polyline points="3 6 5 6 21 6"></polyline>
+                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                            </svg>
+                        </button>
+                        <div class="cart-item-img">${imageHtml}</div>
+                        <div class="cart-item-info">
+                            <h4 class="cart-item-title">${escapeHtml(item.title)}</h4>
+                            ${item.article ? `<div class="cart-item-sku">Арт: ${escapeHtml(item.article)}</div>` : ''}
+                            <div class="cart-item-bottom">
+                                <span class="cart-item-price">${formatPrice(item.price)} ₽</span>
+                                <div class="cart-qty-control">
+                                    <button type="button" class="cart-qty-btn" data-action="decrease" data-product-id="${item.id}" data-source="${item.source}" ${item.qty <= 1 ? 'disabled' : ''}>−</button>
+                                    <span class="cart-qty-value">${item.qty}</span>
+                                    <button type="button" class="cart-qty-btn" data-action="increase" data-product-id="${item.id}" data-source="${item.source}">+</button>
+                                </div>
                             </div>
                         </div>
-                    </div>
-                </div>
-            `;
+                    </div>`;
+            });
         });
 
         cartItems.innerHTML = html;
         cartFooter.style.display = 'block';
         cartTotalPrice.textContent = formatPrice(totalSum) + ' ₽';
 
-        // PDF кнопка — открывает PDF с заказом
-        checkoutBtn.onclick = () => {
-            window.open('/php/generate-pdf.php?type=cart', '_blank');
-        };
-
-        if (typeof window.updateCartCount === 'function') {
-            window.updateCartCount(totalCount);
-        }
+        if (typeof window.updateCartCount === 'function') window.updateCartCount(totalCount);
     }
 
     // =========================================
-    // 3. ОБРАБОТКА КЛИКОВ ВНУТРИ КОРЗИНЫ
+    // ОТОБРАЖЕНИЕ БЕЗ ГРУППИРОВКИ (обратная совместимость)
     // =========================================
+    function renderCartItems(items, totalSum, totalCount) {
+        let html = '';
+        items.forEach(item => {
+            const imageHtml = item.image
+                ? `<img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.title)}" loading="lazy">`
+                : `<div style="width:50px;height:50px;background:#f0f0f0;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.5rem;">📦</div>`;
 
+            html += `
+                <div class="cart-item" data-product-id="${item.id}" data-cart-key="${item.cartKey || ''}">
+                    <button type="button" class="cart-item-remove" data-action="remove" data-product-id="${item.id}" data-source="${item.source || 'products'}" aria-label="Удалить">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="3 6 5 6 21 6"></polyline>
+                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                        </svg>
+                    </button>
+                    <div class="cart-item-img">${imageHtml}</div>
+                    <div class="cart-item-info">
+                        <h4 class="cart-item-title">${escapeHtml(item.title)}</h4>
+                        ${item.article ? `<div class="cart-item-sku">Арт: ${escapeHtml(item.article)}</div>` : ''}
+                        <div class="cart-item-bottom">
+                            <span class="cart-item-price">${formatPrice(item.price)} ₽</span>
+                            <div class="cart-qty-control">
+                                <button type="button" class="cart-qty-btn" data-action="decrease" data-product-id="${item.id}" data-source="${item.source || 'products'}" ${item.qty <= 1 ? 'disabled' : ''}>−</button>
+                                <span class="cart-qty-value">${item.qty}</span>
+                                <button type="button" class="cart-qty-btn" data-action="increase" data-product-id="${item.id}" data-source="${item.source || 'products'}">+</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+        });
+
+        cartItems.innerHTML = html;
+        cartFooter.style.display = 'block';
+        cartTotalPrice.textContent = formatPrice(totalSum) + ' ₽';
+
+        if (typeof window.updateCartCount === 'function') window.updateCartCount(totalCount);
+    }
+
+    // =========================================
+    // ОФОРМЛЕНИЕ ЗАКАЗА
+    // =========================================
+    if (checkoutBtn) {
+        checkoutBtn.addEventListener('click', () => {
+            window.open('/php/generate-pdf.php?type=cart', '_blank');
+        });
+    }
+
+    // =========================================
+    // ДЕЙСТВИЯ С ТОВАРАМИ (удаление, изменение количества)
+    // =========================================
     cartItems.addEventListener('click', async (e) => {
-        const btn = e.target.closest('[data-action]');
-        if (!btn) return;
+        const removeBtn = e.target.closest('.cart-item-remove');
+        const qtyBtn = e.target.closest('.cart-qty-btn');
 
-        const action = btn.dataset.action;
-        const productId = parseInt(btn.dataset.productId, 10);
-        if (!productId) return;
+        if (removeBtn) {
+            const productId = parseInt(removeBtn.dataset.productId, 10);
+            const source = removeBtn.dataset.source || 'products';
+            if (!productId) return;
+            await removeFromCart(productId, source);
+        }
 
-        if (action === 'remove') {
-            await removeFromCart(productId);
-        } else if (action === 'increase') {
-            await updateQty(productId, 1, 'increase');
-        } else if (action === 'decrease') {
-            await updateQty(productId, -1, 'decrease');
+        if (qtyBtn) {
+            const productId = parseInt(qtyBtn.dataset.productId, 10);
+            const source = qtyBtn.dataset.source || 'products';
+            const action = qtyBtn.dataset.action;
+            if (!productId) return;
+
+            const item = cartItems.querySelector(`.cart-item[data-product-id="${productId}"]`);
+            if (!item) return;
+            const qtyEl = item.querySelector('.cart-qty-value');
+            let currentQty = parseInt(qtyEl.textContent, 10);
+
+            if (action === 'decrease') {
+                if (currentQty <= 1) {
+                    await removeFromCart(productId, source);
+                    return;
+                }
+                currentQty--;
+            } else if (action === 'increase') {
+                currentQty++;
+            }
+
+            await updateQty(productId, source, currentQty, item, qtyEl);
         }
     });
 
-    async function removeFromCart(productId) {
-        try {
-            const response = await fetch('/php/cart-favorite-handler.php', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                body: `action=remove_from_cart&product_id=${productId}`
-            });
-            const data = await response.json();
-            if (data.success) {
-                const item = cartItems.querySelector(`.cart-item[data-product-id="${productId}"]`);
-                if (item) {
-                    item.style.transition = 'all 0.3s ease';
-                    item.style.opacity = '0';
-                    item.style.transform = 'translateX(50px)';
-                    setTimeout(() => loadCartItems(), 300);
-                } else {
-                    loadCartItems();
-                }
-            }
-        } catch (err) {
-            console.error('Ошибка удаления:', err);
-        }
-    }
-
-    async function updateQty(productId, delta, action) {
-        const item = cartItems.querySelector(`.cart-item[data-product-id="${productId}"]`);
-        if (!item) return;
-
-        const qtyEl = item.querySelector('.cart-qty-value');
-        let currentQty = parseInt(qtyEl.textContent, 10);
-        let newQty = action === 'increase' ? currentQty + 1 : currentQty - 1;
-        newQty = Math.max(0, newQty);
-
-        if (newQty === 0) {
-            await removeFromCart(productId);
-            return;
-        }
-
-        try {
-            const response = await fetch('/php/cart-favorite-handler.php', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                body: `action=update_cart_qty&product_id=${productId}&qty=${newQty}`
-            });
-            const data = await response.json();
-            if (data.success) {
-                qtyEl.textContent = newQty;
-
-                const decreaseBtn = item.querySelector('[data-action="decrease"]');
-                if (decreaseBtn) {
-                    decreaseBtn.disabled = newQty <= 1;
-                }
-
+    async function removeFromCart(productId, source) {
+        const response = await fetch('/php/cart-favorite-handler.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: `action=remove_from_cart&product_id=${productId}&source=${encodeURIComponent(source)}`
+        });
+        const data = await response.json();
+        if (data.success) {
+            const item = cartItems.querySelector(`.cart-item[data-product-id="${productId}"]`);
+            if (item) {
+                item.style.transition = 'all 0.3s ease';
+                item.style.opacity = '0';
+                item.style.transform = 'translateX(40px)';
+                setTimeout(() => loadCartItems(), 300);
+            } else {
                 loadCartItems();
             }
-        } catch (err) {
-            console.error('Ошибка обновления количества:', err);
+        }
+    }
+
+    async function updateQty(productId, source, newQty, item, qtyEl) {
+        qtyEl.textContent = newQty;
+        const decreaseBtn = item.querySelector('.cart-qty-btn[data-action="decrease"]');
+        if (decreaseBtn) decreaseBtn.disabled = newQty <= 1;
+
+        const response = await fetch('/php/cart-favorite-handler.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: `action=update_cart_qty&product_id=${productId}&source=${encodeURIComponent(source)}&qty=${newQty}`
+        });
+        const data = await response.json();
+        if (data.success) {
+            loadCartItems();
         }
     }
 
     // =========================================
-    // 4. ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
+    // ВСПОМОГАТЕЛЬНЫЕ
     // =========================================
+    function formatPrice(price) {
+        return Number(price).toLocaleString('ru-RU', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+    }
 
     function escapeHtml(str) {
-        if (!str) return '';
         const div = document.createElement('div');
         div.textContent = str;
         return div.innerHTML;
     }
 
-    function formatPrice(price) {
-        return new Intl.NumberFormat('ru-RU').format(price);
-    }
-
     // =========================================
-    // 5. ПЕРЕХВАТ КНОПОК "В КОРЗИНУ"
+    // СЛУШАТЕЛЬ СОБЫТИЙ ОБНОВЛЕНИЯ КОРЗИНЫ
     // =========================================
-
     document.addEventListener('cart-updated', () => {
         if (popup.classList.contains('active')) {
             loadCartItems();
         }
     });
 
-    document.addEventListener('click', async (e) => {
+    // Если корзина открыта и добавляется товар — обновляем
+    document.addEventListener('click', (e) => {
         const btn = e.target.closest('.btn-cart, .list-btn-cart, .btn-cart-large');
-        if (!btn) return;
-
-        setTimeout(() => {
-            if (popup.classList.contains('active')) {
-                loadCartItems();
-            }
-            fetch('/php/cart-favorite-handler.php?action=get_cart_count')
-                .then(res => res.json())
-                .then(data => {
-                    if (typeof window.updateCartCount === 'function') {
-                        window.updateCartCount(data.count || 0);
-                    }
-                })
-                .catch(() => {});
-        }, 200);
+        if (btn && popup.classList.contains('active')) {
+            setTimeout(() => loadCartItems(), 200);
+        }
     });
 });

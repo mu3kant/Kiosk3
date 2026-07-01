@@ -11,6 +11,7 @@ if (!isset($_SESSION['favorites'])) $_SESSION['favorites'] = [];
 
 $action = $_POST['action'] ?? ($_GET['action'] ?? '');
 $productId = isset($_POST['product_id']) ? (int)$_POST['product_id'] : (isset($_GET['product_id']) ? (int)$_GET['product_id'] : 0);
+$source = $_POST['source'] ?? ($_GET['source'] ?? 'products');
 
 // Функция логирования действий с корзиной
 function log_cart_action($action_type, $product_id = 0, $details = []) {
@@ -25,6 +26,47 @@ function log_cart_action($action_type, $product_id = 0, $details = []) {
     } catch (Exception $e) {
         // Молча пропускаем
     }
+}
+
+/**
+ * Возвращает читаемое название источника для группировки
+ */
+function getSourceLabel(string $source): string {
+    $labels = [
+        'products' => '📦 Товары под заказ',
+        'products_instock' => '📦 Товары в наличии',
+        'products_digital' => '💻 Цифровые товары',
+    ];
+    return $labels[$source] ?? '📦 Товары';
+}
+
+/**
+ * Загружает товары из указанной таблицы по ID
+ */
+function loadProductsFromSource(PDO $pdo, string $source, array $ids): array {
+    if (empty($ids)) return [];
+    $placeholders = implode(',', array_fill(0, count($ids), '?'));
+    
+    switch ($source) {
+        case 'products':
+            $table = 'products';
+            $imgField = 'img_1';
+            break;
+        case 'products_instock':
+            $table = 'products_instock';
+            $imgField = 'img_1';
+            break;
+        case 'products_digital':
+            $table = 'products_digital';
+            $imgField = 'img';
+            break;
+        default:
+            return [];
+    }
+    
+    $stmt = $pdo->prepare("SELECT id, title, article, price, $imgField as img FROM $table WHERE id IN ($placeholders)");
+    $stmt->execute($ids);
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
 
 // =========================================
@@ -68,6 +110,7 @@ if ($action === 'get_favorites') {
                 'image' => $p['img_1'] ?? '',
                 'brand' => $p['brand_name'] ?? '',
                 'country' => $p['country_name'] ?? '',
+                'source' => 'products',
             ];
         }
     }
@@ -84,16 +127,23 @@ if ($action === 'get_favorites') {
 // КОРЗИНА: ДОБАВИТЬ
 // =========================================
 if ($action === 'add_to_cart' && $productId > 0) {
-    if (!isset($_SESSION['cart'][$productId])) {
-        $_SESSION['cart'][$productId] = ['qty' => 1];
+    // Составляем составной ключ: source_id
+    $cartKey = $source . '_' . $productId;
+    
+    if (!isset($_SESSION['cart'][$cartKey])) {
+        $_SESSION['cart'][$cartKey] = ['qty' => 1, 'source' => $source, 'id' => $productId];
     } else {
-        $_SESSION['cart'][$productId]['qty']++;
+        $_SESSION['cart'][$cartKey]['qty']++;
     }
     
-    $totalItems = array_sum(array_column($_SESSION['cart'], 'qty'));
+    $totalItems = 0;
+    foreach ($_SESSION['cart'] as $item) {
+        $totalItems += $item['qty'] ?? 0;
+    }
     
     // Логируем добавление в корзину
     log_cart_action('add_to_cart', $productId, [
+        'source' => $source,
         'total_items' => $totalItems,
         'cart' => $_SESSION['cart']
     ]);
@@ -110,51 +160,83 @@ if ($action === 'add_to_cart' && $productId > 0) {
 // КОРЗИНА: ПОЛУЧИТЬ ВСЕ ТОВАРЫ С ДАННЫМИ
 // =========================================
 if ($action === 'get_cart') {
-    $items = [];
+    $groupedItems = [];
     $totalSum = 0;
     $totalCount = 0;
 
     if (!empty($_SESSION['cart'])) {
         require_once __DIR__ . '/../config/config.php';
 
-        $ids = array_keys($_SESSION['cart']);
-        $placeholders = implode(',', array_fill(0, count($ids), '?'));
-        $stmt = $pdo->prepare("SELECT id, title, article, price, img_1 FROM products WHERE id IN ($placeholders)");
-        $stmt->execute($ids);
-        $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-        $productMap = [];
-        foreach ($products as $p) {
-            $productMap[$p['id']] = $p;
+        // Группируем ID по источникам
+        $sourceIds = [];
+        foreach ($_SESSION['cart'] as $cartKey => $data) {
+            $s = $data['source'] ?? 'products';
+            $pid = $data['id'] ?? 0;
+            if ($pid > 0) {
+                $sourceIds[$s][] = $pid;
+            }
         }
 
-        foreach ($_SESSION['cart'] as $pid => $data) {
+        // Загружаем товары из каждой таблицы
+        $allProducts = [];
+        foreach ($sourceIds as $s => $ids) {
+            $loaded = loadProductsFromSource($pdo, $s, $ids);
+            foreach ($loaded as $p) {
+                $allProducts[$s . '_' . $p['id']] = $p;
+            }
+        }
+
+        // Собираем итоговый массив с группировкой
+        $groups = [];
+        foreach ($_SESSION['cart'] as $cartKey => $data) {
             $qty = (int)($data['qty'] ?? 0);
             if ($qty <= 0) continue;
 
-            $product = $productMap[$pid] ?? null;
+            $product = $allProducts[$cartKey] ?? null;
             if (!$product) continue;
 
+            $s = $data['source'] ?? 'products';
             $price = (float)$product['price'];
             $sum = $price * $qty;
             $totalSum += $sum;
             $totalCount += $qty;
 
-            $items[] = [
-                'id' => (int)$pid,
+            if (!isset($groups[$s])) {
+                $groups[$s] = [
+                    'source' => $s,
+                    'label' => getSourceLabel($s),
+                    'items' => [],
+                ];
+            }
+
+            $groups[$s]['items'][] = [
+                'cartKey' => $cartKey,
+                'id' => (int)$product['id'],
                 'title' => $product['title'],
                 'article' => $product['article'] ?? '',
                 'price' => $price,
                 'qty' => $qty,
                 'sum' => $sum,
-                'image' => $product['img_1'] ?? '',
+                'image' => $product['img'] ?? '',
+                'source' => $s,
             ];
         }
+
+        // Преобразуем в плоский массив для обратной совместимости + группы
+        $flatItems = [];
+        foreach ($groups as $g) {
+            foreach ($g['items'] as $item) {
+                $flatItems[] = $item;
+            }
+        }
+
+        $groupedItems = array_values($groups);
     }
 
     echo json_encode([
         'success' => true,
-        'items' => $items,
+        'items' => $flatItems,
+        'groups' => $groupedItems,
         'totalCount' => $totalCount,
         'totalSum' => $totalSum,
     ]);
@@ -165,17 +247,24 @@ if ($action === 'get_cart') {
 // КОРЗИНА: ИЗМЕНИТЬ КОЛИЧЕСТВО
 // =========================================
 if ($action === 'update_cart_qty' && $productId > 0) {
+    $source = $_POST['source'] ?? 'products';
+    $cartKey = $source . '_' . $productId;
     $qty = isset($_POST['qty']) ? max(0, (int)$_POST['qty']) : 0;
 
     if ($qty <= 0) {
-        unset($_SESSION['cart'][$productId]);
-        log_cart_action('remove_from_cart', $productId, ['qty' => 0]);
+        unset($_SESSION['cart'][$cartKey]);
+        log_cart_action('remove_from_cart', $productId, ['source' => $source, 'qty' => 0]);
     } else {
-        $_SESSION['cart'][$productId]['qty'] = $qty;
-        log_cart_action('update_cart_qty', $productId, ['qty' => $qty]);
+        if (isset($_SESSION['cart'][$cartKey])) {
+            $_SESSION['cart'][$cartKey]['qty'] = $qty;
+        }
+        log_cart_action('update_cart_qty', $productId, ['source' => $source, 'qty' => $qty]);
     }
 
-    $totalCount = array_sum(array_column($_SESSION['cart'], 'qty'));
+    $totalCount = 0;
+    foreach ($_SESSION['cart'] as $item) {
+        $totalCount += $item['qty'] ?? 0;
+    }
     echo json_encode([
         'success' => true,
         'totalItems' => $totalCount,
@@ -187,11 +276,17 @@ if ($action === 'update_cart_qty' && $productId > 0) {
 // КОРЗИНА: УДАЛИТЬ
 // =========================================
 if ($action === 'remove_from_cart' && $productId > 0) {
-    unset($_SESSION['cart'][$productId]);
+    $source = $_POST['source'] ?? 'products';
+    $cartKey = $source . '_' . $productId;
     
-    log_cart_action('remove_from_cart', $productId, ['cart' => $_SESSION['cart']]);
+    unset($_SESSION['cart'][$cartKey]);
     
-    $totalCount = array_sum(array_column($_SESSION['cart'], 'qty'));
+    log_cart_action('remove_from_cart', $productId, ['source' => $source, 'cart' => $_SESSION['cart']]);
+    
+    $totalCount = 0;
+    foreach ($_SESSION['cart'] as $item) {
+        $totalCount += $item['qty'] ?? 0;
+    }
     echo json_encode([
         'success' => true,
         'totalItems' => $totalCount,

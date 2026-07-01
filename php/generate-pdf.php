@@ -15,33 +15,109 @@ $items = [];
 $totalSum = 0;
 $totalCount = 0;
 
-if ($type === 'cart' && !empty($_SESSION['cart'])) {
-    $ids = array_keys($_SESSION['cart']);
+/**
+ * Загружает товары из указанной таблицы по ID
+ */
+function loadItemsFromSource(PDO $pdo, string $source, array $ids): array {
+    if (empty($ids)) return [];
     $placeholders = implode(',', array_fill(0, count($ids), '?'));
-    $stmt = $pdo->prepare("SELECT id, title, article, price, img_1 FROM products WHERE id IN ($placeholders)");
+    
+    switch ($source) {
+        case 'products':
+            $table = 'products';
+            $imgField = 'img_1';
+            break;
+        case 'products_instock':
+            $table = 'products_instock';
+            $imgField = 'img_1';
+            break;
+        case 'products_digital':
+            $table = 'products_digital';
+            $imgField = 'img';
+            break;
+        default:
+            return [];
+    }
+    
+    $stmt = $pdo->prepare("SELECT id, title, article, price, $imgField as img FROM $table WHERE id IN ($placeholders)");
     $stmt->execute($ids);
-    $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
-    $productMap = [];
-    foreach ($products as $p) { $productMap[$p['id']] = $p; }
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
 
-    foreach ($_SESSION['cart'] as $pid => $data) {
+/**
+ * Возвращает читаемое название источника
+ */
+function getSourceLabel(string $source): string {
+    $labels = [
+        'products' => 'Товары под заказ',
+        'products_instock' => 'Товары в наличии',
+        'products_digital' => 'Цифровые товары',
+    ];
+    return $labels[$source] ?? 'Товары';
+}
+
+if ($type === 'cart' && !empty($_SESSION['cart'])) {
+    // Группируем ID по источникам
+    $sourceIds = [];
+    $sourceQtys = [];
+    foreach ($_SESSION['cart'] as $cartKey => $data) {
+        $s = $data['source'] ?? 'products';
+        $pid = $data['id'] ?? 0;
+        $qty = (int)($data['qty'] ?? 0);
+        if ($pid > 0 && $qty > 0) {
+            $sourceIds[$s][] = $pid;
+            $sourceQtys[$s . '_' . $pid] = $qty;
+        }
+    }
+
+    // Загружаем товары из каждой таблицы
+    $allProducts = [];
+    foreach ($sourceIds as $s => $ids) {
+        $loaded = loadItemsFromSource($pdo, $s, $ids);
+        foreach ($loaded as $p) {
+            $allProducts[$s . '_' . $p['id']] = $p;
+        }
+    }
+
+    // Собираем с группировкой
+    $groups = [];
+    foreach ($_SESSION['cart'] as $cartKey => $data) {
         $qty = (int)($data['qty'] ?? 0);
         if ($qty <= 0) continue;
-        $product = $productMap[$pid] ?? null;
+
+        $product = $allProducts[$cartKey] ?? null;
         if (!$product) continue;
+
+        $s = $data['source'] ?? 'products';
         $price = (float)$product['price'];
         $sum = $price * $qty;
         $totalSum += $sum;
         $totalCount += $qty;
-        $items[] = [
-            'id' => (int)$pid,
+
+        if (!isset($groups[$s])) {
+            $groups[$s] = [
+                'source' => $s,
+                'label' => getSourceLabel($s),
+                'items' => [],
+            ];
+        }
+
+        $groups[$s]['items'][] = [
+            'id' => (int)$product['id'],
             'title' => $product['title'],
             'article' => $product['article'] ?? '',
             'price' => $price,
             'qty' => $qty,
             'sum' => $sum,
-            'image' => $product['img_1'] ?? '',
+            'image' => $product['img'] ?? '',
         ];
+    }
+
+    // Плоский список для обратной совместимости
+    foreach ($groups as $g) {
+        foreach ($g['items'] as $item) {
+            $items[] = $item;
+        }
     }
 }
 
@@ -73,12 +149,10 @@ $orderSaved = false;
 
 if ($type === 'cart' && !empty($items)) {
     try {
-        // Генерируем номер: GD-YYYYMMDD-XXXX (XXXX — случайное число)
         $datePart = date('Ymd');
         $randomPart = str_pad(random_int(1, 9999), 4, '0', STR_PAD_LEFT);
         $orderNumber = 'GD-' . $datePart . '-' . $randomPart;
         
-        // Проверяем уникальность
         $checkStmt = $pdo->prepare("SELECT COUNT(*) FROM admin_orders WHERE order_number = ?");
         $checkStmt->execute([$orderNumber]);
         $attempts = 0;
@@ -89,7 +163,6 @@ if ($type === 'cart' && !empty($items)) {
             $attempts++;
         }
         
-        // Сохраняем заказ в БД
         $ip = $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
         $ua = $_SERVER['HTTP_USER_AGENT'] ?? '';
         
@@ -102,15 +175,13 @@ if ($type === 'cart' && !empty($items)) {
             $orderNumber,
             $totalSum,
             $totalCount,
-            json_encode($items, JSON_UNESCAPED_UNICODE),
+            json_encode(['groups' => $groups ?? [], 'items' => $items], JSON_UNESCAPED_UNICODE),
             $ip,
             $ua,
             'Сформирован через корзину на сайте'
         ]);
         
         $orderSaved = true;
-        
-        // Очищаем корзину после сохранения заказа
         $_SESSION['cart'] = [];
         
     } catch (Exception $e) {
@@ -120,8 +191,7 @@ if ($type === 'cart' && !empty($items)) {
 }
 
 $date = date('d.m.Y H:i');
-?>
-<!DOCTYPE html>
+?><!DOCTYPE html>
 <html lang="ru">
 <head>
 <meta charset="utf-8">
@@ -133,7 +203,9 @@ h1 { font-size: 24px; margin-bottom: 4px; }
 .order-number { font-size: 18px; color: #FF6B35; font-weight: 800; margin-bottom: 4px; }
 .date { color: #999; font-size: 13px; margin-bottom: 24px; }
 .success-badge { display: inline-block; background: #e8f5e9; color: #2e7d32; padding: 4px 12px; border-radius: 4px; font-size: 12px; font-weight: 600; margin-bottom: 16px; }
-table { width: 100%; border-collapse: collapse; }
+.group-header { font-size: 16px; font-weight: 800; color: #2c3e50; padding: 16px 0 8px; border-bottom: 2px solid #FF6B35; margin-top: 20px; }
+.group-header:first-of-type { margin-top: 0; }
+table { width: 100%; border-collapse: collapse; margin-top: 8px; }
 th { background: #f5f5f5; text-align: left; padding: 10px 12px; font-size: 13px; text-transform: uppercase; color: #666; border-bottom: 2px solid #e0e0e0; }
 td { padding: 12px; border-bottom: 1px solid #eee; font-size: 14px; vertical-align: middle; }
 td.img-cell { width: 60px; }
@@ -176,47 +248,86 @@ td.qty-cell { text-align: center; }
         </div>
         <?php endif; ?>
     
-        <table>
-            <thead>
-                <tr>
-                    <th></th>
-                    <th>Артикул</th>
-                    <th>Наименование</th>
-                    <th style="text-align:right;">Цена</th>
-                    <?php if ($type === 'cart'): ?>
-                        <th style="text-align:center;">Кол-во</th>
-                        <th style="text-align:right;">Сумма</th>
-                    <?php endif; ?>
-                </tr>
-            </thead>
-            <tbody>
-                <?php foreach ($items as $item): ?>
-                <tr>
-                    <td class="img-cell">
-                        <?php if ($item['image']): ?>
-                            <img src="<?= htmlspecialchars($item['image']) ?>" alt="">
+        <?php if (!empty($groups) && $type === 'cart'): ?>
+            <!-- Группированный вывод -->
+            <?php foreach ($groups as $g): ?>
+                <div class="group-header">📦 <?= htmlspecialchars($g['label']) ?></div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th></th>
+                            <th>Артикул</th>
+                            <th>Наименование</th>
+                            <th style="text-align:right;">Цена</th>
+                            <th style="text-align:center;">Кол-во</th>
+                            <th style="text-align:right;">Сумма</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($g['items'] as $item): ?>
+                        <tr>
+                            <td class="img-cell"><?php if ($item['image']): ?><img src="<?= htmlspecialchars($item['image']) ?>" alt=""><?php endif; ?></td>
+                            <td><?= htmlspecialchars($item['article']) ?></td>
+                            <td><?= htmlspecialchars($item['title']) ?></td>
+                            <td class="price-cell"><?= number_format($item['price'], 0, '.', ' ') ?> ₽</td>
+                            <td class="qty-cell"><?= $item['qty'] ?></td>
+                            <td class="sum-cell"><?= number_format($item['sum'], 0, '.', ' ') ?> ₽</td>
+                        </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            <?php endforeach; ?>
+            
+            <!-- Итог -->
+            <table>
+                <tfoot>
+                    <tr class="total-row">
+                        <td colspan="4">Итого:</td>
+                        <td style="text-align:center;"><?= $totalCount ?> шт.</td>
+                        <td style="text-align:right;"><?= number_format($totalSum, 0, '.', ' ') ?> ₽</td>
+                    </tr>
+                </tfoot>
+            </table>
+        <?php else: ?>
+            <!-- Плоский вывод (избранное или обратная совместимость) -->
+            <table>
+                <thead>
+                    <tr>
+                        <th></th>
+                        <th>Артикул</th>
+                        <th>Наименование</th>
+                        <th style="text-align:right;">Цена</th>
+                        <?php if ($type === 'cart'): ?>
+                            <th style="text-align:center;">Кол-во</th>
+                            <th style="text-align:right;">Сумма</th>
                         <?php endif; ?>
-                    </td>
-                    <td><?= htmlspecialchars($item['article']) ?></td>
-                    <td><?= htmlspecialchars($item['title']) ?></td>
-                    <td class="price-cell"><?= number_format($item['price'], 0, '.', ' ') ?> ₽</td>
-                    <?php if ($type === 'cart'): ?>
-                        <td class="qty-cell"><?= $item['qty'] ?></td>
-                        <td class="sum-cell"><?= number_format($item['sum'], 0, '.', ' ') ?> ₽</td>
-                    <?php endif; ?>
-                </tr>
-                <?php endforeach; ?>
-            </tbody>
-            <?php if ($type === 'cart'): ?>
-            <tfoot>
-                <tr class="total-row">
-                    <td colspan="4">Итого:</td>
-                    <td style="text-align:center;"><?= array_sum(array_column($items, 'qty')) ?> шт.</td>
-                    <td style="text-align:right;"><?= number_format($totalSum, 0, '.', ' ') ?> ₽</td>
-                </tr>
-            </tfoot>
-            <?php endif; ?>
-        </table>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($items as $item): ?>
+                    <tr>
+                        <td class="img-cell"><?php if ($item['image']): ?><img src="<?= htmlspecialchars($item['image']) ?>" alt=""><?php endif; ?></td>
+                        <td><?= htmlspecialchars($item['article']) ?></td>
+                        <td><?= htmlspecialchars($item['title']) ?></td>
+                        <td class="price-cell"><?= number_format($item['price'], 0, '.', ' ') ?> ₽</td>
+                        <?php if ($type === 'cart'): ?>
+                            <td class="qty-cell"><?= $item['qty'] ?></td>
+                            <td class="sum-cell"><?= number_format($item['sum'], 0, '.', ' ') ?> ₽</td>
+                        <?php endif; ?>
+                    </tr>
+                    <?php endforeach; ?>
+                </tbody>
+                <?php if ($type === 'cart'): ?>
+                <tfoot>
+                    <tr class="total-row">
+                        <td colspan="4">Итого:</td>
+                        <td style="text-align:center;"><?= $totalCount ?> шт.</td>
+                        <td style="text-align:right;"><?= number_format($totalSum, 0, '.', ' ') ?> ₽</td>
+                    </tr>
+                </tfoot>
+                <?php endif; ?>
+            </table>
+        <?php endif; ?>
     <?php endif; ?>
 
     <div class="footer">
