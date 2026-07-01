@@ -1,4 +1,169 @@
+<?php
+/**
+ * import_moysklad/index.php
+ * 
+ * Обработчик CommerceML 2.0x для МойСклад.
+ * Принимает выгрузку по протоколу CommerceML:
+ *   ?step=check-auth  — проверка авторизации
+ *   ?step=init        — инициализация сессии
+ *   ?step=file        — загрузка XML-файла
+ *   ?step=import      — обработка всех загруженных файлов
+ * 
+ * МойСклад отправляет HTTP Basic Auth (логин/пароль из config.php).
+ */
+
 // ============================================================
+// ПОДКЛЮЧЕНИЕ КОНФИГУРАЦИИ
+// ============================================================
+require_once __DIR__ . '/config.php';
+
+// ============================================================
+// ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
+// ============================================================
+
+/**
+ * Проверка HTTP Basic Auth
+ */
+function authenticate(): bool
+{
+    if (!isset($_SERVER['PHP_AUTH_USER']) || !isset($_SERVER['PHP_AUTH_PW'])) {
+        // Пробуем получить из заголовка Authorization
+        $authHeader = $_SERVER['HTTP_AUTHORIZATION'] 
+            ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] 
+            ?? '';
+        
+        if (preg_match('/Basic\s+(.+)/i', $authHeader, $m)) {
+            $decoded = base64_decode($m[1]);
+            if ($decoded !== false && strpos($decoded, ':') !== false) {
+                list($_SERVER['PHP_AUTH_USER'], $_SERVER['PHP_AUTH_PW']) = explode(':', $decoded, 2);
+            }
+        }
+    }
+
+    $user = $_SERVER['PHP_AUTH_USER'] ?? '';
+    $pass = $_SERVER['PHP_AUTH_PW'] ?? '';
+
+    return ($user === CML_LOGIN && $pass === CML_PASSWORD);
+}
+
+/**
+ * Получить список XML-файлов во временной директории
+ */
+function getImportFiles(string $tempDir): array
+{
+    $files = glob($tempDir . '/*.xml');
+    if (empty($files)) {
+        // Пробуем также .zip архивы
+        $zips = glob($tempDir . '/*.zip');
+        foreach ($zips as $zip) {
+            $zipObj = new ZipArchive();
+            if ($zipObj->open($zip) === true) {
+                $zipObj->extractTo($tempDir);
+                $zipObj->close();
+            }
+            @unlink($zip);
+        }
+        $files = glob($tempDir . '/*.xml');
+    }
+    return $files ?: [];
+}
+
+/**
+ * Логирование в файл
+ */
+function cml_log(string $message): void
+{
+    $logFile = CML_TEMP_DIR . '/import.log';
+    $timestamp = date('Y-m-d H:i:s');
+    file_put_contents($logFile, "[{$timestamp}] {$message}\n", FILE_APPEND);
+}
+
+// ============================================================
+// ОСНОВНОЙ ОБРАБОТЧИК
+// ============================================================
+
+$step = $_GET['step'] ?? '';
+
+cml_log("=== ЗАПРОС: step={$step} ===");
+
+switch ($step) {
+
+    // ============================================================
+    // ШАГ 1: check-auth — проверка авторизации
+    // ============================================================
+    case 'check-auth':
+        if (!authenticate()) {
+            header('HTTP/1.1 401 Unauthorized');
+            header('WWW-Authenticate: Basic realm="CommerceML"');
+            echo "failure\n";
+            cml_log("  -> check-auth: ОТКАЗ (неверные логин/пароль)");
+            exit;
+        }
+        echo "success\n";
+        cml_log("  -> check-auth: УСПЕХ");
+        break;
+
+    // ============================================================
+    // ШАГ 2: init — инициализация сессии импорта
+    // ============================================================
+    case 'init':
+        if (!authenticate()) {
+            header('HTTP/1.1 401 Unauthorized');
+            echo "failure\n";
+            exit;
+        }
+
+        // Очищаем временную директорию от старых файлов
+        $oldFiles = glob(CML_TEMP_DIR . '/*');
+        if ($oldFiles) {
+            foreach ($oldFiles as $f) {
+                $bn = basename($f);
+                if (!in_array($bn, ['.gitkeep', '.', '..'])) {
+                    @unlink($f);
+                }
+            }
+        }
+
+        echo "success\n";
+        cml_log("  -> init: сессия инициализирована, временная директория очищена");
+        break;
+
+    // ============================================================
+    // ШАГ 3: file — загрузка XML-файла
+    // ============================================================
+    case 'file':
+        if (!authenticate()) {
+            header('HTTP/1.1 401 Unauthorized');
+            echo "failure\n";
+            exit;
+        }
+
+        // Определяем имя файла
+        $filename = $_GET['filename'] ?? ('import_' . date('Ymd_His') . '.xml');
+
+        // Получаем содержимое из тела запроса
+        $content = file_get_contents('php://input');
+        if ($content === false || empty(trim($content))) {
+            echo "failure\n";
+            cml_log("  -> file: пустое тело запроса");
+            exit;
+        }
+
+        // Сохраняем файл во временную директорию
+        $filePath = CML_TEMP_DIR . '/' . basename($filename);
+        $written = file_put_contents($filePath, $content);
+
+        if ($written === false) {
+            echo "failure\n";
+            cml_log("  -> file: не удалось сохранить файл {$filename}");
+            exit;
+        }
+
+        echo "success\n";
+        cml_log("  -> file: сохранён файл {$filename} (" . strlen($content) . " байт)");
+        break;
+
+    // ============================================================
     // ШАГ 4: import — обработка загруженных файлов
     // ============================================================
     case 'import':
@@ -13,7 +178,7 @@
 
         if (empty($files)) {
             echo "failure\nНет XML-файлов для импорта";
-            file_put_contents(CML_TEMP_DIR . '/import.log', "  -> IMPORT: нет файлов\n", FILE_APPEND);
+            cml_log("  -> IMPORT: нет файлов");
             exit;
         }
 
@@ -26,7 +191,8 @@
         $hasCatalogData = false;
 
         // ============================================================
-        // ПРОХОД 1: Парсинг каталога и предложений (товары в БД)
+        // ПРОХОД 1: Парсинг КАТАЛОГА (категории + товары без цен)
+        // Сначала обрабатываем только каталог, чтобы товары появились в БД
         // ============================================================
         foreach ($files as $filePath) {
             $xmlContent = file_get_contents($filePath);
@@ -35,27 +201,27 @@
             }
 
             $filename = basename($filePath);
-            file_put_contents(CML_TEMP_DIR . '/import.log', "  -> Обработка каталога: {$filename}\n", FILE_APPEND);
+            cml_log("  -> Проход 1 (каталог): {$filename}");
 
-            $result = $parser->parse($xmlContent);
+            $result = $parser->parseCatalogOnly($xmlContent);
 
             if ($result['success']) {
-                if ($result['has_catalog'] || $result['has_offers']) {
+                if ($result['has_catalog']) {
                     $hasCatalogData = true;
-                    $totalProcessed += count($parser->getProcessedProductIds());
                     foreach ($result['log'] as $logLine) {
-                        file_put_contents(CML_TEMP_DIR . '/import.log', "    {$logLine}\n", FILE_APPEND);
+                        cml_log("    {$logLine}");
                     }
                 }
             } else {
                 foreach ($result['log'] as $logLine) {
-                    file_put_contents(CML_TEMP_DIR . '/import.log', "    ОШИБКА: {$logLine}\n", FILE_APPEND);
+                    cml_log("    ОШИБКА: {$logLine}");
                 }
             }
         }
 
         // ============================================================
-        // ПРОХОД 2: Скачивание картинок (товары уже в БД)
+        // ПРОХОД 2: Парсинг ПРЕДЛОЖЕНИЙ (цены + остатки)
+        // Теперь товары уже есть в БД, можно обновить цены
         // ============================================================
         foreach ($files as $filePath) {
             $xmlContent = file_get_contents($filePath);
@@ -64,12 +230,41 @@
             }
 
             $filename = basename($filePath);
-            file_put_contents(CML_TEMP_DIR . '/import.log', "  -> Обработка картинок: {$filename}\n", FILE_APPEND);
+            cml_log("  -> Проход 2 (предложения): {$filename}");
+
+            $result = $parser->parseOffersOnly($xmlContent);
+
+            if ($result['success']) {
+                if ($result['has_offers']) {
+                    $hasCatalogData = true;
+                    $totalProcessed += count($parser->getProcessedProductIds());
+                    foreach ($result['log'] as $logLine) {
+                        cml_log("    {$logLine}");
+                    }
+                }
+            } else {
+                foreach ($result['log'] as $logLine) {
+                    cml_log("    ОШИБКА: {$logLine}");
+                }
+            }
+        }
+
+        // ============================================================
+        // ПРОХОД 3: Скачивание картинок (товары уже в БД)
+        // ============================================================
+        foreach ($files as $filePath) {
+            $xmlContent = file_get_contents($filePath);
+            if ($xmlContent === false || empty(trim($xmlContent))) {
+                continue;
+            }
+
+            $filename = basename($filePath);
+            cml_log("  -> Проход 3 (картинки): {$filename}");
 
             $imageResult = $parser->parseAndDownloadImages($xmlContent, $downloader);
             if ($imageResult['success']) {
                 foreach ($imageResult['log'] as $logLine) {
-                    file_put_contents(CML_TEMP_DIR . '/import.log', "    {$logLine}\n", FILE_APPEND);
+                    cml_log("    {$logLine}");
                 }
             }
 
@@ -82,27 +277,36 @@
             $processedIds = $parser->getProcessedProductIds();
             if (!empty($processedIds)) {
                 $db->deleteProductsNotIn($processedIds);
-                file_put_contents(CML_TEMP_DIR . '/import.log', "  -> Удалены товары не из выгрузки\n", FILE_APPEND);
+                cml_log("  -> Удалены товары не из выгрузки");
             }
 
             $processedCatIds = $parser->getProcessedCategoryIds();
             if (!empty($processedCatIds)) {
                 $db->deleteCategoriesNotIn($processedCatIds);
-                file_put_contents(CML_TEMP_DIR . '/import.log', "  -> Удалены категории не из выгрузки\n", FILE_APPEND);
+                cml_log("  -> Удалены категории не из выгрузки");
             }
         }
 
-        // Очищаем временные файлы
+        // Очищаем временные файлы (кроме import.log)
         $oldFiles = glob(CML_TEMP_DIR . '/*');
         if ($oldFiles) {
             foreach ($oldFiles as $f) {
                 $bn = basename($f);
-                if (!in_array($bn, ['import.log', '.', '..'])) {
+                if (!in_array($bn, ['import.log', '.gitkeep', '.', '..'])) {
                     @unlink($f);
                 }
             }
         }
 
-        echo "success\n";
-        file_put_contents(CML_TEMP_DIR . '/import.log', "  -> IMPORT OK: {$totalProcessed} товаров\n", FILE_APPEND);
+        echo "success\nmoysklad\n1\n";
+        cml_log("  -> IMPORT OK: {$totalProcessed} товаров");
         break;
+
+    // ============================================================
+    // НЕИЗВЕСТНЫЙ ШАГ
+    // ============================================================
+    default:
+        echo "failure\nНеизвестный шаг: {$step}";
+        cml_log("  -> Неизвестный шаг: {$step}");
+        break;
+}

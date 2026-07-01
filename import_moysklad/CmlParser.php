@@ -5,16 +5,17 @@
  * Парсер CommerceML (версии 2.0x) от МойСклад.
  * 
  * Разбирает XML с русскими тегами:
+ *   - Классификатор (свойства товаров)
  *   - Каталог (товары + категории)
  *   - ПакетПредложений (цены + остатки)
  *   - Картинка (изображения)
  * 
- * МойСклад выгружает в два этапа:
- *   1. Файл с товарами (каталог + предложения)
- *   2. Файл с изображениями (или наоборот)
+ * МойСклад выгружает всё в одном XML-файле:
+ *   - Каталог товаров (с категориями, свойствами, значениями свойств)
+ *   - Пакет предложений (с ценами и остатками)
  * 
- * Поэтому обработчик должен уметь принимать несколько файлов
- * и накапливать данные.
+ * Важно: данные о бренде, стране, габаритах и т.д. находятся
+ * в ЗначенияСвойств (properties), а не в ЗначенияРеквизитов (requisites).
  */
 
 class CmlParser
@@ -25,6 +26,9 @@ class CmlParser
     // Внешние коды товаров, которые были в текущем импорте
     private array $processedProductIds = [];
     private array $processedCategoryIds = [];
+
+    // Маппинг ID свойства → название свойства (из Классификатора)
+    private array $propertyNames = [];
 
     public function __construct(InstockDatabase $db)
     {
@@ -41,7 +45,8 @@ class CmlParser
     }
 
     /**
-     * Разобрать XML-файл CommerceML
+     * Полный разбор XML (каталог + предложения вместе).
+     * Используется, когда не важен порядок обработки.
      * 
      * @param string $xmlString Содержимое XML-файла
      * @return array ['success' => bool, 'log' => [...], 'has_catalog' => bool, 'has_offers' => bool]
@@ -52,10 +57,8 @@ class CmlParser
         $hasCatalog = false;
         $hasOffers = false;
 
-        // Удаляем пространства имён, чтобы xpath работал с русскими тегами
         $xmlString = $this->stripNamespaces($xmlString);
 
-        // Отключаем libxml errors, чтобы ловить ошибки парсинга
         libxml_use_internal_errors(true);
 
         $xml = simplexml_load_string($xmlString);
@@ -75,50 +78,20 @@ class CmlParser
             ];
         }
 
-        // Определяем, что внутри: Каталог или ПакетПредложений
-        $catalog = null;
-        $offersPackage = null;
+        // Парсим классификатор
+        $this->parseClassifierFromXml($xml);
 
-        // Пробуем найти Каталог
-        $catalogNodes = $xml->xpath('//Каталог');
-        if (!empty($catalogNodes)) {
-            $catalog = $catalogNodes[0];
-            $hasCatalog = true;
-        }
-
-        // Пробуем найти ПакетПредложений
-        $offersNodes = $xml->xpath('//ПакетПредложений');
-        if (!empty($offersNodes)) {
-            $offersPackage = $offersNodes[0];
-            $hasOffers = true;
-        }
-
-        // Если не нашли ни того, ни другого — возможно, это классическая структура
-        if (!$catalog && !$offersPackage) {
-            // Проверяем, есть ли дочерние элементы КоммерческаяИнформация
-            $ci = $xml->xpath('//КоммерческаяИнформация');
-            if (!empty($ci)) {
-                $ci = $ci[0];
-                $catalogNodes = $ci->xpath('Каталог');
-                if (!empty($catalogNodes)) {
-                    $catalog = $catalogNodes[0];
-                    $hasCatalog = true;
-                }
-                $offersNodes = $ci->xpath('ПакетПредложений');
-                if (!empty($offersNodes)) {
-                    $offersPackage = $offersNodes[0];
-                    $hasOffers = true;
-                }
-            }
-        }
-
-        // Обрабатываем Каталог (группы + товары)
+        // Парсим каталог
+        $catalog = $this->findCatalog($xml);
         if ($catalog) {
+            $hasCatalog = true;
             $this->parseCatalog($catalog);
         }
 
-        // Обрабатываем ПакетПредложений (цены + остатки)
+        // Парсим предложения
+        $offersPackage = $this->findOffersPackage($xml);
         if ($offersPackage) {
+            $hasOffers = true;
             $this->parseOffersPackage($offersPackage);
         }
 
@@ -126,6 +99,101 @@ class CmlParser
             'success' => true,
             'log' => $this->log,
             'has_catalog' => $hasCatalog,
+            'has_offers' => $hasOffers,
+        ];
+    }
+
+    /**
+     * Разобрать XML только для каталога (категории + товары).
+     * Предложения (цены/остатки) игнорируются.
+     * 
+     * @param string $xmlString Содержимое XML-файла
+     * @return array ['success' => bool, 'log' => [...], 'has_catalog' => bool]
+     */
+    public function parseCatalogOnly(string $xmlString): array
+    {
+        $this->log = [];
+        $hasCatalog = false;
+
+        $xmlString = $this->stripNamespaces($xmlString);
+
+        libxml_use_internal_errors(true);
+
+        $xml = simplexml_load_string($xmlString);
+        if ($xml === false) {
+            $errors = libxml_get_errors();
+            libxml_clear_errors();
+            $errorMsg = 'Ошибка парсинга XML: ';
+            foreach ($errors as $e) {
+                $errorMsg .= trim($e->message) . '; ';
+            }
+            $this->log[] = $errorMsg;
+            return [
+                'success' => false,
+                'log' => $this->log,
+                'has_catalog' => false,
+            ];
+        }
+
+        // Парсим классификатор (свойства)
+        $this->parseClassifierFromXml($xml);
+
+        // Парсим каталог
+        $catalog = $this->findCatalog($xml);
+        if ($catalog) {
+            $hasCatalog = true;
+            $this->parseCatalog($catalog);
+        }
+
+        return [
+            'success' => true,
+            'log' => $this->log,
+            'has_catalog' => $hasCatalog,
+        ];
+    }
+
+    /**
+     * Разобрать XML только для предложений (цены + остатки).
+     * Каталог (категории/товары) игнорируется.
+     * 
+     * @param string $xmlString Содержимое XML-файла
+     * @return array ['success' => bool, 'log' => [...], 'has_offers' => bool]
+     */
+    public function parseOffersOnly(string $xmlString): array
+    {
+        $this->log = [];
+        $hasOffers = false;
+
+        $xmlString = $this->stripNamespaces($xmlString);
+
+        libxml_use_internal_errors(true);
+
+        $xml = simplexml_load_string($xmlString);
+        if ($xml === false) {
+            $errors = libxml_get_errors();
+            libxml_clear_errors();
+            $errorMsg = 'Ошибка парсинга XML: ';
+            foreach ($errors as $e) {
+                $errorMsg .= trim($e->message) . '; ';
+            }
+            $this->log[] = $errorMsg;
+            return [
+                'success' => false,
+                'log' => $this->log,
+                'has_offers' => false,
+            ];
+        }
+
+        // Парсим предложения
+        $offersPackage = $this->findOffersPackage($xml);
+        if ($offersPackage) {
+            $hasOffers = true;
+            $this->parseOffersPackage($offersPackage);
+        }
+
+        return [
+            'success' => true,
+            'log' => $this->log,
             'has_offers' => $hasOffers,
         ];
     }
@@ -147,10 +215,94 @@ class CmlParser
     }
 
     // ============================================================
+    // ПОИСК СЕКЦИЙ В XML
+    // ============================================================
+
+    /**
+     * Найти секцию Каталог в XML
+     */
+    private function findCatalog(\SimpleXMLElement $xml): ?\SimpleXMLElement
+    {
+        $catalogNodes = $xml->xpath('//Каталог');
+        if (!empty($catalogNodes)) {
+            return $catalogNodes[0];
+        }
+        $ci = $xml->xpath('//КоммерческаяИнформация');
+        if (!empty($ci)) {
+            $catalogNodes = $ci[0]->xpath('Каталог');
+            if (!empty($catalogNodes)) {
+                return $catalogNodes[0];
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Найти секцию ПакетПредложений в XML
+     */
+    private function findOffersPackage(\SimpleXMLElement $xml): ?\SimpleXMLElement
+    {
+        $offersNodes = $xml->xpath('//ПакетПредложений');
+        if (!empty($offersNodes)) {
+            return $offersNodes[0];
+        }
+        $ci = $xml->xpath('//КоммерческаяИнформация');
+        if (!empty($ci)) {
+            $offersNodes = $ci[0]->xpath('ПакетПредложений');
+            if (!empty($offersNodes)) {
+                return $offersNodes[0];
+            }
+        }
+        return null;
+    }
+
+    // ============================================================
+    // ПАРСИНГ КЛАССИФИКАТОРА (свойства)
+    // ============================================================
+
+    /**
+     * Извлечь Классификатор из XML и распарсить свойства
+     */
+    private function parseClassifierFromXml(\SimpleXMLElement $xml): void
+    {
+        $ci = $xml->xpath('//КоммерческаяИнформация');
+        if (empty($ci)) {
+            return;
+        }
+        $classifierNodes = $ci[0]->xpath('Классификатор');
+        if (empty($classifierNodes)) {
+            return;
+        }
+        $this->parseClassifier($classifierNodes[0]);
+    }
+
+    /**
+     * Парсит Классификатор — извлекает названия свойств по их ID
+     */
+    private function parseClassifier(\SimpleXMLElement $classifier): void
+    {
+        $properties = $classifier->xpath('Свойства/Свойство');
+        if (empty($properties)) {
+            $this->log[] = 'Классификатор: нет свойств';
+            return;
+        }
+
+        foreach ($properties as $prop) {
+            $propId = (string)$prop->Ид;
+            $propName = (string)$prop->Наименование;
+            if (!empty($propId) && !empty($propName)) {
+                $this->propertyNames[$propId] = $propName;
+            }
+        }
+
+        $this->log[] = 'Классификатор: загружено ' . count($this->propertyNames) . ' свойств';
+    }
+
+    // ============================================================
     // ПАРСИНГ КАТАЛОГА
     // ============================================================
 
-    private function parseCatalog(SimpleXMLElement $catalog): void
+    private function parseCatalog(\SimpleXMLElement $catalog): void
     {
         // 1. Парсим группы (категории)
         $groups = $catalog->xpath('Группы/Группа');
@@ -223,12 +375,20 @@ class CmlParser
                 }
             }
 
-            // Извлекаем реквизиты (габариты, бренд, страна и т.д.)
+            // Извлекаем значения свойств (ЗначенияСвойств)
+            $properties = $this->parseProperties($product);
+
+            // Извлекаем реквизиты (ЗначенияРеквизитов) — для описания
             $requisites = $this->parseRequisites($product);
 
-            // Если артикул пустой, пробуем взять из реквизитов
-            if (empty($article) && !empty($requisites['art_full'])) {
-                $article = $requisites['art_full'];
+            // Если описание не задано в <Описание>, берём из Полное наименование
+            if (empty($description) && !empty($requisites['full_name'])) {
+                $description = $requisites['full_name'];
+            }
+
+            // Если артикул пустой, пробуем взять из свойств
+            if (empty($article) && !empty($properties['art_full'])) {
+                $article = $properties['art_full'];
             }
 
             $data = [
@@ -238,13 +398,15 @@ class CmlParser
                 'description' => $description,
                 'category_id' => $categoryId,
                 'price'       => 0,
-                'dlina'       => $requisites['dlina'] ?? null,
-                'shirina'     => $requisites['shirina'] ?? null,
-                'vysota'      => $requisites['vysota'] ?? null,
-                'brand_name'  => $requisites['brand_name'] ?? '',
-                'country_name'=> $requisites['country_name'] ?? '',
-                'art_full'    => $requisites['art_full'] ?? $article,
-                'moroz'       => $requisites['moroz'] ?? 0,
+                'zakup'       => $properties['purchase_price'] ?? 0,
+                'dlina'       => $properties['dlina'] ?? null,
+                'shirina'     => $properties['shirina'] ?? null,
+                'vysota'      => $properties['vysota'] ?? null,
+                'brand_name'  => $properties['brand_name'] ?? '',
+                'country_name'=> $properties['country_name'] ?? '',
+                'art_full'    => $properties['art_full'] ?? $article,
+                'shtrih'      => $properties['shtrih'] ?? '',
+                'moroz'       => $properties['moroz'] ?? 0,
                 'quantity'    => 0,
             ];
 
@@ -255,18 +417,139 @@ class CmlParser
     }
 
     /**
-     * Парсинг реквизитов товара (ЗначенияРеквизитов)
+     * Парсинг значений свойств товара (ЗначенияСвойств)
+     * 
+     * В МойСклад свойства определяются в Классификаторе:
+     *   <Свойство><Ид>...</Ид><Наименование>Страна производитель</Наименование></Свойство>
+     * 
+     * А у товара указывается:
+     *   <ЗначенияСвойства><Ид>...<Ид><Значение>Россия</Значение></ЗначенияСвойства>
+     * 
+     * Мы используем propertyNames для маппинга ID → название → поле БД
      */
-    private function parseRequisites(SimpleXMLElement $product): array
+    private function parseProperties(\SimpleXMLElement $product): array
     {
         $result = [
-            'dlina'       => null,
-            'shirina'     => null,
-            'vysota'      => null,
-            'brand_name'  => '',
-            'country_name'=> '',
-            'art_full'    => '',
-            'moroz'       => 0,
+            'dlina'          => null,
+            'shirina'        => null,
+            'vysota'         => null,
+            'brand_name'     => '',
+            'country_name'   => '',
+            'art_full'       => '',
+            'moroz'          => 0,
+            'purchase_price' => 0,
+            'shtrih'         => '',
+            'material'       => '',
+            'weight'         => '',
+            'dimensions'     => '',
+        ];
+
+        $propNodes = $product->xpath('ЗначенияСвойств/ЗначенияСвойства');
+        if (empty($propNodes)) {
+            return $result;
+        }
+
+        foreach ($propNodes as $prop) {
+            $propId = (string)$prop->Ид;
+            $propValue = trim((string)$prop->Значение);
+
+            if (empty($propId) || empty($propValue)) {
+                continue;
+            }
+
+            // Получаем название свойства из классификатора
+            $propName = $this->propertyNames[$propId] ?? '';
+            if (empty($propName)) {
+                continue;
+            }
+
+            $propNameLower = mb_strtolower($propName);
+
+            // Маппим название свойства на поля БД
+            switch ($propNameLower) {
+                case 'страна производитель':
+                case 'страна':
+                case 'страна производства':
+                    $result['country_name'] = $propValue;
+                    break;
+
+                case 'бренд':
+                case 'производитель':
+                case 'торговая марка':
+                    $result['brand_name'] = $propValue;
+                    break;
+
+                case 'длина':
+                case 'длина, мм':
+                    $result['dlina'] = $propValue;
+                    break;
+
+                case 'ширина':
+                case 'ширина, мм':
+                    $result['shirina'] = $propValue;
+                    break;
+
+                case 'высота':
+                case 'высота, мм':
+                    $result['vysota'] = $propValue;
+                    break;
+
+                case 'штрихкод':
+                case 'штрих-код':
+                case 'штрих код':
+                    $result['shtrih'] = $propValue;
+                    break;
+
+                case 'purchase_price':
+                case 'закупочная цена':
+                case 'закупочная':
+                case 'цена закупки':
+                    $result['purchase_price'] = (float)str_replace(',', '.', $propValue);
+                    break;
+
+                case 'weight':
+                case 'вес':
+                case 'вес, кг':
+                    $result['weight'] = $propValue;
+                    break;
+
+                case 'dimensions':
+                case 'габариты':
+                    $result['dimensions'] = $propValue;
+                    break;
+
+                case 'материал':
+                    $result['material'] = $propValue;
+                    break;
+
+                case 'морозостойкость':
+                case 'мороз':
+                    $result['moroz'] = (int)$propValue;
+                    break;
+
+                case 'артикул':
+                case 'артикул полный':
+                case 'полный артикул':
+                    $result['art_full'] = $propValue;
+                    break;
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * Парсинг реквизитов товара (ЗначенияРеквизитов)
+     * 
+     * В МойСклад здесь обычно:
+     *   - ВидНоменклатуры
+     *   - ТипНоменклатуры
+     *   - Полное наименование (описание товара)
+     */
+    private function parseRequisites(\SimpleXMLElement $product): array
+    {
+        $result = [
+            'full_name' => '',
         ];
 
         $reqNodes = $product->xpath('ЗначенияРеквизитов/ЗначениеРеквизита');
@@ -279,34 +562,10 @@ class CmlParser
             $reqValue = trim((string)$req->Значение);
 
             switch ($reqName) {
-                case 'длина':
-                case 'длина, мм':
-                    $result['dlina'] = $reqValue;
-                    break;
-                case 'ширина':
-                case 'ширина, мм':
-                    $result['shirina'] = $reqValue;
-                    break;
-                case 'высота':
-                case 'высота, мм':
-                    $result['vysota'] = $reqValue;
-                    break;
-                case 'бренд':
-                case 'производитель':
-                    $result['brand_name'] = $reqValue;
-                    break;
-                case 'страна':
-                case 'страна производства':
-                    $result['country_name'] = $reqValue;
-                    break;
-                case 'артикул':
-                case 'артикул полный':
-                case 'полный артикул':
-                    $result['art_full'] = $reqValue;
-                    break;
-                case 'морозостойкость':
-                case 'мороз':
-                    $result['moroz'] = (int)$reqValue;
+                case 'полное наименование':
+                case 'полноенаименование':
+                case 'описание':
+                    $result['full_name'] = $reqValue;
                     break;
             }
         }
@@ -318,7 +577,7 @@ class CmlParser
     // ПАРСИНГ ПАКЕТА ПРЕДЛОЖЕНИЙ (цены + остатки)
     // ============================================================
 
-    private function parseOffersPackage(SimpleXMLElement $offersPackage): void
+    private function parseOffersPackage(\SimpleXMLElement $offersPackage): void
     {
         $offers = $offersPackage->xpath('Предложения/Предложение');
         if (empty($offers)) {
@@ -365,8 +624,8 @@ class CmlParser
 
     /**
      * Разобрать XML и извлечь картинки для товаров.
-     * МойСклад может прислать отдельный файл с картинками,
-     * где у каждого товара указаны ссылки на изображения.
+     * МойСклад может прислать картинки как в отдельном файле,
+     * так и в том же файле, что и каталог (внутри <Товар>).
      * 
      * @param string $xmlString
      * @param ImageDownloader $downloader
