@@ -726,6 +726,10 @@ if (!empty($visitsByDay)) {
                     <div class="value"><?= (int)$orderDetail['total_items'] ?> шт.</div>
                 </div>
                 <div class="order-info-item">
+                    <div class="label">Телефон</div>
+                    <div class="value"><?= htmlspecialchars($orderDetail['phone'] ?? '—') ?></div>
+                </div>
+                <div class="order-info-item">
                     <div class="label">IP покупателя</div>
                     <div class="value" style="font-family:monospace;font-size:13px;"><?= htmlspecialchars($orderDetail['customer_ip'] ?? '—') ?></div>
                 </div>
@@ -820,7 +824,7 @@ if (!empty($visitsByDay)) {
         <!-- Группа: Категории -->
         <div class="tab-group">
             <span class="tab-group-label">Категории</span>
-            <a href="/admin?tab=categories" class="admin-tab <?= $activeTab === 'categories' ? 'active' : '' ?>">📁 Под заказ</a>
+            <a href="/admin?tab=categories" class="admin-tab <?= $activeTab === 'categories' ? 'active' : '' ?>">���� Под заказ</a>
             <a href="/admin?tab=categories_instock" class="admin-tab <?= $activeTab === 'categories_instock' ? 'active' : '' ?>">📁 В наличии</a>
             <a href="/admin?tab=categories_digital" class="admin-tab <?= $activeTab === 'categories_digital' ? 'active' : '' ?>">💻 Цифровые</a>
         </div>
@@ -832,6 +836,7 @@ if (!empty($visitsByDay)) {
             <a href="/admin?tab=visits" class="admin-tab <?= $activeTab === 'visits' ? 'active' : '' ?>">👁️ Посещения</a>
             <a href="/admin?tab=cart" class="admin-tab <?= $activeTab === 'cart' ? 'active' : '' ?>">🛒 Корзина</a>
             <a href="/admin?tab=pages" class="admin-tab <?= $activeTab === 'pages' ? 'active' : '' ?>">📄 Страницы</a>
+            <a href="/admin?tab=kiosk" class="admin-tab <?= $activeTab === 'kiosk' ? 'active' : '' ?>">🖼️ Киоск</a>
         </div>
     </div>
 
@@ -960,7 +965,7 @@ if (!empty($visitsByDay)) {
                         <th>Сумма</th>
                         <th>Товаров</th>
                         <th>Статус</th>
-                        <th>IP</th>
+                        <th>Телефон</th>
                         <th></th>
                     </tr>
                 </thead>
@@ -976,7 +981,7 @@ if (!empty($visitsByDay)) {
                                 <?= $statusLabels[$o['status']] ?? $o['status'] ?>
                             </span>
                         </td>
-                        <td class="td-ip"><?= htmlspecialchars($o['customer_ip'] ?? '—') ?></td>
+                        <td style="font-size:13px;"><?= htmlspecialchars($o['phone'] ?? '—') ?></td>
                         <td><a href="/admin?action=view_order&order=<?= urlencode($o['order_number']) ?>" style="color:#FF6B35;font-weight:600;font-size:13px;">📋 Подробнее</a></td>
                     </tr>
                     <?php endforeach; ?>
@@ -1409,6 +1414,39 @@ if (!empty($visitsByDay)) {
     
     <?php endif; ?>
 
+    <!-- ========================================= -->
+    <!-- КИОСК -->
+    <!-- ========================================= -->
+    <?php if ($activeTab === 'kiosk'): ?>
+    
+    <div class="section">
+        <div class="section-header">
+            <h2>🖼️ Слайды для киоска</h2>
+            <div style="display:flex;gap:8px;align-items:center;">
+                <span style="font-size:12px;color:#999;">Слайд-шоу: <a href="/kiosk/slide/index.php" target="_blank" style="color:#FF6B35;">/kiosk/slide/index.php</a></span>
+                <button class="btn-primary" onclick="openKioskSlideModal()">➕ Добавить слайд</button>
+            </div>
+        </div>
+        <div class="section-body">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width:60px;">ID</th>
+                        <th style="width:120px;">Изображение</th>
+                        <th>URL</th>
+                        <th style="width:80px;">Сортировка</th>
+                        <th style="width:80px;">Активен</th>
+                        <th style="width:120px;">Дата</th>
+                        <th style="width:100px;"></th>
+                    </tr>
+                </thead>
+                <tbody id="kioskSlidesBody"></tbody>
+            </table>
+        </div>
+    </div>
+    
+    <?php endif; ?>
+
 <?php endif; ?>
 </div>
 
@@ -1715,7 +1753,7 @@ if (!empty($visitsByDay)) {
     </div>
 </div>
 
-<!-- Мо��алка: категория цифровых товаров -->
+<!-- Модалка: категория цифровых товаров -->
 <div class="modal-overlay" id="digitalCategoryModal">
     <div class="modal" style="max-width:450px;">
         <h2 id="digitalCategoryModalTitle">✏️ Редактировать категорию цифровых товаров</h2>
@@ -1739,6 +1777,44 @@ if (!empty($visitsByDay)) {
             </div>
             <div class="modal-actions">
                 <button type="button" class="btn-cancel" onclick="closeModal('digitalCategoryModal')">Отмена</button>
+                <button type="submit" class="btn-save">💾 Сохранить</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Модалка: слайд киоска -->
+<div class="modal-overlay" id="kioskSlideModal">
+    <div class="modal" style="max-width:550px;">
+        <h2 id="kioskSlideModalTitle">🖼️ Добавить/редактировать слайд</h2>
+        <form id="kioskSlideForm" onsubmit="return saveKioskSlide(event)">
+            <input type="hidden" name="id" id="ksId" value="0">
+            <div class="form-row full">
+                <label>Изображение (URL)</label>
+                <div style="display:flex;gap:8px;">
+                    <input type="text" name="image_url" id="ksImageUrl" placeholder="https://... или загрузите файл" style="flex:1;">
+                    <button type="button" class="btn-back" onclick="document.getElementById('ksFileInput').click()" style="white-space:nowrap;">📁 Загрузить</button>
+                </div>
+                <input type="file" id="ksFileInput" accept="image/*" style="display:none;" onchange="uploadKioskSlideImage(this)">
+                <div id="ksPreview" style="margin-top:8px;display:none;">
+                    <img src="" alt="" style="max-height:120px;border-radius:8px;border:2px solid #eee;">
+                </div>
+            </div>
+            <div class="form-row">
+                <div>
+                    <label>Сортировка</label>
+                    <input type="number" name="sort_order" id="ksSortOrder" value="0">
+                </div>
+                <div>
+                    <label>Активен</label>
+                    <select name="is_active" id="ksIsActive">
+                        <option value="1">✅ Да</option>
+                        <option value="0">❌ Нет</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn-cancel" onclick="closeModal('kioskSlideModal')">Отмена</button>
                 <button type="submit" class="btn-save">💾 Сохранить</button>
             </div>
         </form>
@@ -2453,7 +2529,127 @@ function runImport(type) {
 }
 
 // =========================================
-// ESС ДЛЯ БЕЗОПАСНОСТИ
+// СЛАЙДЫ КИОСКА
+// =========================================
+function loadKioskSlides() {
+    fetch('php/admin-handlers.php?action=get_kiosk_slides')
+        .then(r => r.json())
+        .then(data => {
+            if (!data.success) return;
+            const tbody = document.getElementById('kioskSlidesBody');
+            tbody.innerHTML = '';
+            data.items.forEach(slide => {
+                const imgHtml = slide.image_url 
+                    ? `<img src="${esc(slide.image_url)}" alt="" style="width:80px;height:50px;object-fit:cover;border-radius:4px;">`
+                    : '—';
+                tbody.innerHTML += `<tr>
+                    <td>${slide.id}</td>
+                    <td>${imgHtml}</td>
+                    <td style="font-size:11px;max-width:250px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(slide.image_url)}</td>
+                    <td style="text-align:center;">${slide.sort_order}</td>
+                    <td style="text-align:center;">${slide.is_active == 1 ? '✅' : '❌'}</td>
+                    <td class="td-time">${slide.created_at ? new Date(slide.created_at).toLocaleString() : '—'}</td>
+                    <td>
+                        <button class="btn-back" onclick="editKioskSlide(${slide.id})" style="padding:4px 10px;font-size:12px;">✏️</button>
+                        <button class="btn-danger" onclick="deleteKioskSlide(${slide.id})" style="padding:4px 10px;font-size:12px;">🗑️</button>
+                    </td>
+                </tr>`;
+            });
+        });
+}
+
+function editKioskSlide(id) {
+    fetch(`php/admin-handlers.php?action=get_kiosk_slides`)
+        .then(r => r.json())
+        .then(data => {
+            if (!data.success) return;
+            const slide = data.items.find(s => s.id == id);
+            if (!slide) return;
+            document.getElementById('ksId').value = slide.id;
+            document.getElementById('ksImageUrl').value = slide.image_url || '';
+            document.getElementById('ksSortOrder').value = slide.sort_order || 0;
+            document.getElementById('ksIsActive').value = slide.is_active || 1;
+            document.getElementById('kioskSlideModalTitle').textContent = '🖼️ Редактировать слайд #' + slide.id;
+            // Превью
+            const preview = document.getElementById('ksPreview');
+            if (slide.image_url) {
+                preview.style.display = 'block';
+                preview.querySelector('img').src = slide.image_url;
+            } else {
+                preview.style.display = 'none';
+            }
+            openModal('kioskSlideModal');
+        });
+}
+
+function openKioskSlideModal() {
+    document.getElementById('kioskSlideForm').reset();
+    document.getElementById('ksId').value = 0;
+    document.getElementById('ksSortOrder').value = 0;
+    document.getElementById('ksIsActive').value = 1;
+    document.getElementById('ksPreview').style.display = 'none';
+    document.getElementById('kioskSlideModalTitle').textContent = '🖼️ Новый слайд';
+    openModal('kioskSlideModal');
+}
+
+function saveKioskSlide(event) {
+    event.preventDefault();
+    const fd = new FormData();
+    fd.append('action', 'save_kiosk_slide');
+    fd.append('id', document.getElementById('ksId').value);
+    fd.append('image_url', document.getElementById('ksImageUrl').value);
+    fd.append('sort_order', document.getElementById('ksSortOrder').value);
+    fd.append('is_active', document.getElementById('ksIsActive').value);
+    
+    fetch('php/admin-handlers.php', { method: 'POST', body: fd })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                closeModal('kioskSlideModal');
+                loadKioskSlides();
+            } else {
+                alert('Ошибка: ' + data.message);
+            }
+        });
+    return false;
+}
+
+function deleteKioskSlide(id) {
+    if (!confirm('Удалить слайд #' + id + '?')) return;
+    const fd = new FormData();
+    fd.append('action', 'delete_kiosk_slide');
+    fd.append('id', id);
+    fetch('php/admin-handlers.php', { method: 'POST', body: fd })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) loadKioskSlides();
+        });
+}
+
+function uploadKioskSlideImage(input) {
+    if (!input.files || !input.files[0]) return;
+    const file = input.files[0];
+    const fd = new FormData();
+    fd.append('action', 'upload_kiosk_slide_image');
+    fd.append('image', file);
+    
+    fetch('php/admin-handlers.php', { method: 'POST', body: fd })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                document.getElementById('ksImageUrl').value = data.url;
+                const preview = document.getElementById('ksPreview');
+                preview.style.display = 'block';
+                preview.querySelector('img').src = data.url;
+            } else {
+                alert('Ошибка загрузки: ' + (data.message || 'неизвестная ошибка'));
+            }
+        })
+        .catch(() => alert('Ошибка соединения'));
+}
+
+// =========================================
+// ESC ДЛЯ БЕЗОПАСНОСТИ
 // =========================================
 function esc(str) {
     const div = document.createElement('div');
@@ -2490,6 +2686,9 @@ document.addEventListener('DOMContentLoaded', function() {
     }
     if (tab === 'import') {
         loadImportStats();
+    }
+    if (tab === 'kiosk') {
+        loadKioskSlides();
     }
     
     // Поиск с debounce

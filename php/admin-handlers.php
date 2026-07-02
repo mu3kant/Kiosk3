@@ -255,7 +255,7 @@ if ($action === 'delete_product_instock') {
 }
 
 // =========================================
-// КАТЕГОРИИ (Урал Тойз) — CRUD
+// КАТЕГО��ИИ (Урал Тойз) — CRUD
 // =========================================
 
 if ($action === 'get_categories') {
@@ -558,6 +558,91 @@ if ($action === 'get_import_stats') {
     $stats['digital_categories'] = (int)$pdo->query("SELECT COUNT(*) FROM categories_digital")->fetchColumn();
     
     echo json_encode(['success' => true, 'stats' => $stats]);
+    exit;
+}
+
+// =========================================
+// СЛАЙДЫ КИОСКА — CRUD
+// =========================================
+
+if ($action === 'get_kiosk_slides') {
+    $stmt = $pdo->query("SELECT id, image_url, sort_order, is_active, created_at FROM kiosk_slides ORDER BY sort_order ASC, id ASC");
+    $items = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    echo json_encode(['success' => true, 'items' => $items]);
+    exit;
+}
+
+if ($action === 'save_kiosk_slide') {
+    $id = (int)($_POST['id'] ?? 0);
+    $imageUrl = $_POST['image_url'] ?? '';
+    $sortOrder = (int)($_POST['sort_order'] ?? 0);
+    $isActive = (int)($_POST['is_active'] ?? 1);
+    
+    if (!$imageUrl) { echo json_encode(['success' => false, 'message' => 'URL изображения обязателен']); exit; }
+    
+    try {
+        if ($id > 0) {
+            $stmt = $pdo->prepare("UPDATE kiosk_slides SET image_url = ?, sort_order = ?, is_active = ? WHERE id = ?");
+            $stmt->execute([$imageUrl, $sortOrder, $isActive, $id]);
+        } else {
+            $stmt = $pdo->prepare("INSERT INTO kiosk_slides (image_url, sort_order, is_active) VALUES (?, ?, ?)");
+            $stmt->execute([$imageUrl, $sortOrder, $isActive]);
+            $id = (int)$pdo->lastInsertId();
+        }
+        echo json_encode(['success' => true, 'id' => $id]);
+    } catch (Exception $e) {
+        echo json_encode(['success' => false, 'message' => $e->getMessage()]);
+    }
+    exit;
+}
+
+if ($action === 'delete_kiosk_slide') {
+    $id = (int)($_POST['id'] ?? 0);
+    if (!$id) { echo json_encode(['success' => false]); exit; }
+    
+    $stmt = $pdo->prepare("DELETE FROM kiosk_slides WHERE id = ?");
+    $stmt->execute([$id]);
+    echo json_encode(['success' => true]);
+    exit;
+}
+
+// =========================================
+// ЗАГРУЗКА ИЗОБРАЖЕНИЯ ДЛЯ СЛАЙДА КИОСКА
+// =========================================
+
+if ($action === 'upload_kiosk_slide_image') {
+    if (!isset($_FILES['image']) || $_FILES['image']['error'] !== UPLOAD_ERR_OK) {
+        echo json_encode(['success' => false, 'message' => 'Ошибка загрузки файла']);
+        exit;
+    }
+    
+    $file = $_FILES['image'];
+    $ext = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
+    $allowed = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
+    
+    if (!in_array($ext, $allowed)) {
+        echo json_encode(['success' => false, 'message' => 'Разрешены только: ' . implode(', ', $allowed)]);
+        exit;
+    }
+    
+    $filename = 'slide_' . time() . '_' . uniqid() . '.' . $ext;
+    $uploadDir = __DIR__ . '/../kiosk/slide/img/';
+    
+    if (!is_dir($uploadDir)) {
+        mkdir($uploadDir, 0755, true);
+    }
+    
+    $destPath = $uploadDir . $filename;
+    
+    if (move_uploaded_file($file['tmp_name'], $destPath)) {
+        $scheme = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on') ? 'https' : 'http';
+        $host = $_SERVER['HTTP_HOST'];
+        $url = $scheme . '://' . $host . '/kiosk/slide/img/' . $filename;
+        
+        echo json_encode(['success' => true, 'url' => $url, 'filename' => $filename]);
+    } else {
+        echo json_encode(['success' => false, 'message' => 'Ошибка сохранения файла']);
+    }
     exit;
 }
 

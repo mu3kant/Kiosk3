@@ -449,6 +449,30 @@ try {
         'updated_at' => "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP",
     ]);
     
+    // =========================================
+    // СЛАЙДЫ ДЛЯ КИОСКА
+    // =========================================
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS `kiosk_slides` (
+            `id` int(11) NOT NULL AUTO_INCREMENT,
+            `image_url` varchar(1000) NOT NULL COMMENT 'URL изображения слайда',
+            `sort_order` int(11) NOT NULL DEFAULT 0,
+            `is_active` tinyint(1) NOT NULL DEFAULT 1,
+            `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            PRIMARY KEY (`id`),
+            KEY `idx_sort_order` (`sort_order`),
+            KEY `idx_is_active` (`is_active`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
+    ensureTableColumns($pdo, 'kiosk_slides', [
+        'image_url'  => "varchar(1000) NOT NULL COMMENT 'URL изображения слайда'",
+        'sort_order' => "int(11) NOT NULL DEFAULT 0",
+        'is_active'  => "tinyint(1) NOT NULL DEFAULT 1",
+        'created_at' => "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP",
+        'updated_at' => "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP",
+    ]);
+    
 } catch (PDOException $e) {
     error_log('DB Connection Error: ' . $e->getMessage());
 }
