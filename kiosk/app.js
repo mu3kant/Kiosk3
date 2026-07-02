@@ -89,33 +89,23 @@
         const isPortrait = window.matchMedia('(orientation: portrait)').matches;
         state.isVertical = isPortrait;
         dom.body.classList.toggle('is-vertical', isPortrait);
-        
-        // Автовыбор колонок
-        state.columns = isPortrait ? 2 : 3;
-        updateColumnControls();
-        
-        if (state.currentSection === 'catalog') {
-            renderProducts(state.products);
-        }
+        // Колонки больше не меняются автоматически при смене ориентации
     }
 
     function setupOrientationListener() {
         detectOrientation();
         
-        // Слушаем изменение ориентации
         if (screen.orientation) {
             screen.orientation.addEventListener('change', function() {
                 setTimeout(detectOrientation, 300);
             });
         }
         
-        // Fallback для старых браузеров
         window.addEventListener('resize', function() {
             clearTimeout(window._orientTimer);
             window._orientTimer = setTimeout(detectOrientation, 500);
         });
         
-        // Также слушаем matchMedia
         const mql = window.matchMedia('(orientation: portrait)');
         if (mql.addEventListener) {
             mql.addEventListener('change', function() {
@@ -129,7 +119,6 @@
         state.isDark = !state.isDark;
         dom.body.classList.toggle('kiosk-light', !state.isDark);
         
-        // Меняем иконку
         if (dom.themeToggle) {
             if (state.isDark) {
                 dom.themeToggle.innerHTML = `
@@ -148,7 +137,6 @@
             }
         }
         
-        // Сохраняем в localStorage
         try {
             localStorage.setItem('kiosk_theme', state.isDark ? 'dark' : 'light');
         } catch(e) {}
@@ -444,6 +432,11 @@
         }
     };
 
+    // ===== ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ =====
+    function isInCart(productId, source) {
+        return state.cartItems.some(item => item.id == productId && item.source === source);
+    }
+
     // ===== ЗАГРУЗКА ТОВАРОВ =====
     function loadProducts() {
         dom.products.innerHTML = '<div class="kiosk-loading">🔍 Загрузка товаров...</div>';
@@ -485,8 +478,7 @@
             return;
         }
 
-        const cols = state.isVertical ? Math.min(state.columns, 3) : state.columns;
-        let html = `<div class="kiosk-products-grid" style="grid-template-columns: repeat(${cols}, 1fr);">`;
+        let html = `<div class="kiosk-products-grid" style="grid-template-columns: repeat(${state.columns}, 1fr);">`;
 
         products.forEach((p, idx) => {
             const img = p.image 
@@ -494,7 +486,15 @@
                 : `<div class="kiosk-card-noimg">📷 Нет фото</div>`;
             
             const delay = (idx % 20) * 0.03;
+            const alreadyInCart = isInCart(p.id, state.currentSource);
             
+            const cartBtnHtml = alreadyInCart
+                ? `<button class="kiosk-card-btn in-cart" data-action="cart" data-id="${p.id}" data-source="${state.currentSource}">✅ В корзине</button>`
+                : `<button class="kiosk-card-btn" data-action="cart" data-id="${p.id}" data-source="${state.currentSource}">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+                        В корзину
+                   </button>`;
+
             html += `
                 <div class="kiosk-product-card" data-id="${p.id}" style="animation-delay:${delay}s">
                     <div class="kiosk-card-img-wrap" data-action="open" data-id="${p.id}">
@@ -504,10 +504,7 @@
                         <div class="kiosk-card-title" data-action="open" data-id="${p.id}">${escapeHtml(p.title)}</div>
                         ${p.article ? `<div class="kiosk-card-article">Арт: ${escapeHtml(p.article)}</div>` : ''}
                         <div class="kiosk-card-price">${p.price_formatted || numberFormat(p.price) + ' ₽'}</div>
-                        <button class="kiosk-card-btn" data-action="cart" data-id="${p.id}" data-source="${state.currentSource}">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
-                            В корзину
-                        </button>
+                        ${cartBtnHtml}
                     </div>
                 </div>
             `;
@@ -515,13 +512,17 @@
 
         html += '</div>';
 
+        // Пагинация со стрелками
         if (state.totalPages > 1) {
-            html += '<div style="display:flex;justify-content:center;gap:8px;padding:16px 0;">';
-            for (let i = 1; i <= state.totalPages; i++) {
-                const active = i === state.page ? ' style="background:var(--brand-orange);color:#fff;border-color:var(--brand-orange);"' : '';
-                html += `<button class="kiosk-column-btn" data-action="page" data-page="${i}"${active}>${i}</button>`;
-            }
-            html += '</div>';
+            html += `<div class="kiosk-pagination">
+                <button class="kiosk-page-btn" data-action="page" data-page="${state.page - 1}" ${state.page <= 1 ? 'disabled' : ''}>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+                </button>
+                <span class="kiosk-page-info">${state.page} / ${state.totalPages}</span>
+                <button class="kiosk-page-btn" data-action="page" data-page="${state.page + 1}" ${state.page >= state.totalPages ? 'disabled' : ''}>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+                </button>
+            </div>`;
         }
 
         dom.products.innerHTML = html;
@@ -551,6 +552,14 @@
             if (dims) metaParts.push(`<span>📏 ${dims}</span>`);
         }
 
+        const alreadyInCart = isInCart(p.id, state.currentSource);
+        const addBtnHtml = alreadyInCart
+            ? `<button class="kiosk-full-add-btn in-cart" data-action="cart" data-id="${p.id}" data-source="${state.currentSource}">✅ В корзине</button>`
+            : `<button class="kiosk-full-add-btn" data-action="cart" data-id="${p.id}" data-source="${state.currentSource}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+                    Добавить в корзину
+               </button>`;
+
         dom.fullContent.innerHTML = `
             <div class="kiosk-full-layout">
                 <div class="kiosk-full-gallery">
@@ -562,10 +571,7 @@
                     ${metaParts.length > 0 ? `<div class="kiosk-full-meta">${metaParts.join('')}</div>` : ''}
                     <div class="kiosk-full-price">${p.price_formatted || numberFormat(p.price) + ' ₽'}</div>
                     ${p.description ? `<div class="kiosk-full-desc">${escapeHtml(p.description)}</div>` : ''}
-                    <button class="kiosk-full-add-btn" data-action="cart" data-id="${p.id}" data-source="${state.currentSource}">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
-                        Добавить в корзину
-                    </button>
+                    ${addBtnHtml}
                 </div>
             </div>
         `;
@@ -669,14 +675,16 @@
         .then(r => r.json())
         .then(data => {
             if (data.success) {
-                state.cartTotalCount = data.totalItems;
+                // Обновляем состояние корзины
                 fetch('/kiosk/api.php?action=get_cart')
                     .then(r => r.json())
                     .then(cartData => {
                         if (cartData.success) {
+                            state.cartItems = cartData.items || [];
                             state.cartTotalSum = cartData.totalSum || 0;
                             state.cartTotalCount = cartData.totalCount || 0;
                             updateCartBadge();
+                            // Обновляем кнопки в текущем рендере
                             document.querySelectorAll(`.kiosk-card-btn[data-id="${productId}"], .kiosk-full-add-btn[data-id="${productId}"]`).forEach(btn => {
                                 btn.classList.add('in-cart');
                                 btn.innerHTML = '✅ В корзине';
@@ -851,7 +859,8 @@
 
     // ===== УПРАВЛЕНИЕ КОЛОНКАМИ =====
     function updateColumnControls() {
-        const cols = state.isVertical ? [2, 3] : [3, 4, 5];
+        // Всегда показываем 2, 3, 4, 5 колонок независимо от ориентации
+        const cols = [2, 3, 4, 5];
         let html = '';
         cols.forEach(c => {
             const active = state.columns === c ? ' active' : '';
@@ -914,6 +923,7 @@
         .then(r => r.json())
         .then(data => {
             if (data.success) {
+                state.cartItems = [];
                 state.cartTotalCount = 0;
                 state.cartTotalSum = 0;
                 updateCartBadge();
@@ -990,7 +1000,7 @@
         dom.layoutBtn.addEventListener('click', function() {
             state.isVertical = !state.isVertical;
             dom.body.classList.toggle('is-vertical', state.isVertical);
-            state.columns = state.isVertical ? 2 : 3;
+            // Колонки не меняем при переключении ориентации
             updateColumnControls();
             if (state.currentSection === 'catalog') {
                 renderProducts(state.products);
@@ -1056,8 +1066,11 @@
                     }
                     break;
                 case 'page':
-                    state.page = parseInt(target.dataset.page);
-                    loadProducts();
+                    const pageNum = parseInt(target.dataset.page);
+                    if (pageNum >= 1 && pageNum <= state.totalPages) {
+                        state.page = pageNum;
+                        loadProducts();
+                    }
                     break;
                 case 'qty-minus':
                 case 'qty-plus':
@@ -1175,6 +1188,7 @@
             .then(r => r.json())
             .then(data => {
                 if (data.success) {
+                    state.cartItems = data.items || [];
                     state.cartTotalCount = data.totalCount || 0;
                     state.cartTotalSum = data.totalSum || 0;
                     updateCartBadge();
