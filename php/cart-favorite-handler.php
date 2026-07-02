@@ -105,7 +105,7 @@ if ($action === 'toggle_favorite' && $productId > 0) {
 }
 
 // =========================================
-// ИЗБРАННОЕ: ПОЛУЧИТЬ ВСЕ ТОВАРЫ С ДАННЫМИ
+// ИЗБРАННОЕ: ПОЛУЧИТЬ ВСЕ ТОВАРЫ С Д��ННЫМИ
 // =========================================
 if ($action === 'get_favorites') {
     $items = [];
@@ -331,6 +331,125 @@ if ($action === 'get_cart_count') {
 // =========================================
 if ($action === 'get_favorites_count') {
     echo json_encode(['count' => count($_SESSION['favorites'] ?? [])]);
+    exit;
+}
+
+// =========================================
+// ОФОРМИТЬ ЗАКАЗ (place_order)
+// =========================================
+if ($action === 'place_order') {
+    $phone = $_POST['phone'] ?? '';
+    $phone = preg_replace('/[^0-9]/', '', $phone);
+
+    if (strlen($phone) < 10) {
+        echo json_encode(['success' => false, 'message' => 'Введите корректный номер телефона']);
+        exit;
+    }
+
+    if (empty($_SESSION['cart'])) {
+        echo json_encode(['success' => false, 'message' => 'Корзина пуста']);
+        exit;
+    }
+
+    try {
+        require_once __DIR__ . '/../config/config.php';
+
+        // Собираем данные корзины
+        $items = [];
+        $totalSum = 0;
+        $totalCount = 0;
+        $sourceIds = [];
+
+        foreach ($_SESSION['cart'] as $cartKey => $data) {
+            $s = $data['source'] ?? 'products';
+            $pid = $data['id'] ?? 0;
+            $qty = (int)($data['qty'] ?? 0);
+            if ($pid > 0 && $qty > 0) {
+                $sourceIds[$s][] = ['id' => $pid, 'qty' => $qty];
+            }
+        }
+
+        foreach ($sourceIds as $s => $entries) {
+            $ids = array_column($entries, 'id');
+            $idToQty = [];
+            foreach ($entries as $e) {
+                $idToQty[$e['id']] = $e['qty'];
+            }
+
+            $tableName = $s;
+            $imgF = ($s === 'products_digital') ? 'img' : 'img_1';
+            if (!in_array($tableName, ['products', 'products_instock', 'products_digital'])) continue;
+
+            $placeholders = implode(',', array_fill(0, count($ids), '?'));
+            $stmt = $pdo->prepare("SELECT id, title, article, price, $imgF as img FROM `$tableName` WHERE id IN ($placeholders)");
+            $stmt->execute($ids);
+            $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            foreach ($products as $p) {
+                $pid = (int)$p['id'];
+                $qty = $idToQty[$pid] ?? 1;
+                $price = (float)$p['price'];
+                $sum = $price * $qty;
+                $totalSum += $sum;
+                $totalCount += $qty;
+                $items[] = [
+                    'id' => $pid,
+                    'title' => $p['title'],
+                    'article' => $p['article'] ?? '',
+                    'price' => $price,
+                    'qty' => $qty,
+                    'sum' => $sum,
+                    'image' => $p['img'] ?? '',
+                    'source' => $s,
+                ];
+            }
+        }
+
+        // Генерируем номер заказа
+        $datePart = date('Ymd');
+        $randomPart = str_pad(random_int(1, 9999), 4, '0', STR_PAD_LEFT);
+        $orderNumber = 'GD-' . $datePart . '-' . $randomPart;
+
+        $checkStmt = $pdo->prepare("SELECT COUNT(*) FROM admin_orders WHERE order_number = ?");
+        $checkStmt->execute([$orderNumber]);
+        $attempts = 0;
+        while ($checkStmt->fetchColumn() > 0 && $attempts < 10) {
+            $randomPart = str_pad(random_int(1, 9999), 4, '0', STR_PAD_LEFT);
+            $orderNumber = 'GD-' . $datePart . '-' . $randomPart;
+            $checkStmt->execute([$orderNumber]);
+            $attempts++;
+        }
+
+        $ip = $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
+        $ua = $_SERVER['HTTP_USER_AGENT'] ?? '';
+
+        $stmt = $pdo->prepare("
+            INSERT INTO admin_orders (order_number, status, total_sum, total_items, items_json, customer_ip, customer_agent, notes, phone)
+            VALUES (?, 'new', ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $stmt->execute([
+            $orderNumber,
+            $totalSum,
+            $totalCount,
+            json_encode(['items' => $items], JSON_UNESCAPED_UNICODE),
+            $ip,
+            $ua,
+            'Заказ с сайта',
+            '+' . $phone,
+        ]);
+
+        // Очищаем корзину
+        $_SESSION['cart'] = [];
+
+        echo json_encode([
+            'success' => true,
+            'orderNumber' => $orderNumber,
+            'pdfUrl' => '/php/generate-pdf.php?type=cart&order=' . urlencode($orderNumber),
+        ]);
+    } catch (Exception $e) {
+        error_log('Ошибка оформления заказа с сайта: ' . $e->getMessage());
+        echo json_encode(['success' => false, 'message' => 'Ошибка при оформлении заказа']);
+    }
     exit;
 }
 

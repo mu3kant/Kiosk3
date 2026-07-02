@@ -6,6 +6,15 @@ session_start();
 // Заказы, графики, статистика, управление товарами
 // =========================================
 
+/**
+ * Форматирует телефон в вид +7 (123) 456-78-90
+ */
+function formatPhoneDisplay($phone) {
+    $d = preg_replace('/[^0-9]/', '', $phone);
+    if (strlen($d) < 11) return $phone;
+    return '+7 (' . substr($d, 1, 3) . ') ' . substr($d, 4, 3) . '-' . substr($d, 7, 2) . '-' . substr($d, 9, 2);
+}
+
 // Простая аутентификация по паролю
 $adminPassword = 'admin123'; // ← СМЕНИ ПАРОЛЬ!
 
@@ -727,7 +736,7 @@ if (!empty($visitsByDay)) {
                 </div>
                 <div class="order-info-item">
                     <div class="label">Телефон</div>
-                    <div class="value"><?= htmlspecialchars($orderDetail['phone'] ?? '—') ?></div>
+                    <div class="value"><?= htmlspecialchars(formatPhoneDisplay($orderDetail['phone'] ?? '')) ?></div>
                 </div>
                 <div class="order-info-item">
                     <div class="label">IP покупателя</div>
@@ -990,7 +999,7 @@ if (!empty($visitsByDay)) {
                                 <?= $statusLabels[$o['status']] ?? $o['status'] ?>
                             </span>
                         </td>
-                        <td style="font-size:13px;"><?= htmlspecialchars($o['phone'] ?? '—') ?></td>
+                        <td style="font-size:13px;"><?= htmlspecialchars(formatPhoneDisplay($o['phone'] ?? '')) ?></td>
                         <td><a href="/admin?action=view_order&order=<?= urlencode($o['order_number']) ?>" style="color:#FF6B35;font-weight:600;font-size:13px;">📋 Подробнее</a></td>
                     </tr>
                     <?php endforeach; ?>

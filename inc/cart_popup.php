@@ -27,20 +27,24 @@
             </div>
         </div>
 
-        <!-- Футер с итогом -->
+        <!-- Футер с итогом и телефоном -->
         <div class="cart-footer" id="cartFooter" style="display: none;">
             <div class="cart-total-row">
                 <span class="cart-total-label">Итого:</span>
                 <span class="cart-total-price" id="cartTotalPrice">0 ₽</span>
             </div>
-            <button type="button" class="cart-checkout-btn" id="cartCheckoutBtn">
+            <div class="cart-phone-row" id="cartPhoneRow" style="margin-top:12px;">
+                <label for="cartPhoneInput" style="display:block;font-size:13px;font-weight:700;color:#666;margin-bottom:4px;">📞 Телефон для связи</label>
+                <input type="tel" id="cartPhoneInput" class="cart-phone-input" placeholder="+7 (___) ___-__-__" maxlength="18" inputmode="numeric" autocomplete="off" style="width:100%;padding:12px 14px;border:2px solid #e0e0e0;border-radius:10px;font-size:16px;font-weight:700;outline:none;font-family:inherit;box-sizing:border-box;letter-spacing:1px;text-align:center;transition:border-color 0.2s;">
+            </div>
+            <button type="button" class="cart-checkout-btn" id="cartCheckoutBtn" disabled style="opacity:0.5;cursor:not-allowed;">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
                     <polyline points="14 2 14 8 20 8"></polyline>
                     <line x1="16" y1="13" x2="8" y2="13"></line>
                     <line x1="16" y1="17" x2="8" y2="17"></line>
                 </svg>
-                Сформировать заказ (PDF)
+                Оформить заказ
             </button>
         </div>
     </div>

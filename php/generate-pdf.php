@@ -20,6 +20,15 @@ $orderSaved = false;
 $customerPhone = '';
 
 /**
+ * Форматирует телефон в вид +7 (123) 456-78-90
+ */
+function formatPhoneDisplay($phone) {
+    $d = preg_replace('/[^0-9]/', '', $phone);
+    if (strlen($d) < 11) return $phone;
+    return '+7 (' . substr($d, 1, 3) . ') ' . substr($d, 4, 3) . '-' . substr($d, 7, 2) . '-' . substr($d, 9, 2);
+}
+
+/**
  * Загружает товары из указанной таблицы по ID
  */
 function loadItemsFromSource(PDO $pdo, string $source, array $ids): array {
@@ -198,8 +207,8 @@ if ($orderParam === '' && $type === 'cart' && !empty($items) && empty($orderNumb
         $ua = $_SERVER['HTTP_USER_AGENT'] ?? '';
         
         $stmt = $pdo->prepare("
-            INSERT INTO admin_orders (order_number, status, total_sum, total_items, items_json, customer_ip, customer_agent, notes)
-            VALUES (?, 'new', ?, ?, ?, ?, ?, ?)
+            INSERT INTO admin_orders (order_number, status, total_sum, total_items, items_json, customer_ip, customer_agent, notes, phone)
+            VALUES (?, 'new', ?, ?, ?, ?, ?, ?, ?)
         ");
         
         $stmt->execute([
@@ -209,7 +218,8 @@ if ($orderParam === '' && $type === 'cart' && !empty($items) && empty($orderNumb
             json_encode(['groups' => $groups ?? [], 'items' => $items], JSON_UNESCAPED_UNICODE),
             $ip,
             $ua,
-            'Сформирован через корзину на сайте'
+            'Сформирован через корзину на сайте',
+            '+' . preg_replace('/[^0-9]/', '', $customerPhone),
         ]);
         
         $orderSaved = true;
@@ -220,6 +230,9 @@ if ($orderParam === '' && $type === 'cart' && !empty($items) && empty($orderNumb
         $orderNumber = 'ERR-' . date('Ymd') . '-' . str_pad(random_int(1, 999), 3, '0', STR_PAD_LEFT);
     }
 }
+
+// Форматируем телефон для отображения
+$customerPhoneFormatted = $customerPhone ? formatPhoneDisplay($customerPhone) : '';
 
 $date = date('d.m.Y H:i');
 ?><!DOCTYPE html>
@@ -265,8 +278,8 @@ td.qty-cell { text-align: center; }
         <div class="success-badge">✅ Заказ сохранён</div>
     <?php endif; ?>
     
-    <?php if ($customerPhone): ?>
-        <div class="success-badge" style="background:#fff0e6;color:#e67e22;">📞 Телефон: <?= htmlspecialchars($customerPhone) ?></div>
+    <?php if ($customerPhoneFormatted): ?>
+        <div class="success-badge" style="background:#fff0e6;color:#e67e22;">📞 Телефон: <?= htmlspecialchars($customerPhoneFormatted) ?></div>
     <?php endif; ?>
     
     <div class="date">Сформировано: <?= $date ?></div>
@@ -280,7 +293,7 @@ td.qty-cell { text-align: center; }
             <strong>📋 Номер заказа:</strong> <?= htmlspecialchars($orderNumber) ?><br>
             <strong>📅 Дата:</strong> <?= $date ?><br>
             <strong>📦 Статус:</strong> Новый
-            <?php if ($customerPhone): ?><br><strong>📞 Телефон:</strong> <?= htmlspecialchars($customerPhone) ?><?php endif; ?>
+            <?php if ($customerPhoneFormatted): ?><br><strong>📞 Телефон:</strong> <?= htmlspecialchars($customerPhoneFormatted) ?><?php endif; ?>
         </div>
         <?php endif; ?>
     
@@ -295,7 +308,7 @@ td.qty-cell { text-align: center; }
                             <th>Артикул</th>
                             <th>Наименование</th>
                             <th style="text-align:right;">Цена</th>
-                            <th style="text-align:center;">Кол-во</th>
+                            <th style="text-align:center;">Кол-��о</th>
                             <th style="text-align:right;">Сумма</th>
                         </tr>
                     </thead>

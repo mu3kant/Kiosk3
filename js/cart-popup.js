@@ -8,8 +8,78 @@ document.addEventListener('DOMContentLoaded', () => {
     const cartFooter = document.getElementById('cartFooter');
     const cartTotalPrice = document.getElementById('cartTotalPrice');
     const checkoutBtn = document.getElementById('cartCheckoutBtn');
+    const phoneInput = document.getElementById('cartPhoneInput');
 
     if (!popup) return;
+
+    // =========================================
+    // МАСКА ТЕЛЕФОНА +7 (xxx) xxx-xx-xx
+    // =========================================
+    let phoneDigits = '';
+
+    function formatPhone(digits) {
+        let d = digits.replace(/\D/g, '');
+        let result = '+7';
+        if (d.length > 1) result += ' (' + d.substring(1, 4);
+        if (d.length >= 5) result += ') ' + d.substring(4, 7);
+        if (d.length >= 8) result += '-' + d.substring(7, 9);
+        if (d.length >= 10) result += '-' + d.substring(9, 11);
+        return result;
+    }
+
+    function updatePhoneUI() {
+        if (phoneInput) {
+            phoneInput.value = formatPhone(phoneDigits);
+            const isValid = phoneDigits.replace(/\D/g, '').length >= 11;
+            if (checkoutBtn) {
+                checkoutBtn.disabled = !isValid;
+                checkoutBtn.style.opacity = isValid ? '1' : '0.5';
+                checkoutBtn.style.cursor = isValid ? 'pointer' : 'not-allowed';
+            }
+        }
+    }
+
+    if (phoneInput) {
+        phoneInput.addEventListener('input', function(e) {
+            const cursor = this.selectionStart;
+            const prevLen = this.value.length;
+            
+            let raw = this.value.replace(/\D/g, '');
+            // Если начинается не с 7, добавляем 7
+            if (raw.length > 0 && raw[0] !== '7') {
+                raw = '7' + raw;
+            }
+            // Ограничиваем 11 цифрами (7 + 10)
+            phoneDigits = raw.substring(0, 11);
+            
+            updatePhoneUI();
+            
+            // Восстанавливаем позицию курсора
+            const newLen = this.value.length;
+            const diff = newLen - prevLen;
+            setTimeout(() => {
+                this.setSelectionRange(cursor + diff, cursor + diff);
+            }, 0);
+        });
+
+        phoneInput.addEventListener('keydown', function(e) {
+            // Разрешаем только цифры, Backspace, Delete, навигация
+            if (e.key === 'Backspace' || e.key === 'Delete' || e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'Tab' || e.key === 'Home' || e.key === 'End') {
+                return;
+            }
+            if (!/^\d$/.test(e.key)) {
+                e.preventDefault();
+            }
+        });
+
+        phoneInput.addEventListener('focus', function() {
+            if (!phoneDigits) {
+                phoneDigits = '7';
+                updatePhoneUI();
+            }
+            this.setSelectionRange(this.value.length, this.value.length);
+        });
+    }
 
     // =========================================
     // ОТКРЫТИЕ / ЗАКРЫТИЕ
@@ -181,8 +251,60 @@ document.addEventListener('DOMContentLoaded', () => {
     // ОФОРМЛЕНИЕ ЗАКАЗА
     // =========================================
     if (checkoutBtn) {
-        checkoutBtn.addEventListener('click', () => {
-            window.open('/php/generate-pdf.php?type=cart', '_blank');
+        checkoutBtn.addEventListener('click', async () => {
+            const phone = phoneDigits.replace(/\D/g, '');
+            if (phone.length < 11) {
+                checkoutBtn.style.animation = 'shake 0.3s ease';
+                setTimeout(() => { checkoutBtn.style.animation = ''; }, 300);
+                return;
+            }
+
+            checkoutBtn.disabled = true;
+            checkoutBtn.textContent = '⏳ Оформляем...';
+
+            try {
+                const formData = new FormData();
+                formData.append('action', 'place_order');
+                formData.append('phone', phone);
+
+                const response = await fetch('/php/cart-favorite-handler.php', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    // Очищаем корзину
+                    if (typeof window.updateCartCount === 'function') window.updateCartCount(0);
+                    
+                    // Показываем сообщение об успехе
+                    cartItems.innerHTML = `
+                        <div class="cart-empty" style="padding:40px 20px;">
+                            <div style="font-size:3rem;margin-bottom:12px;">🎉</div>
+                            <div class="cart-empty-text">Заказ № ${data.orderNumber} оформлен!</div>
+                            <div style="font-size:0.9rem;margin-top:8px;color:#666;">Спасибо! Мы свяжемся с вами в ближайшее время.</div>
+                        </div>`;
+                    cartFooter.style.display = 'none';
+
+                    // Открываем PDF
+                    if (data.pdfUrl) {
+                        window.open(data.pdfUrl, '_blank');
+                    }
+                } else {
+                    alert(data.message || 'Ошибка оформления заказа');
+                    checkoutBtn.disabled = false;
+                    checkoutBtn.textContent = 'Оформить заказ';
+                    checkoutBtn.style.opacity = '1';
+                    checkoutBtn.style.cursor = 'pointer';
+                }
+            } catch (err) {
+                alert('Ошибка соединения');
+                checkoutBtn.disabled = false;
+                checkoutBtn.textContent = 'Оформить заказ';
+                checkoutBtn.style.opacity = '1';
+                checkoutBtn.style.cursor = 'pointer';
+            }
         });
     }
 
