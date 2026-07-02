@@ -7,9 +7,20 @@ $searchQuery = isset($_GET['search']) ? trim($_GET['search']) : '';
 
 if ($searchQuery !== '') {
     $searchLike = '%' . $searchQuery . '%';
+    $searchTerms = explode(' ', $searchQuery);
     
-    $whereConditions = ["(title LIKE ? OR article LIKE ?)"];
-    $whereParams = [$searchLike, $searchLike];
+    $whereConditions = ["(title LIKE ? OR article LIKE ? OR brand_name LIKE ?)"];
+    $whereParams = [$searchLike, $searchLike, $searchLike];
+    
+    // Поиск по отдельным словам
+    foreach ($searchTerms as $term) {
+        $term = trim($term);
+        if (strlen($term) < 2) continue;
+        $termLike = '%' . $term . '%';
+        $whereConditions[] = "(title LIKE ? OR brand_name LIKE ?)";
+        $whereParams[] = $termLike;
+        $whereParams[] = $termLike;
+    }
 
     if ($minPrice > 0) {
         $whereConditions[] = "price >= ?";
@@ -30,6 +41,19 @@ if ($searchQuery !== '') {
 
     $whereSQL = 'WHERE ' . implode(' AND ', $whereConditions);
     
+    // Сортировка по релевантности при поиске
+    $searchLower = mb_strtolower($searchQuery);
+    $startLike = $searchLower . '%';
+    $wordLike = '% ' . $searchLower . '%';
+    
+    $orderSQL = "ORDER BY 
+        CASE 
+            WHEN LOWER(title) = ? THEN 0
+            WHEN LOWER(title) LIKE ? THEN 1
+            WHEN LOWER(title) LIKE ? THEN 2
+            ELSE 3
+        END, id DESC";
+    
     $countStmt = $pdo->prepare("SELECT COUNT(*) FROM products $whereSQL");
     $countStmt->execute($whereParams);
     $totalProducts = (int)$countStmt->fetchColumn();
@@ -38,9 +62,9 @@ if ($searchQuery !== '') {
     
     $products = [];
     if ($totalProducts > 0) {
-        $sql = "SELECT id, title, article, price, dlina, shirina, vysota, brand_name, country_name, art_full, moroz, description, img_1, img_2, img_3, img_4, img_5, img_6, img_7, img_8 FROM products $whereSQL $orderSQL LIMIT ? OFFSET ?";
+        $sql = "SELECT id, title, article, art, price, dlina, shirina, vysota, brand_name, country_name, art_full, moroz, description, img_1, img_2, img_3, img_4, img_5, img_6, img_7, img_8 FROM products $whereSQL $orderSQL LIMIT ? OFFSET ?";
         $prodStmt = $pdo->prepare($sql);
-        $params = array_merge($whereParams, [$limit, $offset]);
+        $params = array_merge($whereParams, [$searchLower, $startLike, $wordLike, $limit, $offset]);
         $prodStmt->execute($params);
         $products = $prodStmt->fetchAll(PDO::FETCH_ASSOC);
     }
@@ -100,7 +124,7 @@ function buildFilterUrl($params = []) {
 
     <div class="catalog-filters-row">
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;flex:1;">
-            <div class="catalog-search">
+            <div class="catalog-search" style="position:relative;">
                 <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                 <input type="text" id="catalogSearchInput" placeholder="Поиск товаров..." value="<?= htmlspecialchars($searchQuery) ?>" autocomplete="off">
                 <?php if ($searchQuery !== ''): ?>
@@ -270,6 +294,7 @@ function buildFilterUrl($params = []) {
                             <div class="card-info">
                                 <div class="card-top">
                                     <?php if (!empty($p['article'])): ?><span class="sku">Арт: <?= htmlspecialchars($p['article'], ENT_QUOTES) ?></span><?php endif; ?>
+                                    <?php if (!empty($p['art'])): ?><span class="sku" style="color:#e67e22;">Арт: <?= htmlspecialchars($p['art'], ENT_QUOTES) ?></span><?php endif; ?>
                                     <a href="#" class="product-title-link" data-product-id="<?= (int)$p['id'] ?>" data-title="<?= htmlspecialchars($p['title'], ENT_QUOTES) ?>" data-article="<?= htmlspecialchars($p['article'] ?? '', ENT_QUOTES) ?>" data-art-full="<?= htmlspecialchars($p['art_full'] ?? '', ENT_QUOTES) ?>" data-price="<?= (float)$p['price'] ?>" data-dlina="<?= htmlspecialchars((string)($p['dlina'] ?? ''), ENT_QUOTES) ?>" data-shirina="<?= htmlspecialchars((string)($p['shirina'] ?? ''), ENT_QUOTES) ?>" data-vysota="<?= htmlspecialchars((string)($p['vysota'] ?? ''), ENT_QUOTES) ?>" data-brand-name="<?= htmlspecialchars($p['brand_name'] ?? '', ENT_QUOTES) ?>" data-country-name="<?= htmlspecialchars($p['country_name'] ?? '', ENT_QUOTES) ?>" data-moroz="<?= (int)($p['moroz'] ?? 0) ?>" data-description="<?= htmlspecialchars($p['description'] ?? '', ENT_QUOTES) ?>" data-images='<?= json_encode($p['allImages'], JSON_UNESCAPED_SLASHES) ?>' title="<?= htmlspecialchars($p['title'], ENT_QUOTES) ?>"><h3 class="product-title"><?= htmlspecialchars($p['title'], ENT_QUOTES) ?></h3></a>
                                 </div>
                                 <div class="card-price-block">
@@ -305,6 +330,7 @@ function buildFilterUrl($params = []) {
                             <div class="list-info">
                                 <h3 class="list-title"><a href="#" class="list-title-link" data-product-id="<?= (int)$p['id'] ?>" data-title="<?= htmlspecialchars($p['title'], ENT_QUOTES) ?>" data-article="<?= htmlspecialchars($p['article'] ?? '', ENT_QUOTES) ?>" data-art-full="<?= htmlspecialchars($p['art_full'] ?? '', ENT_QUOTES) ?>" data-price="<?= (float)$p['price'] ?>" data-dlina="<?= htmlspecialchars((string)($p['dlina'] ?? ''), ENT_QUOTES) ?>" data-shirina="<?= htmlspecialchars((string)($p['shirina'] ?? ''), ENT_QUOTES) ?>" data-vysota="<?= htmlspecialchars((string)($p['vysota'] ?? ''), ENT_QUOTES) ?>" data-brand-name="<?= htmlspecialchars($p['brand_name'] ?? '', ENT_QUOTES) ?>" data-country-name="<?= htmlspecialchars($p['country_name'] ?? '', ENT_QUOTES) ?>" data-moroz="<?= (int)($p['moroz'] ?? 0) ?>" data-description="<?= htmlspecialchars($p['description'] ?? '', ENT_QUOTES) ?>" title="<?= htmlspecialchars($p['title'], ENT_QUOTES) ?>"><?= htmlspecialchars($p['title'], ENT_QUOTES) ?></a></h3>
                                 <?php if (!empty($p['article'])): ?><span class="list-sku">Арт: <?= htmlspecialchars($p['article'], ENT_QUOTES) ?></span><?php endif; ?>
+                                <?php if (!empty($p['art'])): ?><span class="list-sku" style="color:#e67e22;">Арт: <?= htmlspecialchars($p['art'], ENT_QUOTES) ?></span><?php endif; ?>
                                 <div class="list-meta-block">
                                     <span class="list-price"><?= number_format($p['price'], 0, '.', ' ') ?> ₽</span>
                                 </div>

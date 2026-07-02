@@ -32,6 +32,9 @@
     --k-filter-option-hover: rgba(255, 107, 53, 0.1);
     --k-bg-shape-opacity: 0.08;
     --k-bg-toy-opacity: 0.1;
+    --k-suggest-bg: #1a1a3e;
+    --k-suggest-hover: #0f3460;
+    --k-suggest-border: #2a2a4a;
 }
 
 /* Светлая тема */
@@ -61,6 +64,9 @@
     --k-filter-option-hover: #FFF0E6;
     --k-bg-shape-opacity: 0.12;
     --k-bg-toy-opacity: 0.15;
+    --k-suggest-bg: #FFFFFF;
+    --k-suggest-hover: #FFF0E6;
+    --k-suggest-border: #FFD6B8;
 }
 
 /* === БАЗА === */
@@ -256,6 +262,7 @@
     gap: 10px;
     border: 2px solid transparent;
     transition: all 0.3s ease;
+    position: relative;
 }
 
 .kiosk-search-wrap:focus-within {
@@ -312,6 +319,98 @@
 .kiosk-search-clear svg {
     width: 20px;
     height: 20px;
+}
+
+/* === ВЫПАДАЮЩИЙ СПИСОК ПОДСКАЗОК === */
+.kiosk-search-suggestions {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    background: var(--k-suggest-bg);
+    border: 2px solid var(--k-suggest-border);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+    z-index: 300;
+    max-height: 420px;
+    overflow-y: auto;
+    animation: slideUp 0.2s ease-out;
+}
+
+.kiosk-suggest-group {
+    padding: 8px 14px 4px;
+    font-size: 0.8rem;
+    font-weight: 800;
+    color: var(--k-text-light);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-bottom: 1px solid var(--k-suggest-border);
+    background: var(--k-bg-surface);
+    position: sticky;
+    top: 0;
+    z-index: 1;
+}
+
+.kiosk-suggest-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    cursor: pointer;
+    transition: background 0.15s;
+    border-bottom: 1px solid var(--k-suggest-border);
+}
+
+.kiosk-suggest-item:last-child {
+    border-bottom: none;
+}
+
+.kiosk-suggest-item:hover {
+    background: var(--k-suggest-hover);
+}
+
+.kiosk-suggest-icon {
+    font-size: 1.2rem;
+    flex-shrink: 0;
+    width: 28px;
+    text-align: center;
+}
+
+.kiosk-suggest-img {
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radius-sm);
+    object-fit: contain;
+    background: var(--k-bg-surface);
+    flex-shrink: 0;
+}
+
+.kiosk-suggest-text {
+    flex: 1;
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: var(--k-text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.kiosk-suggest-source {
+    font-size: 0.75rem;
+    color: var(--k-text-light);
+    font-weight: 600;
+    flex-shrink: 0;
+    padding: 2px 8px;
+    border-radius: var(--radius-full);
+    background: var(--k-bg-surface);
+}
+
+.kiosk-suggest-price {
+    font-size: 0.9rem;
+    font-weight: 800;
+    color: var(--brand-orange);
+    flex-shrink: 0;
+    white-space: nowrap;
 }
 
 .kiosk-header-right {

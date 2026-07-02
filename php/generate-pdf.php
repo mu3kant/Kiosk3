@@ -52,7 +52,7 @@ function loadItemsFromSource(PDO $pdo, string $source, array $ids): array {
             return [];
     }
     
-    $stmt = $pdo->prepare("SELECT id, title, article, price, $imgField as img FROM $table WHERE id IN ($placeholders)");
+    $stmt = $pdo->prepare("SELECT id, title, article, art, price, $imgField as img FROM $table WHERE id IN ($placeholders)");
     $stmt->execute($ids);
     return $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
@@ -149,6 +149,7 @@ if ($orderParam !== '') {
             'id' => (int)$product['id'],
             'title' => $product['title'],
             'article' => $product['article'] ?? '',
+            'art' => $product['art'] ?? '',
             'price' => $price,
             'qty' => $qty,
             'sum' => $sum,
@@ -167,7 +168,7 @@ if ($orderParam !== '') {
 if ($type === 'favorites' && !empty($_SESSION['favorites'])) {
     $ids = $_SESSION['favorites'];
     $placeholders = implode(',', array_fill(0, count($ids), '?'));
-    $stmt = $pdo->prepare("SELECT id, title, article, price, img_1 FROM products WHERE id IN ($placeholders) ORDER BY title ASC");
+    $stmt = $pdo->prepare("SELECT id, title, article, art, price, img_1 FROM products WHERE id IN ($placeholders) ORDER BY title ASC");
     $stmt->execute($ids);
     $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
@@ -176,6 +177,7 @@ if ($type === 'favorites' && !empty($_SESSION['favorites'])) {
             'id' => (int)$p['id'],
             'title' => $p['title'],
             'article' => $p['article'] ?? '',
+            'art' => $p['art'] ?? '',
             'price' => (float)$p['price'],
             'qty' => 1,
             'sum' => (float)$p['price'],
@@ -308,7 +310,7 @@ td.qty-cell { text-align: center; }
                             <th>Артикул</th>
                             <th>Наименование</th>
                             <th style="text-align:right;">Цена</th>
-                            <th style="text-align:center;">Кол-��о</th>
+                            <th style="text-align:center;">Кол-во</th>
                             <th style="text-align:right;">Сумма</th>
                         </tr>
                     </thead>
@@ -316,7 +318,7 @@ td.qty-cell { text-align: center; }
                         <?php foreach ($g['items'] as $item): ?>
                         <tr>
                             <td class="img-cell"><?php if (!empty($item['image'])): ?><img src="<?= htmlspecialchars($item['image']) ?>" alt=""><?php endif; ?></td>
-                            <td><?= htmlspecialchars($item['article'] ?? '') ?></td>
+                            <td><?= htmlspecialchars($item['article'] ?? '') ?><?php if (!empty($item['art'])): ?><br><span style="color:#e67e22;font-size:12px;">Арт: <?= htmlspecialchars($item['art']) ?></span><?php endif; ?></td>
                             <td><?= htmlspecialchars($item['title'] ?? '') ?></td>
                             <td class="price-cell"><?= number_format((float)($item['price'] ?? 0), 0, '.', ' ') ?> ₽</td>
                             <td class="qty-cell"><?= (int)($item['qty'] ?? 1) ?></td>
@@ -356,7 +358,7 @@ td.qty-cell { text-align: center; }
                     <?php foreach ($items as $item): ?>
                     <tr>
                         <td class="img-cell"><?php if (!empty($item['image'])): ?><img src="<?= htmlspecialchars($item['image']) ?>" alt=""><?php endif; ?></td>
-                        <td><?= htmlspecialchars($item['article'] ?? '') ?></td>
+                        <td><?= htmlspecialchars($item['article'] ?? '') ?><?php if (!empty($item['art'])): ?><br><span style="color:#e67e22;font-size:12px;">Арт: <?= htmlspecialchars($item['art']) ?></span><?php endif; ?></td>
                         <td><?= htmlspecialchars($item['title'] ?? '') ?></td>
                         <td class="price-cell"><?= number_format((float)($item['price'] ?? 0), 0, '.', ' ') ?> ₽</td>
                         <?php if ($type === 'cart'): ?>

@@ -787,7 +787,7 @@ if (!empty($visitsByDay)) {
                             <?php endif; ?>
                         </td>
                         <td><?= $idx++ ?></td>
-                        <td><?= htmlspecialchars($item['article'] ?? '') ?></td>
+                        <td><?= htmlspecialchars($item['article'] ?? '') ?><?php if (!empty($item['art'])): ?><br><span style="color:#e67e22;font-size:11px;">Арт: <?= htmlspecialchars($item['art']) ?></span><?php endif; ?></td>
                         <td><?= htmlspecialchars($item['title'] ?? '') ?></td>
                         <td style="text-align:right;"><?= number_format((float)($item['price'] ?? 0), 0, '.', ' ') ?> ₽</td>
                         <td style="text-align:center;"><?= (int)($item['qty'] ?? 1) ?></td>
@@ -2143,8 +2143,8 @@ function loadDigitalProducts() {
                     <td>${item.is_active == 1 ? '✅' : '❌'}</td>
                     <td>${item.sort_order}</td>
                     <td>
-                        <button class="btn-back" onclick="editDigitalProduct(${item.id})" style="padding:4px 10px;font-size:12px;">✏️</button>
-                        <button class="btn-danger" onclick="deleteDigitalProduct(${item.id})" style="padding:4px 10px;font-size:12px;">🗑️</button>
+                        <button class="btn-back" onclick="editDigitalProduct(${item.id})\" style="padding:4px 10px;font-size:12px;">✏️</button>
+                        <button class="btn-danger" onclick="deleteDigitalProduct(${item.id})\" style="padding:4px 10px;font-size:12px;">🗑️</button>
                     </td>
                 </tr>`;
             });

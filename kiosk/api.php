@@ -113,7 +113,7 @@ if ($action === 'get_filters') {
 }
 
 // =========================================
-// ПОЛУЧИТЬ ТОВАРЫ
+// ПОЛУЧИТЬ ТОВАРЫ (с улучшенным поиском)
 // =========================================
 if ($action === 'get_products') {
     $where = [];
@@ -140,13 +140,30 @@ if ($action === 'get_products') {
         $params = array_merge($params, $childIds);
     }
 
-    // Поиск
+    // Поиск — улучшенный: ищем по названию, артикулу, бренду
     if ($search !== '') {
         $like = '%' . $search . '%';
-        $where[] = "(title LIKE ? OR article LIKE ? OR art_full LIKE ?)";
+        $searchTerms = explode(' ', $search);
+        $searchConditions = [];
+        
+        // Основной поиск по полям
+        $searchConditions[] = "(title LIKE ? OR article LIKE ? OR art_full LIKE ? OR brand_name LIKE ?)";
         $params[] = $like;
         $params[] = $like;
         $params[] = $like;
+        $params[] = $like;
+        
+        // Поиск по отдельным словам (для фраз вроде "велосипед детский")
+        foreach ($searchTerms as $term) {
+            $term = trim($term);
+            if (strlen($term) < 2) continue;
+            $termLike = '%' . $term . '%';
+            $searchConditions[] = "(title LIKE ? OR brand_name LIKE ?)";
+            $params[] = $termLike;
+            $params[] = $termLike;
+        }
+        
+        $where[] = '(' . implode(' OR ', $searchConditions) . ')';
     }
 
     // Фильтры
@@ -169,12 +186,29 @@ if ($action === 'get_products') {
 
     $whereSQL = !empty($where) ? 'WHERE ' . implode(' AND ', $where) : '';
 
-    // Сортировка
-    switch ($sort) {
-        case 'price_asc': $orderSQL = 'ORDER BY price ASC'; break;
-        case 'price_desc': $orderSQL = 'ORDER BY price DESC'; break;
-        case 'title_asc': $orderSQL = 'ORDER BY title ASC'; break;
-        default: $orderSQL = 'ORDER BY id DESC'; break;
+    // Сортировка: при поиске — по релевантности, иначе — по выбранной
+    if ($search !== '') {
+        // Релевантность: точное совпадение → начинается с → содержит слово → содержит часть
+        $orderSQL = "ORDER BY 
+            CASE 
+                WHEN LOWER(title) = LOWER(?) THEN 0
+                WHEN LOWER(title) LIKE ? THEN 1
+                WHEN LOWER(title) LIKE ? THEN 2
+                ELSE 3
+            END, id DESC";
+        $searchLower = mb_strtolower($search);
+        $startLike = mb_strtolower($search) . '%';
+        $wordLike = '% ' . mb_strtolower($search) . '%';
+        // Добавляем параметры для CASE
+        $orderParams = [$searchLower, $startLike, $wordLike];
+    } else {
+        switch ($sort) {
+            case 'price_asc': $orderSQL = 'ORDER BY price ASC'; break;
+            case 'price_desc': $orderSQL = 'ORDER BY price DESC'; break;
+            case 'title_asc': $orderSQL = 'ORDER BY title ASC'; break;
+            default: $orderSQL = 'ORDER BY id DESC'; break;
+        }
+        $orderParams = [];
     }
 
     $offset = ($page - 1) * $limit;
@@ -188,8 +222,8 @@ if ($action === 'get_products') {
         // Выборка
         $products = [];
         if ($total > 0) {
-            $sql = "SELECT id, title, article, art_full, price, brand_name, country_name, dlina, shirina, vysota, description, $imgField as main_img FROM `$table` $whereSQL $orderSQL LIMIT ? OFFSET ?";
-            $prodParams = array_merge($params, [$limit, $offset]);
+            $sql = "SELECT id, title, article, art, art_full, price, brand_name, country_name, dlina, shirina, vysota, description, $imgField as main_img FROM `$table` $whereSQL $orderSQL LIMIT ? OFFSET ?";
+            $prodParams = array_merge($params, $orderParams, [$limit, $offset]);
             $prodStmt = $pdo->prepare($sql);
             $prodStmt->execute($prodParams);
             $products = $prodStmt->fetchAll(PDO::FETCH_ASSOC);
@@ -218,6 +252,105 @@ if ($action === 'get_products') {
 }
 
 // =========================================
+// ПОИСК ПОДСКАЗОК (автодополнение)
+// =========================================
+if ($action === 'search_suggestions') {
+    $query = $_GET['q'] ?? '';
+    $query = trim($query);
+    
+    if (strlen($query) < 2) {
+        echo json_encode(['success' => true, 'suggestions' => []]);
+        exit;
+    }
+    
+    try {
+        $suggestions = [];
+        $like = '%' . $query . '%';
+        $queryLower = mb_strtolower($query);
+        $startLike = $queryLower . '%';
+        $wordLike = '% ' . $queryLower . '%';
+        
+        // 1. Ищем категории во всех трёх таблицах категорий
+        $catTables = [
+            ['table' => 'categories', 'label' => '📦 Товары под заказ', 'source' => 'products'],
+            ['table' => 'categories_instock', 'label' => '✅ Товары в наличии', 'source' => 'products_instock'],
+            ['table' => 'categories_digital', 'label' => '💻 Цифровые товары', 'source' => 'products_digital'],
+        ];
+        
+        foreach ($catTables as $ct) {
+            $stmt = $pdo->prepare("SELECT id, name FROM `{$ct['table']}` WHERE name LIKE ? ORDER BY 
+                CASE 
+                    WHEN LOWER(name) = ? THEN 0
+                    WHEN LOWER(name) LIKE ? THEN 1
+                    ELSE 2
+                END LIMIT 3");
+            $stmt->execute([$like, $queryLower, $startLike]);
+            $cats = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            foreach ($cats as $cat) {
+                $suggestions[] = [
+                    'type' => 'category',
+                    'label' => '📁 ' . $cat['name'],
+                    'source' => $ct['source'],
+                    'sourceLabel' => $ct['label'],
+                    'id' => (int)$cat['id'],
+                    'name' => $cat['name'],
+                ];
+            }
+        }
+        
+        // 2. Ищем товары во всех трёх таблицах
+        $prodTables = [
+            ['table' => 'products', 'img' => 'img_1', 'label' => '📦 Под заказ', 'source' => 'products'],
+            ['table' => 'products_instock', 'img' => 'img_1', 'label' => '✅ В наличии', 'source' => 'products_instock'],
+            ['table' => 'products_digital', 'img' => 'img', 'label' => '💻 Цифровые', 'source' => 'products_digital'],
+        ];
+        
+        foreach ($prodTables as $pt) {
+            $stmt = $pdo->prepare("SELECT id, title, price, {$pt['img']} as img FROM `{$pt['table']}` 
+                WHERE title LIKE ? OR article LIKE ? OR brand_name LIKE ?
+                ORDER BY 
+                    CASE 
+                        WHEN LOWER(title) = ? THEN 0
+                        WHEN LOWER(title) LIKE ? THEN 1
+                        WHEN LOWER(title) LIKE ? THEN 2
+                        ELSE 3
+                    END, id DESC 
+                LIMIT 5");
+            $stmt->execute([$like, $like, $like, $queryLower, $startLike, $wordLike]);
+            $prods = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            foreach ($prods as $p) {
+                $suggestions[] = [
+                    'type' => 'product',
+                    'label' => $p['title'],
+                    'source' => $pt['source'],
+                    'sourceLabel' => $pt['label'],
+                    'id' => (int)$p['id'],
+                    'price' => (float)$p['price'],
+                    'price_formatted' => number_format((float)$p['price'], 0, '.', ' ') . ' ₽',
+                    'image' => $p['img'] ?? '',
+                ];
+            }
+        }
+        
+        // Сортируем: сначала категории, потом товары (уже отсортированы по релевантности внутри групп)
+        usort($suggestions, function($a, $b) {
+            $order = ['category' => 0, 'product' => 1];
+            $aOrder = $order[$a['type']] ?? 2;
+            $bOrder = $order[$b['type']] ?? 2;
+            return $aOrder - $bOrder;
+        });
+        
+        // Ограничиваем общее количество
+        $suggestions = array_slice($suggestions, 0, 15);
+        
+        echo json_encode(['success' => true, 'suggestions' => $suggestions]);
+    } catch (Exception $e) {
+        echo json_encode(['success' => true, 'suggestions' => []]);
+    }
+    exit;
+}
+
+// =========================================
 // ПОЛУЧИТЬ ДЕТАЛИ ТОВАРА
 // =========================================
 if ($action === 'get_product') {
@@ -234,7 +367,7 @@ if ($action === 'get_product') {
         }
         $imgSelect = implode(', ', $imgFields);
         
-        $sql = "SELECT id, title, article, art_full, price, brand_name, country_name, dlina, shirina, vysota, description, $imgSelect FROM `$table` WHERE id = ?";
+        $sql = "SELECT id, title, article, art, art_full, price, brand_name, country_name, dlina, shirina, vysota, description, $imgSelect FROM `$table` WHERE id = ?";
         $stmt = $pdo->prepare($sql);
         $stmt->execute([$productId]);
         $product = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -299,7 +432,7 @@ if ($action === 'get_cart') {
             if (!in_array($tableName, ['products', 'products_instock', 'products_digital'])) continue;
             
             $placeholders = implode(',', array_fill(0, count($ids), '?'));
-            $stmt = $pdo->prepare("SELECT id, title, article, price, $imgF as img FROM `$tableName` WHERE id IN ($placeholders)");
+            $stmt = $pdo->prepare("SELECT id, title, article, art, price, $imgF as img FROM `$tableName` WHERE id IN ($placeholders)");
             $stmt->execute($ids);
             $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
@@ -318,6 +451,7 @@ if ($action === 'get_cart') {
                     'id' => $pid,
                     'title' => $p['title'],
                     'article' => $p['article'] ?? '',
+                    'art' => $p['art'] ?? '',
                     'price' => $price,
                     'price_formatted' => number_format($price, 0, '.', ' ') . ' ₽',
                     'qty' => $qty,
@@ -462,7 +596,7 @@ if ($action === 'place_order') {
             if (!in_array($tableName, ['products', 'products_instock', 'products_digital'])) continue;
 
             $placeholders = implode(',', array_fill(0, count($ids), '?'));
-            $stmt = $pdo->prepare("SELECT id, title, article, price, $imgF as img FROM `$tableName` WHERE id IN ($placeholders)");
+            $stmt = $pdo->prepare("SELECT id, title, article, art, price, $imgF as img FROM `$tableName` WHERE id IN ($placeholders)");
             $stmt->execute($ids);
             $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
@@ -477,6 +611,7 @@ if ($action === 'place_order') {
                     'id' => $pid,
                     'title' => $p['title'],
                     'article' => $p['article'] ?? '',
+                    'art' => $p['art'] ?? '',
                     'price' => $price,
                     'qty' => $qty,
                     'sum' => $sum,

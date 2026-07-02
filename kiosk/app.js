@@ -114,6 +114,7 @@
         dom.searchSection = $('kioskSearchSection');
         dom.searchOther = $('kioskSearchOther');
         dom.themeToggle = $('kioskThemeToggle');
+        dom.searchSuggestions = $('kioskSearchSuggestions');
     }
 
     // ===== АВТООРИЕНТАЦИЯ =====
@@ -207,6 +208,7 @@
         state.searchQuery = '';
         dom.searchInput.value = '';
         dom.searchClear.classList.remove('is-visible');
+        hideSuggestions();
         if (dom.searchResults) dom.searchResults.style.display = 'none';
         showScreen(dom.home);
     }
@@ -223,6 +225,7 @@
         state.country = '';
         dom.catName.textContent = state.currentCatName;
         dom.catalogTitle.textContent = catName || 'Каталог';
+        hideSuggestions();
         if (dom.searchResults) dom.searchResults.style.display = 'none';
         showScreen(dom.catalog);
         loadProducts();
@@ -271,10 +274,76 @@
         showScreen(dom.thanksScreen);
     }
 
+    // ===== АВТОПОДСКАЗКИ ПОИСКА =====
+    let suggestionsTimer = null;
+
+    function fetchSuggestions(query) {
+        if (query.length < 2) {
+            hideSuggestions();
+            return;
+        }
+
+        fetch(`/kiosk/api.php?action=search_suggestions&q=${encodeURIComponent(query)}`)
+            .then(r => r.json())
+            .then(data => {
+                if (data.success && data.suggestions && data.suggestions.length > 0) {
+                    renderSuggestions(data.suggestions);
+                } else {
+                    hideSuggestions();
+                }
+            })
+            .catch(() => hideSuggestions());
+    }
+
+    function renderSuggestions(suggestions) {
+        if (!dom.searchSuggestions) return;
+
+        let html = '';
+        let currentType = '';
+
+        suggestions.forEach(s => {
+            // Заголовок группы
+            const typeLabel = s.type === 'category' ? '📁 Категории' : '🛍️ Товары';
+            if (s.type !== currentType) {
+                currentType = s.type;
+                html += `<div class="kiosk-suggest-group">${typeLabel}</div>`;
+            }
+
+            if (s.type === 'category') {
+                html += `
+                    <div class="kiosk-suggest-item kiosk-suggest-cat" data-source="${s.source}" data-cat-id="${s.id}">
+                        <span class="kiosk-suggest-icon">📁</span>
+                        <span class="kiosk-suggest-text">${escapeHtml(s.name)}</span>
+                        <span class="kiosk-suggest-source">${escapeHtml(s.sourceLabel)}</span>
+                    </div>`;
+            } else {
+                const img = s.image 
+                    ? `<img src="${escapeHtml(s.image)}" alt="" class="kiosk-suggest-img">`
+                    : `<span class="kiosk-suggest-icon">📦</span>`;
+                html += `
+                    <div class="kiosk-suggest-item kiosk-suggest-prod" data-source="${s.source}" data-prod-id="${s.id}">
+                        ${img}
+                        <span class="kiosk-suggest-text">${escapeHtml(s.label)}</span>
+                        <span class="kiosk-suggest-price">${s.price_formatted || ''}</span>
+                    </div>`;
+            }
+        });
+
+        dom.searchSuggestions.innerHTML = html;
+        dom.searchSuggestions.style.display = 'block';
+    }
+
+    function hideSuggestions() {
+        if (dom.searchSuggestions) {
+            dom.searchSuggestions.style.display = 'none';
+        }
+    }
+
     // ===== ПОИСК С РАЗДЕЛЕНИЕМ =====
     function performSearch(query) {
         state.searchQuery = query.trim();
         state.page = 1;
+        hideSuggestions();
 
         if (!state.searchQuery) {
             if (dom.searchResults) dom.searchResults.style.display = 'none';
@@ -527,6 +596,11 @@
                         В корзину
                    </button>`;
 
+            // Артикул art — только для товаров по предзаказу (source === 'products')
+            const artHtml = (state.currentSource === 'products' && p.art) 
+                ? `<div class="kiosk-card-art">Арт: ${escapeHtml(p.art)}</div>` 
+                : '';
+
             html += `
                 <div class="kiosk-product-card" data-id="${p.id}" style="animation-delay:${delay}s">
                     <div class="kiosk-card-img-wrap" data-action="open" data-id="${p.id}">
@@ -535,6 +609,7 @@
                     <div class="kiosk-card-body">
                         <div class="kiosk-card-title" data-action="open" data-id="${p.id}">${escapeHtml(p.title)}</div>
                         ${p.article ? `<div class="kiosk-card-article">Арт: ${escapeHtml(p.article)}</div>` : ''}
+                        ${artHtml}
                         <div class="kiosk-card-price">${p.price_formatted || numberFormat(p.price) + ' ₽'}</div>
                         ${cartBtnHtml}
                     </div>
@@ -579,6 +654,8 @@
         if (p.brand_name) metaParts.push(`<span>🏷️ ${escapeHtml(p.brand_name)}</span>`);
         if (p.country_name) metaParts.push(`<span>🌍 ${escapeHtml(p.country_name)}</span>`);
         if (p.article) metaParts.push(`<span>📄 Арт: ${escapeHtml(p.article)}</span>`);
+        // Артикул art — только для товаров по предзаказу
+        if (state.currentSource === 'products' && p.art) metaParts.push(`<span>🔖 Арт: ${escapeHtml(p.art)}</span>`);
         if (p.dlina || p.shirina || p.vysota) {
             const dims = [p.dlina, p.shirina, p.vysota].filter(Boolean).join('×');
             if (dims) metaParts.push(`<span>📏 ${dims}</span>`);
@@ -656,12 +733,18 @@
                 ? `<img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.title)}">`
                 : '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#ccc;">📷</div>';
 
+            // Артикул art — только для товаров по предзаказу
+            const artHtml = (item.source === 'products' && item.art) 
+                ? `<div class="kiosk-cart-item-art">Арт: ${escapeHtml(item.art)}</div>` 
+                : '';
+
             html += `
                 <div class="kiosk-cart-item" data-cartkey="${item.cartKey}" style="animation-delay:${idx * 0.05}s">
                     <div class="kiosk-cart-item-img">${img}</div>
                     <div class="kiosk-cart-item-info">
                         <div class="kiosk-cart-item-title">${escapeHtml(item.title)}</div>
                         ${item.article ? `<div class="kiosk-cart-item-article">Арт: ${escapeHtml(item.article)}</div>` : ''}
+                        ${artHtml}
                         <div class="kiosk-cart-item-price">${item.price_formatted || numberFormat(item.price) + ' ₽'}</div>
                     </div>
                     <div class="kiosk-cart-item-qty">
@@ -1039,22 +1122,84 @@
             }
         });
 
-        // Поиск
+        // Поиск — автоподсказки
         dom.searchInput.addEventListener('input', function() {
             const val = this.value.trim();
             dom.searchClear.classList.toggle('is-visible', val.length > 0);
+            
+            // Автоподсказки
+            if (suggestionsTimer) clearTimeout(suggestionsTimer);
+            if (val.length >= 2) {
+                suggestionsTimer = setTimeout(() => fetchSuggestions(val), 200);
+            } else {
+                hideSuggestions();
+            }
         });
 
         dom.searchInput.addEventListener('keydown', function(e) {
             if (e.key === 'Enter') {
+                hideSuggestions();
                 performSearch(this.value);
             }
+            if (e.key === 'Escape') {
+                hideSuggestions();
+            }
         });
+
+        dom.searchInput.addEventListener('blur', function() {
+            // Задержка, чтобы успел сработать клик по подсказке
+            setTimeout(hideSuggestions, 200);
+        });
+
+        dom.searchInput.addEventListener('focus', function() {
+            if (this.value.trim().length >= 2) {
+                fetchSuggestions(this.value.trim());
+            }
+        });
+
+        // Клик по подсказкам
+        if (dom.searchSuggestions) {
+            dom.searchSuggestions.addEventListener('click', function(e) {
+                const catItem = e.target.closest('.kiosk-suggest-cat');
+                const prodItem = e.target.closest('.kiosk-suggest-prod');
+
+                if (catItem) {
+                    const source = catItem.dataset.source;
+                    const catId = parseInt(catItem.dataset.catId);
+                    const catName = catItem.querySelector('.kiosk-suggest-text').textContent;
+                    const names = {
+                        'products': '📦 Товары для предзаказа',
+                        'products_instock': '✅ Товары в наличии',
+                        'products_digital': '💻 Цифровые товары',
+                    };
+                    state.searchQuery = '';
+                    dom.searchInput.value = '';
+                    dom.searchClear.classList.remove('is-visible');
+                    hideSuggestions();
+                    goToCatalog(source, names[source] || 'Каталог');
+                    // Выбираем категорию
+                    state.currentCatId = catId;
+                    state.currentCatName = catName;
+                    dom.catName.textContent = catName;
+                    loadProducts();
+                    return;
+                }
+
+                if (prodItem) {
+                    const source = prodItem.dataset.source;
+                    const prodId = parseInt(prodItem.dataset.prodId);
+                    state.currentSource = source;
+                    hideSuggestions();
+                    goToProduct(prodId);
+                }
+            });
+        }
 
         dom.searchClear.addEventListener('click', function() {
             dom.searchInput.value = '';
             dom.searchClear.classList.remove('is-visible');
             state.searchQuery = '';
+            hideSuggestions();
             if (dom.searchResults) dom.searchResults.style.display = 'none';
             if (state.currentSection === 'catalog') {
                 state.page = 1;
@@ -1205,7 +1350,7 @@
     }
 
     function numberFormat(num) {
-        return Math.round(num).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+        return Math.round(num).toString().replace(/\B(?=(?:\d{3})+(?!\d))/g, ' ');
     }
 
     // ===== ИНИЦИАЛИЗАЦИЯ =====

@@ -64,7 +64,7 @@ function loadProductsFromSource(PDO $pdo, string $source, array $ids): array {
             return [];
     }
     
-    $stmt = $pdo->prepare("SELECT id, title, article, price, $imgField as img FROM $table WHERE id IN ($placeholders)");
+    $stmt = $pdo->prepare("SELECT id, title, article, art, price, $imgField as img FROM $table WHERE id IN ($placeholders)");
     $stmt->execute($ids);
     return $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
@@ -105,7 +105,7 @@ if ($action === 'toggle_favorite' && $productId > 0) {
 }
 
 // =========================================
-// ИЗБРАННОЕ: ПОЛУЧИТЬ ВСЕ ТОВАРЫ С Д��ННЫМИ
+// ИЗБРАННОЕ: ПОЛУЧИТЬ ВСЕ ТОВАРЫ С ДАННЫМИ
 // =========================================
 if ($action === 'get_favorites') {
     $items = [];
@@ -115,7 +115,7 @@ if ($action === 'get_favorites') {
 
         $ids = $_SESSION['favorites'];
         $placeholders = implode(',', array_fill(0, count($ids), '?'));
-        $stmt = $pdo->prepare("SELECT id, title, article, price, img_1, brand_name, country_name FROM products WHERE id IN ($placeholders) ORDER BY title ASC");
+        $stmt = $pdo->prepare("SELECT id, title, article, art, price, img_1, brand_name, country_name FROM products WHERE id IN ($placeholders) ORDER BY title ASC");
         $stmt->execute($ids);
         $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
@@ -124,6 +124,7 @@ if ($action === 'get_favorites') {
                 'id' => (int)$p['id'],
                 'title' => $p['title'],
                 'article' => $p['article'] ?? '',
+                'art' => $p['art'] ?? '',
                 'price' => (float)$p['price'],
                 'image' => $p['img_1'] ?? '',
                 'brand' => $p['brand_name'] ?? '',
@@ -234,6 +235,7 @@ if ($action === 'get_cart') {
                 'id' => (int)$product['id'],
                 'title' => $product['title'],
                 'article' => $product['article'] ?? '',
+                'art' => $product['art'] ?? '',
                 'price' => $price,
                 'qty' => $qty,
                 'sum' => $sum,
@@ -381,7 +383,7 @@ if ($action === 'place_order') {
             if (!in_array($tableName, ['products', 'products_instock', 'products_digital'])) continue;
 
             $placeholders = implode(',', array_fill(0, count($ids), '?'));
-            $stmt = $pdo->prepare("SELECT id, title, article, price, $imgF as img FROM `$tableName` WHERE id IN ($placeholders)");
+            $stmt = $pdo->prepare("SELECT id, title, article, art, price, $imgF as img FROM `$tableName` WHERE id IN ($placeholders)");
             $stmt->execute($ids);
             $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
@@ -396,6 +398,7 @@ if ($action === 'place_order') {
                     'id' => $pid,
                     'title' => $p['title'],
                     'article' => $p['article'] ?? '',
+                    'art' => $p['art'] ?? '',
                     'price' => $price,
                     'qty' => $qty,
                     'sum' => $sum,
