@@ -302,12 +302,12 @@ td.qty-cell { text-align: center; }
                     <tbody>
                         <?php foreach ($g['items'] as $item): ?>
                         <tr>
-                            <td class="img-cell"><?php if ($item['image']): ?><img src="<?= htmlspecialchars($item['image']) ?>" alt=""><?php endif; ?></td>
-                            <td><?= htmlspecialchars($item['article']) ?></td>
-                            <td><?= htmlspecialchars($item['title']) ?></td>
-                            <td class="price-cell"><?= number_format($item['price'], 0, '.', ' ') ?> ₽</td>
-                            <td class="qty-cell"><?= $item['qty'] ?></td>
-                            <td class="sum-cell"><?= number_format($item['sum'], 0, '.', ' ') ?> ₽</td>
+                            <td class="img-cell"><?php if (!empty($item['image'])): ?><img src="<?= htmlspecialchars($item['image']) ?>" alt=""><?php endif; ?></td>
+                            <td><?= htmlspecialchars($item['article'] ?? '') ?></td>
+                            <td><?= htmlspecialchars($item['title'] ?? '') ?></td>
+                            <td class="price-cell"><?= number_format((float)($item['price'] ?? 0), 0, '.', ' ') ?> ₽</td>
+                            <td class="qty-cell"><?= (int)($item['qty'] ?? 1) ?></td>
+                            <td class="sum-cell"><?= number_format((float)($item['sum'] ?? 0), 0, '.', ' ') ?> ₽</td>
                         </tr>
                         <?php endforeach; ?>
                     </tbody>
@@ -342,13 +342,13 @@ td.qty-cell { text-align: center; }
                 <tbody>
                     <?php foreach ($items as $item): ?>
                     <tr>
-                        <td class="img-cell"><?php if ($item['image']): ?><img src="<?= htmlspecialchars($item['image']) ?>" alt=""><?php endif; ?></td>
-                        <td><?= htmlspecialchars($item['article']) ?></td>
-                        <td><?= htmlspecialchars($item['title']) ?></td>
-                        <td class="price-cell"><?= number_format($item['price'], 0, '.', ' ') ?> ₽</td>
+                        <td class="img-cell"><?php if (!empty($item['image'])): ?><img src="<?= htmlspecialchars($item['image']) ?>" alt=""><?php endif; ?></td>
+                        <td><?= htmlspecialchars($item['article'] ?? '') ?></td>
+                        <td><?= htmlspecialchars($item['title'] ?? '') ?></td>
+                        <td class="price-cell"><?= number_format((float)($item['price'] ?? 0), 0, '.', ' ') ?> ₽</td>
                         <?php if ($type === 'cart'): ?>
-                            <td class="qty-cell"><?= $item['qty'] ?></td>
-                            <td class="sum-cell"><?= number_format($item['sum'], 0, '.', ' ') ?> ₽</td>
+                            <td class="qty-cell"><?= (int)($item['qty'] ?? 1) ?></td>
+                            <td class="sum-cell"><?= number_format((float)($item['sum'] ?? 0), 0, '.', ' ') ?> ₽</td>
                         <?php endif; ?>
                     </tr>
                     <?php endforeach; ?>

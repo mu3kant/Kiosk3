@@ -758,6 +758,7 @@ if (!empty($visitsByDay)) {
             <table>
                 <thead>
                     <tr>
+                        <th style="width:50px;">Фото</th>
                         <th>№</th>
                         <th>Артикул</th>
                         <th>Наименование</th>
@@ -769,6 +770,13 @@ if (!empty($visitsByDay)) {
                 <tbody>
                     <?php $idx = 1; foreach ($orderItems as $item): ?>
                     <tr>
+                        <td style="text-align:center;">
+                            <?php if (!empty($item['image'])): ?>
+                                <img src="<?= htmlspecialchars($item['image']) ?>" alt="" style="width:40px;height:40px;object-fit:contain;border-radius:4px;background:#f5f5f5;">
+                            <?php else: ?>
+                                <span style="color:#ccc;">—</span>
+                            <?php endif; ?>
+                        </td>
                         <td><?= $idx++ ?></td>
                         <td><?= htmlspecialchars($item['article'] ?? '') ?></td>
                         <td><?= htmlspecialchars($item['title'] ?? '') ?></td>
@@ -780,7 +788,7 @@ if (!empty($visitsByDay)) {
                 </tbody>
                 <tfoot>
                     <tr style="background:#fafafa;">
-                        <td colspan="4" style="font-weight:800;font-size:14px;">Итого:</td>
+                        <td colspan="5" style="font-weight:800;font-size:14px;">Итого:</td>
                         <td style="text-align:center;font-weight:800;"><?= (int)$orderDetail['total_items'] ?> шт.</td>
                         <td style="text-align:right;font-weight:900;font-size:16px;color:#FF6B35;"><?= number_format($orderDetail['total_sum'], 0, '.', ' ') ?> ₽</td>
                     </tr>
@@ -1787,7 +1795,7 @@ if (!empty($visitsByDay)) {
 <!-- Модалка: слайд киоска -->
 <div class="modal-overlay" id="kioskSlideModal">
     <div class="modal" style="max-width:550px;">
-        <h2 id="kioskSlideModalTitle">����️ Добавить/редактировать слайд</h2>
+        <h2 id="kioskSlideModalTitle">🖼️ Добавить/редактировать слайд</h2>
         <form id="kioskSlideForm" onsubmit="return saveKioskSlide(event)">
             <input type="hidden" name="id" id="ksId" value="0">
             <div class="form-row full">

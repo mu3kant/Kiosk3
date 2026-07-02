@@ -462,7 +462,7 @@ if ($action === 'place_order') {
             if (!in_array($tableName, ['products', 'products_instock', 'products_digital'])) continue;
 
             $placeholders = implode(',', array_fill(0, count($ids), '?'));
-            $stmt = $pdo->prepare("SELECT id, title, article, price FROM `$tableName` WHERE id IN ($placeholders)");
+            $stmt = $pdo->prepare("SELECT id, title, article, price, $imgF as img FROM `$tableName` WHERE id IN ($placeholders)");
             $stmt->execute($ids);
             $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
@@ -480,6 +480,7 @@ if ($action === 'place_order') {
                     'price' => $price,
                     'qty' => $qty,
                     'sum' => $sum,
+                    'image' => $p['img'] ?? '',
                     'source' => $s,
                 ];
             }
