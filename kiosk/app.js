@@ -5,6 +5,9 @@
 (function() {
     'use strict';
 
+    // ===== КОНСТАНТЫ =====
+    const INACTIVITY_TIMEOUT = 45000; // 45 секунд бездействия → слайд-шоу
+
     // ===== СОСТОЯНИЕ =====
     const state = {
         currentSection: 'home',
@@ -34,6 +37,35 @@
         searchTotalSection: 0,
         searchTotalOther: 0,
     };
+
+    // ===== ТАЙМЕР БЕЗДЕЙСТВИЯ =====
+    let inactivityTimer = null;
+
+    function goToSlideshow() {
+        // Очищаем таймер перед уходом
+        if (inactivityTimer) {
+            clearTimeout(inactivityTimer);
+            inactivityTimer = null;
+        }
+        window.location.href = '/kiosk/slide/index.php';
+    }
+
+    function resetInactivityTimer() {
+        if (inactivityTimer) {
+            clearTimeout(inactivityTimer);
+        }
+        inactivityTimer = setTimeout(goToSlideshow, INACTIVITY_TIMEOUT);
+    }
+
+    function setupInactivityListener() {
+        // Сбрасываем таймер при любом взаимодействии пользователя
+        const events = ['click', 'touchstart', 'touchmove', 'scroll', 'keydown', 'mousemove'];
+        events.forEach(eventType => {
+            document.addEventListener(eventType, resetInactivityTimer, { passive: true });
+        });
+        // Запускаем таймер
+        resetInactivityTimer();
+    }
 
     // ===== DOM-ССЫЛКИ =====
     const $ = (id) => document.getElementById(id);
@@ -1182,6 +1214,7 @@
         loadTheme();
         setupOrientationListener();
         setupEventListeners();
+        setupInactivityListener();
         updateCartBadge();
         
         fetch('/kiosk/api.php?action=get_cart')
