@@ -9,7 +9,7 @@ header('Access-Control-Allow-Origin: *');
 
 require_once __DIR__ . '/../config/config.php';
 
-$action = $_GET['action'] ?? '';
+$action = $_GET['action'] ?? ($_POST['action'] ?? '');
 $source = $_GET['source'] ?? 'products'; // products, products_instock, products_digital
 $catId = isset($_GET['cat']) ? (int)$_GET['cat'] : 0;
 $page = isset($_GET['page']) ? max(1, (int)$_GET['page']) : 1;
